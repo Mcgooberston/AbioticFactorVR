@@ -42,18 +42,16 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 ## What you need
 
 - Abiotic Factor on Steam. (Game Pass: see below.)
-- [UEVR](https://github.com/praydog/UEVR), a recent nightly build.
+- UEVR. Recommended: [UEVR Deluxe](https://uevrdeluxe.org/), an easier launcher around the same UEVR. [UEVR's own nightly builds](https://github.com/praydog/UEVR) work too.
 - A PC VR headset. Every headset uses the Quest / Rift Touch button layout; Valve Index controllers are set up automatically.
 - **Recommended:** [UE4SS for Abiotic Factor](https://www.nexusmods.com/abioticfactor/mods/35), for the companion that makes melee and crossbows feel right (see below).
 
 ## Install
 
 1. Close the game.
-2. Start UEVR and choose OpenXR.
-3. Press **Import Config** and choose the downloaded zip.
-   Or unzip it into `%APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping\` and replace files if asked.
-4. Start Abiotic Factor and inject once the main menu is showing.
-5. Recommended: install UE4SS and the companion (see below).
+2. Unzip the download into `%APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping\` and replace files if asked. (Paste `%APPDATA%\UnrealVRMod` into the File Explorer address bar to get there.) This works with UEVR Deluxe and with UEVR's own injector; with UEVR's own injector you can instead press **Import Config** and choose the zip.
+3. Start Abiotic Factor, then start it in VR from UEVR Deluxe (or inject with UEVR, OpenXR) once the main menu is showing.
+4. Recommended: install UE4SS and the companion (see below).
 
 All settings are in the UEVR menu, starting with the **Start Here** tab. `README_FIRST.txt` inside the zip has the full guide and every version's changes.
 
@@ -81,7 +79,7 @@ Open an [issue](https://github.com/Mcgooberston/AbioticFactorVR/issues) with wha
 
 ## Credits
 
-- [UEVR](https://github.com/praydog/UEVR) by praydog.
+- [UEVR](https://github.com/praydog/UEVR) by praydog; [UEVR Deluxe](https://uevrdeluxe.org/) by Oliver Duis.
 - [UE4SS for Abiotic Factor](https://www.nexusmods.com/abioticfactor/mods/35).
 - The hand and arm scripts build on jbusfield's UEVR script library ([HL_UEVR](https://github.com/jbusfield/HL_UEVR)).
 - Valve Index controller setup built on mark-mon's [uevr-index-controls](https://github.com/mark-mon/uevr-index-controls).

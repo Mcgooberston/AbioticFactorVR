@@ -1,5 +1,9 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V286
+Public build V287
+
+NEW IN V287
+- Recommended UEVR: UEVR Deluxe, https://uevrdeluxe.org/ (an easier
+  launcher around the same UEVR). Install steps updated for it.
 
 NEW IN V286
 - UE4SS is now recommended for everyone (melee hits at the weapon tip,
@@ -209,7 +213,8 @@ NEW IN V265
 
 WHAT YOU NEED
 - Abiotic Factor (Steam).
-- UEVR, a recent nightly build.
+- UEVR. Recommended: UEVR Deluxe, https://uevrdeluxe.org/
+  (UEVR's own nightly builds work too).
 - A PC VR headset. Tested with Steam Frame. Every headset uses the
   Quest / Rift Touch button layout.
 - Recommended: UE4SS for Abiotic Factor,
@@ -217,12 +222,15 @@ WHAT YOU NEED
   (see "UE4SS COMPANION" below).
 
 INSTALL
-1. Start UEVR, choose OpenXR.
-2. Press "Import Config" and choose this zip.
-   (Or unzip everything into
-    %APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping
-    and replace files if asked.)
-3. Start Abiotic Factor and inject.
+1. Close the game.
+2. Unzip everything into
+   %APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping
+   and replace files if asked. (Paste %APPDATA%\UnrealVRMod into the
+   File Explorer address bar to get there.) This works with UEVR Deluxe
+   and with UEVR's own injector. With UEVR's own injector you can
+   instead press "Import Config" and choose this zip.
+3. Start Abiotic Factor, then start it in VR from UEVR Deluxe (or
+   inject with UEVR, OpenXR) once the main menu is showing.
    Install with the game CLOSED. UEVR saves its own settings over the
    mod's config.txt while it runs.
 4. Recommended: install UE4SS and the companion (see "UE4SS COMPANION").
