@@ -1,4 +1,4 @@
-OPTIONAL: UE4SS COMPANION (sharper melee hits)
+UE4SS COMPANION (recommended for a good VR experience)
 
 Without this, the VR mod already aims melee hits at the weapon tip.
 With it, the aim is applied straight after the game's own swing code,
@@ -6,8 +6,9 @@ so hits land where the tip is more reliably.
 Guns: shots go exactly where the VR barrel points, also up close
 (the game aims from your head, a hand's width beside the gun).
 
-1. Install UE4SS for Abiotic Factor (Nexus Mods: "UE4SS for Abiotic
-   Factor"). Copy its dwmapi.dll and ue4ss folder into:
+1. Install UE4SS for Abiotic Factor:
+   https://www.nexusmods.com/abioticfactor/mods/35
+   Copy its dwmapi.dll and ue4ss folder into:
    ...\steamapps\common\AbioticFactor\AbioticFactor\Binaries\Win64\
    (next to AbioticFactor-Win64-Shipping.exe)
 2. Copy the "ue4ss" folder from here into the same Win64 folder and

@@ -1,5 +1,12 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V285
+Public build V286
+
+NEW IN V286
+- UE4SS is now recommended for everyone (melee hits at the weapon tip,
+  arrows and bolts from the crossbow): get it from
+  https://www.nexusmods.com/abioticfactor/mods/35 and see "UE4SS
+  COMPANION" below.
+- Hands visible but not moving? See "HANDS DON'T MOVE" below.
 
 NEW IN V285
 - The view is centred on your head by default (the author's own
@@ -205,6 +212,9 @@ WHAT YOU NEED
 - UEVR, a recent nightly build.
 - A PC VR headset. Tested with Steam Frame. Every headset uses the
   Quest / Rift Touch button layout.
+- Recommended: UE4SS for Abiotic Factor,
+  https://www.nexusmods.com/abioticfactor/mods/35
+  (see "UE4SS COMPANION" below).
 
 INSTALL
 1. Start UEVR, choose OpenXR.
@@ -215,6 +225,18 @@ INSTALL
 3. Start Abiotic Factor and inject.
    Install with the game CLOSED. UEVR saves its own settings over the
    mod's config.txt while it runs.
+4. Recommended: install UE4SS and the companion (see "UE4SS COMPANION").
+
+HANDS DON'T MOVE (you see hands stuck in one pose)
+- Virtual Desktop: run through SteamVR instead of Virtual Desktop's own
+  OpenXR runtime (start SteamVR from Virtual Desktop, then inject). This
+  fixed it for a Game Pass player.
+- Game Pass / Xbox app: the game runs under a different name, so UEVR
+  looks in a different profile folder. Note the name UEVR shows for the
+  game (likely AbioticFactor-WinGDK-Shipping), select it and press
+  Import Config again, or unzip the mod into
+  %APPDATA%\UnrealVRMod\<that name>. Seeing other VR players' bodies
+  in multiplayer works between Steam copies only.
 
 SHOOTING
 - Bullets hit where the barrel points. (The game fires from your head along
@@ -444,10 +466,14 @@ BUTTONS
   untick "Menus: point and click with the RIGHT controller". Menus are
   then used with the sticks and buttons, as with a gamepad in flat screen.
 
-OPTIONAL EXTRA
-- OPTIONAL_UE4SS_COMPANION: makes melee hits land at the weapon tip
-  and makes arrows and bolts leave from the crossbow instead of your
-  head. Shots go where the barrel points, also up close. Needs UE4SS; see the README inside that folder.
+UE4SS COMPANION (recommended for a good VR experience)
+- Makes melee hits land at the weapon tip and makes arrows and bolts
+  leave from the crossbow instead of your head. Shots go where the
+  barrel points, also up close.
+- 1. Install UE4SS for Abiotic Factor:
+     https://www.nexusmods.com/abioticfactor/mods/35
+  2. Copy the companion from the OPTIONAL_UE4SS_COMPANION folder in
+     this zip, as its README inside that folder says.
 
 KEYBINDS BROKEN? (left click opens the inventory, a key is gone)
 - Close the game. Open

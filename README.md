@@ -44,6 +44,7 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 - Abiotic Factor on Steam. (Game Pass: see below.)
 - [UEVR](https://github.com/praydog/UEVR), a recent nightly build.
 - A PC VR headset. Every headset uses the Quest / Rift Touch button layout; Valve Index controllers are set up automatically.
+- **Recommended:** [UE4SS for Abiotic Factor](https://www.nexusmods.com/abioticfactor/mods/35), for the companion that makes melee and crossbows feel right (see below).
 
 ## Install
 
@@ -52,21 +53,23 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 3. Press **Import Config** and choose the downloaded zip.
    Or unzip it into `%APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping\` and replace files if asked.
 4. Start Abiotic Factor and inject once the main menu is showing.
+5. Recommended: install UE4SS and the companion (see below).
 
 All settings are in the UEVR menu, starting with the **Start Here** tab. `README_FIRST.txt` inside the zip has the full guide and every version's changes.
 
-### Game Pass / Xbox app version
+## UE4SS companion (recommended)
 
-The Game Pass build runs under a different program name, so UEVR looks for the profile in a different folder. If your hands show but don't move, the mod isn't loading:
+For a good VR experience, install the companion as well. It makes melee hits land at the weapon tip, makes arrows and bolts leave from the crossbow instead of your head, and keeps shots on the barrel's line up close.
 
-1. With the game running, note the name UEVR shows in its game list (likely something like `AbioticFactor-WinGDK-Shipping`).
-2. Select it and use **Import Config** again, or unzip the mod into `%APPDATA%\UnrealVRMod\<that exact name>\`.
+1. Install [UE4SS for Abiotic Factor](https://www.nexusmods.com/abioticfactor/mods/35): copy its `dwmapi.dll` and `ue4ss` folder next to `AbioticFactor-Win64-Shipping.exe` (in `...\AbioticFactor\Binaries\Win64\`).
+2. Copy the `ue4ss` folder from `OPTIONAL_UE4SS_COMPANION` in the mod zip into that same folder and let it merge. You should end up with `...\Win64\ue4ss\Mods\AFVRBridge\Scripts\main.lua`.
+3. Start the game and inject UEVR as usual.
 
-Seeing other VR players' bodies in multiplayer uses Steam networking and only works between Steam copies.
+## Hands visible but not moving?
 
-## Optional: UE4SS companion
-
-The `OPTIONAL_UE4SS_COMPANION` folder in the zip makes melee hits land at the weapon tip and makes some projectiles leave from the weapon itself. It is not needed for anything else; see `README_FIRST.txt` for how to install it.
+- **Virtual Desktop:** run through SteamVR instead of Virtual Desktop's own OpenXR runtime (start SteamVR from Virtual Desktop, then inject). This fixed it for a Game Pass player.
+- **Game Pass / Xbox app:** the game runs under a different program name, so UEVR looks for the profile in a different folder. Note the name UEVR shows in its game list (likely something like `AbioticFactor-WinGDK-Shipping`), select it and use **Import Config** again, or unzip the mod into `%APPDATA%\UnrealVRMod\<that exact name>\`.
+- Seeing other VR players' bodies in multiplayer uses Steam networking and only works between Steam copies.
 
 ## Repository layout
 
@@ -79,6 +82,7 @@ Open an [issue](https://github.com/Mcgooberston/AbioticFactorVR/issues) with wha
 ## Credits
 
 - [UEVR](https://github.com/praydog/UEVR) by praydog.
-- The hand and arm scripts build on jbusfield's UEVR script library ([HL_UEVR](https://github.com/jbusfield/HL_UEVR)), used with his permission.
+- [UE4SS for Abiotic Factor](https://www.nexusmods.com/abioticfactor/mods/35).
+- The hand and arm scripts build on jbusfield's UEVR script library ([HL_UEVR](https://github.com/jbusfield/HL_UEVR)).
 - Valve Index controller setup built on mark-mon's [uevr-index-controls](https://github.com/mark-mon/uevr-index-controls).
 - Abiotic Factor by Deep Field Games. This is an unofficial fan mod.
