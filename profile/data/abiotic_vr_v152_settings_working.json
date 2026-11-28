@@ -1,0 +1,386 @@
+{
+    "afjb_quick_aim_reticle_v2387": true,
+    "afjb_quick_hide_screen_effects": true,
+    "afjb_quick_hud_follows_view_v31": true,
+    "afjb_quick_hud_opacity": 1.0,
+    "afjb_quick_pointer": true,
+    "afjb_quick_pointer_hand_v31": 2,
+    "afjb_quick_pointer_select": 1,
+    "afjb_quick_reticle_brightness": 1.0,
+    "afjb_quick_reticle_color": 1,
+    "afjb_quick_right_hand_visibility_v23811": 3,
+    "afjb_v12_aim_laser": true,
+    "afjb_v19_hatchet_location": [
+        -0.30000001192092896,
+        1.399999976158142,
+        0.10000000149011612
+    ],
+    "afjb_v19_hatchet_rotation": [
+        -67.0,
+        98.0,
+        -180.0
+    ],
+    "afjb_v19_laser_katana_location": [
+        2.799999952316284,
+        4.699999809265137,
+        1.2999999523162842
+    ],
+    "afjb_v19_laser_katana_rotation": [
+        -44.0,
+        166.0,
+        -159.0
+    ],
+    "afjb_v22_ammo_hand": 2,
+    "afjb_v22_buffs_enabled": true,
+    "afjb_v22_buffs_hand": 1,
+    "afjb_v22_buffs_location": [
+        11.699999809265137,
+        6.199999809265137,
+        7.300000190734863
+    ],
+    "afjb_v22_buffs_rotation": [
+        -81.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v22_buffs_scale": 0.042,
+    "afjb_v22_chat_enabled": true,
+    "afjb_v22_chat_hand": 1,
+    "afjb_v22_chat_location": [
+        -3.5,
+        8.5,
+        7.099999904632568
+    ],
+    "afjb_v22_chat_rotation": [
+        -86.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v22_chat_scale": 0.028,
+    "afjb_v22_hotbar_hand": 1,
+    "afjb_v22_notifications_enabled": true,
+    "afjb_v22_notifications_hand": 1,
+    "afjb_v22_notifications_location": [
+        46.29999923706055,
+        2.799999952316284,
+        6.800000190734863
+    ],
+    "afjb_v22_notifications_rotation": [
+        -93.0,
+        94.0,
+        -91.0
+    ],
+    "afjb_v22_notifications_scale": 0.059,
+    "afjb_v22_pinned_recipes_enabled": true,
+    "afjb_v22_pinned_recipes_hand": 1,
+    "afjb_v22_pinned_recipes_location": [
+        29.69217872619629,
+        26.228797912597656,
+        11.855868339538574
+    ],
+    "afjb_v22_pinned_recipes_rotation": [
+        -79.25653839111328,
+        80.26141357421875,
+        -82.16578674316406
+    ],
+    "afjb_v22_pinned_recipes_scale": 0.053,
+    "afjb_v22_quest_enabled": true,
+    "afjb_v22_quest_hand": 1,
+    "afjb_v22_quest_location": [
+        12.399999618530273,
+        4.099999904632568,
+        6.599999904632568
+    ],
+    "afjb_v22_quest_rotation": [
+        -78.0,
+        90.0,
+        -91.0
+    ],
+    "afjb_v22_quest_scale": 0.048,
+    "afjb_v22_recipe_enabled": true,
+    "afjb_v22_recipe_hand": 1,
+    "afjb_v22_recipe_location": [
+        47.400001525878906,
+        -0.4000000059604645,
+        4.5
+    ],
+    "afjb_v22_recipe_rotation": [
+        -79.0,
+        89.0,
+        -92.0
+    ],
+    "afjb_v22_recipe_scale": 0.045,
+    "afjb_v22_subtitles_enabled": true,
+    "afjb_v22_subtitles_hand": 1,
+    "afjb_v22_subtitles_location": [
+        14.300000190734863,
+        1.0,
+        -3.5999999046325684
+    ],
+    "afjb_v22_subtitles_rotation": [
+        18.0,
+        85.0,
+        -95.0
+    ],
+    "afjb_v22_subtitles_scale": 0.045,
+    "afjb_v22_temperature_hand": 1,
+    "afjb_v23810_both_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v23810_left_location": [
+        -3.2950000762939453,
+        -0.5,
+        11.25
+    ],
+    "afjb_v23810_left_rotation": [
+        161.0,
+        -117.0,
+        179.0
+    ],
+    "afjb_v23810_right_location_delta": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v23810_right_rotation_delta": [
+        204.0,
+        -212.0,
+        -2.0
+    ],
+    "afjb_v23811_haptics_enabled": true,
+    "afjb_v23811_haptics_intensity": 0.6,
+    "afjb_v23811_right_hand_visibility": 3,
+    "afjb_v23812_haptic_hold_enabled": true,
+    "afjb_v23812_haptic_use_enabled": true,
+    "afjb_v2385_native_reticle_scale": 3.0,
+    "afjb_v23_body_enabled": true,
+    "afjb_v23_body_hand": 1,
+    "afjb_v23_body_location": [
+        2.5999999046325684,
+        2.299999952316284,
+        6.300000190734863
+    ],
+    "afjb_v23_body_rotation": [
+        -79.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v23_body_scale": 0.061000000685453415,
+    "afjb_v23_pointer_enabled": true,
+    "afjb_v23_pointer_select": 1,
+    "afjb_v2_melee_location": [
+        -6.800000190734863,
+        2.5,
+        -2.5
+    ],
+    "afjb_v2_melee_rotation": [
+        -101.0,
+        103.0,
+        -97.0
+    ],
+    "afjb_v2_ranged_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_ranged_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_face_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_face_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v3111_live_left_enabled": false,
+    "afjb_v3111_live_left_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v3111_live_left_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v3112_ammo_preview": false,
+    "afjb_v3112_body_preview": false,
+    "afjb_v3112_buffs_preview": false,
+    "afjb_v3112_chat_preview": false,
+    "afjb_v3112_hotbar_preview": false,
+    "afjb_v3112_notifications_preview": false,
+    "afjb_v3112_pinned_recipes_preview": false,
+    "afjb_v3112_quest_preview": false,
+    "afjb_v3112_recipe_preview": false,
+    "afjb_v3112_subtitles_preview": false,
+    "afjb_v3112_temperature_preview": false,
+    "afjb_v31_pointer_hand": 2,
+    "afjb_v38284_cooking_hud_scale": 1.0,
+    "afjb_v382920_left_pyr": [
+        178.0,
+        -107.0,
+        179.0
+    ],
+    "afjb_v382920_left_xyz": [
+        -2.619999885559082,
+        33.08000183105469,
+        30.440000534057617
+    ],
+    "afjb_v382920_right_pyr": [
+        382.0,
+        -105.0,
+        -177.0
+    ],
+    "afjb_v382920_right_xyz": [
+        -14.539999961853027,
+        -14.520000457763672,
+        30.079999923706055
+    ],
+    "afjb_v382920_saved": true,
+    "afjb_v382921_angles_committed": true,
+    "afjb_v382921_left_angle_committed": [
+        178.0,
+        -107.0,
+        179.0
+    ],
+    "afjb_v382921_right_angle_committed": [
+        382.0,
+        -105.0,
+        -177.0
+    ],
+    "afjb_v382926_backup_saved": true,
+    "afjb_v382926_old_left_xyz": [
+        -4.695000171661377,
+        0.8500000238418579,
+        41.900001525878906
+    ],
+    "afjb_v382926_old_right_xyz": [
+        -4.695000171661377,
+        0.8500000238418579,
+        41.900001525878906
+    ],
+    "afjb_v382927_left_Pitch": 178.0,
+    "afjb_v382927_left_Roll": 179.0,
+    "afjb_v382927_left_X": -2.619999885559082,
+    "afjb_v382927_left_Y": 33.08000183105469,
+    "afjb_v382927_left_Yaw": -107.0,
+    "afjb_v382927_left_Z": 30.440000534057617,
+    "afjb_v382927_left_neutral_quat": [
+        0.015843868255615234,
+        0.3431675136089325,
+        -0.0033027641475200653,
+        0.9391347765922546
+    ],
+    "afjb_v382927_left_neutral_saved": true,
+    "afjb_v382927_right_Pitch": 382.0,
+    "afjb_v382927_right_Roll": -177.0,
+    "afjb_v382927_right_X": -14.539999961853027,
+    "afjb_v382927_right_Y": -14.520000457763672,
+    "afjb_v382927_right_Yaw": -105.0,
+    "afjb_v382927_right_Z": 30.079999923706055,
+    "afjb_v382927_right_neutral_quat": [
+        -0.10713419318199158,
+        -0.12199855595827103,
+        -0.18318161368370056,
+        0.9695788621902466
+    ],
+    "afjb_v382927_right_neutral_saved": true,
+    "afjb_v382929_compat_initialized": true,
+    "afjb_v382930_dpad_touch_off": false,
+    "afjb_v382946_local_left": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v382946_local_right": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v382959_original_item_shading": false,
+    "afjb_v382961_watch_proxy_enabled": true,
+    "afjb_v382962_watch_face_snap_enabled": true,
+    "afjb_v382964_plain_surfaces": false,
+    "afjb_v382965_watch_face_mode": 1,
+    "afjb_v38_29_42_pc_hud_scale": 2.3,
+    "afjb_v3_hotbar_location": [
+        0.0,
+        0.0,
+        5.0
+    ],
+    "afjb_v3_hotbar_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v3_hotbar_scale": 0.018,
+    "afjb_v3_restore_a": true,
+    "afjb_v3_wrist_hotbar": true,
+    "afjb_v5_ammo_location": [
+        0.0,
+        0.0,
+        5.0
+    ],
+    "afjb_v5_ammo_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v5_ammo_scale": 0.014,
+    "afjb_v5_temperature_location": [
+        0.0,
+        0.0,
+        14.0
+    ],
+    "afjb_v5_temperature_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v5_temperature_scale": 0.012,
+    "afjb_v5_wrist_ammo": true,
+    "afjb_v5_wrist_temperature": true,
+    "afvr_v381_context_ammo": 2,
+    "afvr_v382_hud_ammo": false,
+    "afvr_v382_hud_body": true,
+    "afvr_v382_hud_buffs": true,
+    "afvr_v382_hud_chat": true,
+    "afvr_v382_hud_hotbar": false,
+    "afvr_v382_hud_notifications": true,
+    "afvr_v382_hud_pinned_recipes": true,
+    "afvr_v382_hud_quest": true,
+    "afvr_v382_hud_recipe": true,
+    "afvr_v382_hud_subtitles": true,
+    "afvr_v382_hud_temperature": true,
+    "afvr_v384_context_hud": true,
+    "afvr_v386_context_hud_mode": 1,
+    "afvr_v38_outline_ammo": false,
+    "afvr_v38_outline_body": false,
+    "afvr_v38_outline_buffs": false,
+    "afvr_v38_outline_chat": false,
+    "afvr_v38_outline_hotbar": false,
+    "afvr_v38_outline_notifications": false,
+    "afvr_v38_outline_pinned_recipes": false,
+    "afvr_v38_outline_quest": false,
+    "afvr_v38_outline_recipe": false,
+    "afvr_v38_outline_subtitles": false,
+    "afvr_v38_outline_temperature": false
+}

@@ -1,0 +1,83 @@
+{
+    "afjb_v382920_left_pyr": [
+        178.0,
+        -107.0,
+        179.0
+    ],
+    "afjb_v382920_left_xyz": [
+        -2.619999885559082,
+        33.08000183105469,
+        30.440000534057617
+    ],
+    "afjb_v382920_right_pyr": [
+        382.0,
+        -105.0,
+        -177.0
+    ],
+    "afjb_v382920_right_xyz": [
+        -14.539999961853027,
+        -14.520000457763672,
+        30.079999923706055
+    ],
+    "afjb_v382920_saved": true,
+    "afjb_v382921_angles_committed": true,
+    "afjb_v382921_left_angle_committed": [
+        178.0,
+        -107.0,
+        179.0
+    ],
+    "afjb_v382921_right_angle_committed": [
+        382.0,
+        -105.0,
+        -177.0
+    ],
+    "afjb_v382926_backup_saved": true,
+    "afjb_v382926_old_left_xyz": [
+        -4.695000171661377,
+        0.8500000238418579,
+        41.900001525878906
+    ],
+    "afjb_v382926_old_right_xyz": [
+        -4.695000171661377,
+        0.8500000238418579,
+        41.900001525878906
+    ],
+    "afjb_v382927_left_Pitch": 178.0,
+    "afjb_v382927_left_Roll": 179.0,
+    "afjb_v382927_left_X": -2.619999885559082,
+    "afjb_v382927_left_Y": 33.08000183105469,
+    "afjb_v382927_left_Yaw": -107.0,
+    "afjb_v382927_left_Z": 30.440000534057617,
+    "afjb_v382927_left_neutral_quat": [
+        0.015843868255615234,
+        0.3431675136089325,
+        -0.0033027641475200653,
+        0.9391347765922546
+    ],
+    "afjb_v382927_left_neutral_saved": true,
+    "afjb_v382927_right_Pitch": 382.0,
+    "afjb_v382927_right_Roll": -177.0,
+    "afjb_v382927_right_X": -14.539999961853027,
+    "afjb_v382927_right_Y": -14.520000457763672,
+    "afjb_v382927_right_Yaw": -105.0,
+    "afjb_v382927_right_Z": 30.079999923706055,
+    "afjb_v382927_right_neutral_quat": [
+        -0.10713419318199158,
+        -0.12199855595827103,
+        -0.18318161368370056,
+        0.9695788621902466
+    ],
+    "afjb_v382927_right_neutral_saved": true,
+    "afjb_v382929_compat_initialized": true,
+    "afjb_v382946_local_left": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v382946_local_right": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v382964_plain_surfaces": false
+}

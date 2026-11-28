@@ -1,0 +1,128 @@
+{
+    "afjb_both_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_left_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_left_rotation": [
+        -176.0,
+        -90.0,
+        173.0
+    ],
+    "afjb_right_location": [
+        0.0,
+        0.0,
+        -4.0
+    ],
+    "afjb_right_rotation": [
+        159.0,
+        90.0,
+        0.0
+    ],
+    "afjb_v2_hide_right_hand": false,
+    "afjb_v2_melee_location": [
+        -6.800000190734863,
+        2.5,
+        -2.5
+    ],
+    "afjb_v2_melee_rotation": [
+        -101.0,
+        103.0,
+        -97.0
+    ],
+    "afjb_v2_ranged_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_ranged_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_right_location_delta": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_right_rotation_delta": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_face_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_face_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_location": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v2_watch_rotation": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "afjb_v3_hotbar_location": [
+        0.0,
+        0.0,
+        5.0
+    ],
+    "afjb_v3_hotbar_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v3_hotbar_scale": 0.018,
+    "afjb_v3_restore_a": true,
+    "afjb_v3_show_right_hand_held": true,
+    "afjb_v3_wrist_hotbar": true,
+    "afjb_v5_ammo_location": [
+        0.0,
+        0.0,
+        5.0
+    ],
+    "afjb_v5_ammo_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v5_ammo_scale": 0.014,
+    "afjb_v5_health_location": [
+        0.0,
+        0.0,
+        10.0
+    ],
+    "afjb_v5_health_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v5_health_scale": 0.014,
+    "afjb_v5_temperature_location": [
+        0.0,
+        0.0,
+        14.0
+    ],
+    "afjb_v5_temperature_rotation": [
+        0.0,
+        180.0,
+        0.0
+    ],
+    "afjb_v5_temperature_scale": 0.012,
+    "afjb_v5_wrist_ammo": true,
+    "afjb_v5_wrist_health": true,
+    "afjb_v5_wrist_temperature": true
+}

@@ -1,0 +1,200 @@
+{
+    "afjb_v22_buffs_enabled": true,
+    "afjb_v22_buffs_hand": 1,
+    "afjb_v22_buffs_location": [
+        11.699999809265137,
+        6.199999809265137,
+        7.300000190734863
+    ],
+    "afjb_v22_buffs_rotation": [
+        -81.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v22_buffs_scale": 0.042,
+    "afjb_v22_chat_enabled": true,
+    "afjb_v22_chat_hand": 1,
+    "afjb_v22_chat_location": [
+        4.0,
+        -6.900000095367432,
+        23.299999237060547
+    ],
+    "afjb_v22_chat_rotation": [
+        17.0,
+        89.0,
+        -92.0
+    ],
+    "afjb_v22_chat_scale": 0.028,
+    "afjb_v22_cooking_enabled": true,
+    "afjb_v22_cooking_hand": 2,
+    "afjb_v22_cooking_location": [
+        0.0,
+        -0.20000000298023224,
+        5.0
+    ],
+    "afjb_v22_cooking_rotation": [
+        -5.0,
+        85.0,
+        78.0
+    ],
+    "afjb_v22_cooking_scale": 0.014,
+    "afjb_v22_core_hud_enabled": true,
+    "afjb_v22_core_hud_hand": 1,
+    "afjb_v22_core_hud_location": [
+        2.0,
+        1.0,
+        -8.0
+    ],
+    "afjb_v22_core_hud_rotation": [
+        17.0,
+        89.0,
+        -92.0
+    ],
+    "afjb_v22_core_hud_scale": 0.012,
+    "afjb_v22_hotbar_hand": 1,
+    "afjb_v22_interaction_enabled": false,
+    "afjb_v22_interaction_hand": 1,
+    "afjb_v22_interaction_location": [
+        19.5,
+        -6.5,
+        24.200000762939453
+    ],
+    "afjb_v22_interaction_rotation": [
+        17.0,
+        86.0,
+        -92.0
+    ],
+    "afjb_v22_interaction_scale": 0.10000000149011612,
+    "afjb_v22_notifications_enabled": true,
+    "afjb_v22_notifications_hand": 1,
+    "afjb_v22_notifications_location": [
+        46.29999923706055,
+        2.799999952316284,
+        6.800000190734863
+    ],
+    "afjb_v22_notifications_rotation": [
+        -93.0,
+        94.0,
+        -91.0
+    ],
+    "afjb_v22_notifications_scale": 0.059,
+    "afjb_v22_pinned_recipes_enabled": true,
+    "afjb_v22_pinned_recipes_hand": 1,
+    "afjb_v22_pinned_recipes_location": [
+        25.399999618530273,
+        6.300000190734863,
+        9.0
+    ],
+    "afjb_v22_pinned_recipes_rotation": [
+        -76.0,
+        89.0,
+        -91.0
+    ],
+    "afjb_v22_pinned_recipes_scale": 0.053,
+    "afjb_v22_quest_enabled": true,
+    "afjb_v22_quest_hand": 1,
+    "afjb_v22_quest_location": [
+        12.399999618530273,
+        4.099999904632568,
+        6.599999904632568
+    ],
+    "afjb_v22_quest_rotation": [
+        -78.0,
+        90.0,
+        -91.0
+    ],
+    "afjb_v22_quest_scale": 0.048,
+    "afjb_v22_recipe_enabled": true,
+    "afjb_v22_recipe_hand": 1,
+    "afjb_v22_recipe_location": [
+        47.400001525878906,
+        -0.4000000059604645,
+        4.5
+    ],
+    "afjb_v22_recipe_rotation": [
+        -79.0,
+        89.0,
+        -92.0
+    ],
+    "afjb_v22_recipe_scale": 0.045,
+    "afjb_v22_subtitles_enabled": true,
+    "afjb_v22_subtitles_hand": 1,
+    "afjb_v22_subtitles_location": [
+        14.300000190734863,
+        1.0,
+        -3.5999999046325684
+    ],
+    "afjb_v22_subtitles_rotation": [
+        18.0,
+        85.0,
+        -95.0
+    ],
+    "afjb_v22_subtitles_scale": 0.045,
+    "afjb_v22_temperature_hand": 1,
+    "afjb_v23_6_health_bar_offset": [
+        0.0,
+        0.0
+    ],
+    "afjb_v23_6_health_bar_scale": 1.0,
+    "afjb_v23_6_menu_shortcuts_offset": [
+        0.0,
+        0.0
+    ],
+    "afjb_v23_6_menu_shortcuts_scale": 1.0,
+    "afjb_v23_6_stamina_bar_offset": [
+        0.0,
+        0.0
+    ],
+    "afjb_v23_6_stamina_bar_scale": 1.0,
+    "afjb_v23_body_enabled": true,
+    "afjb_v23_body_hand": 1,
+    "afjb_v23_body_location": [
+        2.5999999046325684,
+        2.299999952316284,
+        6.300000190734863
+    ],
+    "afjb_v23_body_rotation": [
+        -79.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v23_body_scale": 0.061000000685453415,
+    "afjb_v3111_wrist_preview_outlines": true,
+    "afjb_v3112_body_preview": false,
+    "afjb_v3112_buffs_preview": false,
+    "afjb_v3112_chat_preview": false,
+    "afjb_v3112_cooking_preview": false,
+    "afjb_v3112_hotbar_preview": false,
+    "afjb_v3112_interaction_preview": false,
+    "afjb_v3112_notifications_preview": false,
+    "afjb_v3112_pinned_recipes_preview": false,
+    "afjb_v3112_quest_preview": false,
+    "afjb_v3112_recipe_preview": false,
+    "afjb_v3112_subtitles_preview": false,
+    "afjb_v3112_temperature_preview": false,
+    "afjb_v38284_cooking_hud_scale": 1.0,
+    "afjb_v3_hotbar_location": [
+        0.800000011920929,
+        -11.699999809265137,
+        4.400000095367432
+    ],
+    "afjb_v3_hotbar_rotation": [
+        -81.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v3_hotbar_scale": 0.049,
+    "afjb_v3_wrist_hotbar": true,
+    "afjb_v5_temperature_location": [
+        6.5,
+        5.0,
+        7.400000095367432
+    ],
+    "afjb_v5_temperature_rotation": [
+        -81.0,
+        90.0,
+        -92.0
+    ],
+    "afjb_v5_temperature_scale": 0.05700000002980232,
+    "afjb_v5_wrist_temperature": true
+}

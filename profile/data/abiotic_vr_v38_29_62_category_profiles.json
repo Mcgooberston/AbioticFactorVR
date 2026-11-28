@@ -1,0 +1,474 @@
+{
+    "asset_acidmace": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/AcidMace/SM_AcidMace.SM_AcidMace"
+    },
+    "asset_constructiongauntlet": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.5,
+            "Z": 0.15000000596046448
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_ConstructionGauntlet.SK_ConstructionGauntlet"
+    },
+    "asset_disklauncher": {
+        "location": {
+            "X": 1.7999999523162842,
+            "Y": -4.599999904632568,
+            "Z": -1.100000023841858
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/DiskLauncher/SK_DiskLauncher.SK_DiskLauncher"
+    },
+    "asset_exorflail": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Melee/ExorFlail/SK_ExorFlail.SK_ExorFlail"
+    },
+    "asset_fishingrod_t1": {
+        "location": {
+            "X": 1.2000000476837158,
+            "Y": -9.0,
+            "Z": -3.0
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T1.SK_FishingRod_T1"
+    },
+    "asset_fishingrod_t2": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T2.SK_FishingRod_T2"
+    },
+    "asset_flail_plasma": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Melee/PlasmaFlail/SK_Flail_Plasma.SK_Flail_Plasma"
+    },
+    "asset_flamethrower": {
+        "location": {
+            "X": 1.7999999523162842,
+            "Y": -4.599999904632568,
+            "Z": -1.100000023841858
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower"
+    },
+    "asset_lasergrenade": {
+        "location": {
+            "X": 3.0,
+            "Y": -8.199999809265137,
+            "Z": -9.899999618530273
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/LaserGrenade/SM_LaserGrenade.SM_LaserGrenade"
+    },
+    "asset_magbow": {
+        "location": {
+            "X": -1.7000000476837158,
+            "Y": -4.800000190734863,
+            "Z": -3.700000047683716
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/Magbow/SK_Magbow.SK_Magbow"
+    },
+    "asset_netlauncher": {
+        "location": {
+            "X": 2.200000047683716,
+            "Y": -7.400000095367432,
+            "Z": -0.8999999761581421
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/NetLauncher/SK_NetLauncher.SK_NetLauncher"
+    },
+    "asset_pitchfork": {
+        "location": {
+            "X": 6.900000095367432,
+            "Y": 43.29999923706055,
+            "Z": 5.099999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PitchFork/SM_PitchFork.SM_PitchFork"
+    },
+    "asset_quantumpick": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/QuantumPick/SM_QuantumPick.SM_QuantumPick"
+    },
+    "asset_ratscanner": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/RatScanner/SM_RatScanner.SM_RatScanner"
+    },
+    "asset_rocketlauncher": {
+        "location": {
+            "X": 1.2000000476837158,
+            "Y": -5.5,
+            "Z": -1.7000000476837158
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/RocketLauncher/SK_RocketLauncher.SK_RocketLauncher"
+    },
+    "asset_shiv_01": {
+        "location": {
+            "X": -0.699999988079071,
+            "Y": -8.0,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Shiv/SM_Shiv_01.SM_Shiv_01"
+    },
+    "asset_throwingdart_crystal": {
+        "location": {
+            "X": -2.5999999046325684,
+            "Y": -3.4000000953674316,
+            "Z": -4.300000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/ThrowingCrystal/SM_ThrowingDart_Crystal.SM_ThrowingDart_Crystal"
+    },
+    "asset_throwingdart_dam": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/ThrowingQuill/SM_ThrowingDart_Dam.SM_ThrowingDart_Dam"
+    },
+    "asset_throwingdart_office": {
+        "location": {
+            "X": -2.5999999046325684,
+            "Y": -3.4000000953674316,
+            "Z": -4.300000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/ThrowingDart/SM_ThrowingDart_Office.SM_ThrowingDart_Office"
+    },
+    "asset_throwingdart_tech": {
+        "location": {
+            "X": -2.5999999046325684,
+            "Y": -3.4000000953674316,
+            "Z": -4.300000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/ThrowingDartTech/SM_ThrowingDart_Tech.SM_ThrowingDart_Tech"
+    },
+    "asset_weapon_magnum": {
+        "location": {
+            "X": 5.199999809265137,
+            "Y": -8.399999618530273,
+            "Z": 0.10000000149011612
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum.SK_Weapon_Magnum"
+    },
+    "asset_weapon_magnum_u1": {
+        "location": {
+            "X": 5.300000190734863,
+            "Y": -9.5,
+            "Z": -0.8999999761581421
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum_U1.SK_Weapon_Magnum_U1"
+    },
+    "asset_weapon_melee_deskleg": {
+        "location": {
+            "X": -1.0,
+            "Y": -7.400000095367432,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/DeskLeg/SM_Weapon_Melee_DeskLeg.SM_Weapon_Melee_DeskLeg"
+    },
+    "asset_weapon_vacuum": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -8.300000190734863,
+            "Z": -1.7999999523162842
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum"
+    },
+    "baton_club": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PipeClub/SM_PipeClub.SM_PipeClub"
+    },
+    "crossbow": {
+        "location": {
+            "X": -1.7000000476837158,
+            "Y": -4.800000190734863,
+            "Z": -3.700000047683716
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_Weapon_OfficeCrossbow.SK_Weapon_OfficeCrossbow"
+    },
+    "crowbar": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Crowbar/SM_Weapon_Melee_Crowbar.SM_Weapon_Melee_Crowbar"
+    },
+    "drill": {
+        "location": {
+            "X": 1.399999976158142,
+            "Y": -8.5,
+            "Z": -2.0
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_PowerDrill.SK_PowerDrill"
+    },
+    "flashlight": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -10.0,
+            "Z": -1.899999976158142
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_Item_SmallFlashLight_01.SM_Item_SmallFlashLight_01"
+    },
+    "hammer": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/ExplosiveSledgeHammer/SM_ExplosiveSledge.SM_ExplosiveSledge"
+    },
+    "heavy_energy": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -9.300000190734863,
+            "Z": -1.2999999523162842
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser"
+    },
+    "item_bottle": {
+        "location": {
+            "X": 5.800000190734863,
+            "Y": -10.699999809265137,
+            "Z": -6.300000190734863
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Items/Drinks/SK_Flask_Consumable.SK_Flask_Consumable"
+    },
+    "item_can": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Environment/VOTV/Models/SM_votv_Snacks_Candy_05.SM_votv_Snacks_Candy_05"
+    },
+    "item_creature": {
+        "location": {
+            "X": 5.800000190734863,
+            "Y": -10.699999809265137,
+            "Z": -6.300000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/Grunt/Torso/SM_RadioPack.SM_RadioPack"
+    },
+    "item_creature_part": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/GateKeeperChieftain/SM_GateKeeper_Chieftain_Skull.SM_GateKeeper_Chieftain_Skull"
+    },
+    "item_document": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": -7.400000095367432,
+            "Z": -9.25
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_ClipBoard.SM_ClipBoard"
+    },
+    "item_electronic": {
+        "location": {
+            "X": 1.399999976158142,
+            "Y": -8.199999809265137,
+            "Z": -3.75
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Electronics/SM_TramKey.SM_TramKey"
+    },
+    "item_fish": {
+        "location": {
+            "X": 6.099999904632568,
+            "Y": -9.0,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Fish/SM_Radfish.SM_Radfish"
+    },
+    "item_food": {
+        "location": {
+            "X": 1.0,
+            "Y": -9.0,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Food/SM_FishFilet.SM_FishFilet"
+    },
+    "item_food_packaged": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Environment/VOTV/Models/SM_votv_Snacks_Chips_04.SM_votv_Snacks_Chips_04"
+    },
+    "item_food_raw": {
+        "location": {
+            "X": 3.5999999046325684,
+            "Y": -8.699999809265137,
+            "Z": -4.099999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Farming/SM_InfectedCorn.SM_InfectedCorn"
+    },
+    "item_headwear": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_Armor_Helmet_Cascade.SM_Armor_Helmet_Cascade"
+    },
+    "item_medical": {
+        "location": {
+            "X": 5.5,
+            "Y": -9.100000381469727,
+            "Z": -2.0999999046325684
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_IodineTablets_01.SM_IodineTablets_01"
+    },
+    "item_misc": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_QueenBee.SM_QueenBee"
+    },
+    "item_optic": {
+        "location": {
+            "X": 2.700000047683716,
+            "Y": -6.300000190734863,
+            "Z": -9.550000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_binoculars_01.SM_binoculars_01"
+    },
+    "item_pack": {
+        "location": {
+            "X": 5.800000190734863,
+            "Y": -10.699999809265137,
+            "Z": -6.300000190734863
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/BackPacks/SM_Voidpack.SM_Voidpack"
+    },
+    "item_trinket": {
+        "location": {
+            "X": -3.4000000953674316,
+            "Y": -11.5,
+            "Z": -1.850000023841858
+        },
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_Trinket_NightPass.SM_Trinket_NightPass"
+    },
+    "item_wearable_body": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_Armor_Chest_Cascade.SM_Armor_Chest_Cascade"
+    },
+    "item_wearable_limb": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_Armor_Arms_Cascade.SM_Armor_Arms_Cascade"
+    },
+    "knife": {
+        "location": {
+            "X": 0.4000000059604645,
+            "Y": -8.300000190734863,
+            "Z": -1.899999976158142
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Knife/SM_Knife_01.SM_Knife_01"
+    },
+    "pickaxe": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/CarbonPickAxe/SM_Weapon_CarbonPickaxe.SM_Weapon_CarbonPickaxe"
+    },
+    "pistol": {
+        "location": {
+            "X": 6.800000190734863,
+            "Y": -5.800000190734863,
+            "Z": 0.10000000149011612
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2"
+    },
+    "rifle": {
+        "location": {
+            "X": 3.9000000953674316,
+            "Y": -7.5,
+            "Z": -0.4000000059604645
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle"
+    },
+    "shield": {
+        "location": {
+            "X": -5.800000190734863,
+            "Y": 8.0,
+            "Z": -28.100000381469727
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/HeatShield/SM_HeaterShield_01.SM_HeaterShield_01"
+    },
+    "shotgun": {
+        "location": {
+            "X": 3.5,
+            "Y": -6.099999904632568,
+            "Z": -0.8999999761581421
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_U1.SK_Shotgun_Military_U1"
+    },
+    "smg": {
+        "location": {
+            "X": 0.5,
+            "Y": -9.199999809265137,
+            "Z": -2.0999999046325684
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/KnifeGroupe/SM_GroupeKnife.SM_GroupeKnife"
+    },
+    "spear": {
+        "location": {
+            "X": 6.900000095367432,
+            "Y": 43.29999923706055,
+            "Z": 5.099999904632568
+        },
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Melee/HarpoonSpear/SK_Spear_Harpoon.SK_Spear_Harpoon"
+    },
+    "sword": {
+        "location": {
+            "X": -2.4000000953674316,
+            "Y": -8.300000190734863,
+            "Z": -1.2999999523162842
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Sword/SM_Sword_01.SM_Sword_01"
+    },
+    "tech_blade": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -7.5,
+            "Z": -3.0
+        },
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/HardlightSaber/SM_HardlightSaber.SM_HardlightSaber"
+    }
+}

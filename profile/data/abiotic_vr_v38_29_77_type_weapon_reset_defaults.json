@@ -1,0 +1,1161 @@
+{
+    "baton_club": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/IndustrialClub/SM_IndustrialClub.SM_IndustrialClub",
+        "source_name": "",
+        "tag": "baton_club"
+    },
+    "crossbow": {
+        "location": {
+            "X": -1.7000000476837158,
+            "Y": -4.800000190734863,
+            "Z": -3.700000047683716
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_OfficeCrossbow_U1.SK_OfficeCrossbow_U1",
+        "source_name": "",
+        "tag": "crossbow"
+    },
+    "crowbar": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Crowbar/SM_Weapon_Melee_Crowbar.SM_Weapon_Melee_Crowbar",
+        "source_name": "",
+        "tag": "crowbar"
+    },
+    "disk_launcher": {
+        "location": {
+            "X": 2.5,
+            "Y": -8.600000381469727,
+            "Z": -2.299999952316284
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/DiskLauncher/SK_DiskLauncher.SK_DiskLauncher",
+        "source_name": "",
+        "tag": "disk_launcher"
+    },
+    "drill": {
+        "location": {
+            "X": 1.600000023841858,
+            "Y": -9.300000190734863,
+            "Z": -1.100000023841858
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 80.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_Drill_Labs.SM_Drill_Labs",
+        "source_name": "",
+        "tag": "drill"
+    },
+    "fishing_rod": {
+        "location": {
+            "X": 1.2000000476837158,
+            "Y": -9.0,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": -179.0,
+            "Roll": 99.0,
+            "Yaw": 85.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T1.SK_FishingRod_T1",
+        "source_name": "",
+        "tag": "fishing_rod"
+    },
+    "flail": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Melee/ExorFlail/SK_ExorFlail.SK_ExorFlail",
+        "source_name": "",
+        "tag": "flail"
+    },
+    "flamethrower": {
+        "location": {
+            "X": -2.299999952316284,
+            "Y": -7.699999809265137,
+            "Z": -1.7999999523162842
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 85.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower",
+        "source_name": "",
+        "tag": "flamethrower"
+    },
+    "flashlight": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -10.0,
+            "Z": -1.899999976158142
+        },
+        "rotation": {
+            "Pitch": 180.0,
+            "Roll": 77.0,
+            "Yaw": 85.0
+        },
+        "scale_multiplier": 1.3600000143051147,
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_Item_SmallFlashLight_01.SM_Item_SmallFlashLight_01",
+        "source_name": "",
+        "tag": "flashlight"
+    },
+    "gauntlet": {
+        "location": {
+            "X": -0.800000011920929,
+            "Y": -7.199999809265137,
+            "Z": -0.30000001192092896
+        },
+        "rotation": {
+            "Pitch": 180.0,
+            "Roll": 75.0,
+            "Yaw": 86.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_ConstructionGauntlet.SK_ConstructionGauntlet",
+        "source_name": "",
+        "tag": "gauntlet"
+    },
+    "grenade": {
+        "location": {
+            "X": 3.0,
+            "Y": -8.199999809265137,
+            "Z": -9.899999618530273
+        },
+        "rotation": {
+            "Pitch": 180.0,
+            "Roll": 77.0,
+            "Yaw": 85.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/LaserGrenade/SM_LaserGrenade.SM_LaserGrenade",
+        "source_name": "",
+        "tag": "grenade"
+    },
+    "hammer": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/ExplosiveSledgeHammer/SM_ExplosiveSledge.SM_ExplosiveSledge",
+        "source_name": "",
+        "tag": "hammer"
+    },
+    "heavy_energy": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -9.300000190734863,
+            "Z": -1.2999999523162842
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser",
+        "source_name": "",
+        "tag": "heavy_energy"
+    },
+    "item_ammo": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": -6.300000190734863,
+            "Z": -7.449999809265137
+        },
+        "rotation": {
+            "Pitch": -88.0,
+            "Roll": -151.0,
+            "Yaw": -29.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Ammo/SM_Ammo_9mm_SmallBox.SM_Ammo_9mm_SmallBox",
+        "source_name": "",
+        "tag": "item_ammo",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_artifact": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_artifact",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_bandage": {
+        "location": {
+            "X": -0.30000001192092896,
+            "Y": 0.6000000238418579,
+            "Z": 0.20000000298023224
+        },
+        "rotation": {
+            "Pitch": -67.0,
+            "Roll": -180.0,
+            "Yaw": 85.0
+        },
+        "scale_multiplier": 2.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_Bandage_01.SM_Bandage_01",
+        "source_name": "",
+        "tag": "item_bandage"
+    },
+    "item_bottle": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_FishOil.SM_FishOil",
+        "source_name": "",
+        "tag": "item_bottle",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_can": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_can",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_case": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.8999999761581421,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_Healing_Suitcase_Closed.SM_Healing_Suitcase_Closed",
+        "source_name": "",
+        "tag": "item_case",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_cookware_pan": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.3499999940395355
+        },
+        "rotation": {
+            "Pitch": 90.0,
+            "Roll": -132.0,
+            "Yaw": -39.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Food/Cooking/SM_FryingPan.SM_FryingPan",
+        "source_name": "",
+        "tag": "item_cookware_pan",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_cookware_pot": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.25
+        },
+        "rotation": {
+            "Pitch": 90.0,
+            "Roll": -132.0,
+            "Yaw": -39.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Food/Cooking/SM_CookingPot_Closed.SM_CookingPot_Closed",
+        "source_name": "",
+        "tag": "item_cookware_pot",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_creature": {
+        "location": {
+            "X": -0.30000001192092896,
+            "Y": -7.699999809265137,
+            "Z": -1.75
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 175.0,
+            "Yaw": 165.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/Interfector/SM_Dagger_Interfector.SM_Dagger_Interfector",
+        "source_name": "",
+        "tag": "item_creature",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_creature_part": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "rotation": {
+            "Pitch": -18.0,
+            "Roll": 105.0,
+            "Yaw": 88.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/ExorPikeman/SM_Exor_Pikeman_Skull.SM_Exor_Pikeman_Skull",
+        "source_name": "",
+        "tag": "item_creature_part",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_cup": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -159.0,
+            "Roll": -114.0,
+            "Yaw": -3.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Food/SM_Mug_01.SM_Mug_01",
+        "source_name": "",
+        "tag": "item_cup",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_document": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_document",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_electronic": {
+        "location": {
+            "X": 1.399999976158142,
+            "Y": -8.199999809265137,
+            "Z": -3.75
+        },
+        "rotation": {
+            "Pitch": 53.0,
+            "Roll": -126.0,
+            "Yaw": -46.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Electronics/SM_TramKey.SM_TramKey",
+        "source_name": "",
+        "tag": "item_electronic",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_electronic_component": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_electronic_component",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_fish": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_fish",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_food_bowl": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.05000000074505806
+        },
+        "rotation": {
+            "Pitch": 104.0,
+            "Roll": -180.0,
+            "Yaw": -91.0
+        },
+        "scale_multiplier": 1.3200000524520874,
+        "source_asset": "SkeletalMesh /Game/Models/Items/Food/SK_SoupBowl.SK_SoupBowl",
+        "source_name": "",
+        "tag": "item_food_bowl",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_food_packaged": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_food_packaged",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_food_raw": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_food_raw",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_food_small": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.25
+        },
+        "rotation": {
+            "Pitch": 90.0,
+            "Roll": -132.0,
+            "Yaw": -39.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Food/SM_Antemaki.SM_Antemaki",
+        "source_name": "",
+        "tag": "item_food_small",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_headwear": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": 53.0,
+            "Roll": -126.0,
+            "Yaw": -46.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_Armor_Makeshift_NVGs.SM_Armor_Makeshift_NVGs",
+        "source_name": "",
+        "tag": "item_headwear",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_ingredient": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_Salt.SM_Salt",
+        "source_name": "",
+        "tag": "item_ingredient",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_light": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.16_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_light",
+        "v382916_category_seed": true,
+        "v382916_safe_held_fallback": true
+    },
+    "item_long_material": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.15_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_long_material",
+        "v382915_category_seed": true,
+        "v382915_safe_held_fallback": true,
+        "v382916_category_seed": true
+    },
+    "item_medical": {
+        "location": {
+            "X": 5.5,
+            "Y": -9.100000381469727,
+            "Z": -2.0999999046325684
+        },
+        "rotation": {
+            "Pitch": -18.0,
+            "Roll": 105.0,
+            "Yaw": 88.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_IodineTablets_01.SM_IodineTablets_01",
+        "source_name": "",
+        "tag": "item_medical",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_misc": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": 128.0,
+            "Roll": -128.0,
+            "Yaw": -32.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Throwables/SM_NoiseMaker.SM_NoiseMaker",
+        "source_name": "",
+        "tag": "item_misc",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_optic": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": 53.0,
+            "Roll": -126.0,
+            "Yaw": -46.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_binoculars_01.SM_binoculars_01",
+        "source_name": "",
+        "tag": "item_optic",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_pack": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -156.0,
+            "Roll": -134.0,
+            "Yaw": -29.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/GateKeeperHeavy/SM_Backpack_Gatekeeper_AmmoPack.SM_Backpack_Gatekeeper_AmmoPack",
+        "source_name": "",
+        "tag": "item_pack",
+        "v382915_category_seed": true,
+        "v382915_seed_method": "nearest_to_category_median",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_resource": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": -96.0,
+            "Roll": -134.0,
+            "Yaw": 27.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "V38.29.15_GENERIC_HELD_FALLBACK",
+        "source_name": "Safe held-item fallback",
+        "tag": "item_resource",
+        "v382915_category_seed": true,
+        "v382915_safe_held_fallback": true,
+        "v382916_category_seed": true
+    },
+    "item_small_container": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": 53.0,
+            "Roll": -126.0,
+            "Yaw": -46.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_BaitContainer.SM_BaitContainer",
+        "source_name": "",
+        "tag": "item_small_container",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_splint": {
+        "location": {
+            "X": -7.599999904632568,
+            "Y": -10.0,
+            "Z": -9.399999618530273
+        },
+        "rotation": {
+            "Pitch": 21.0,
+            "Roll": 96.0,
+            "Yaw": -93.0
+        },
+        "scale_multiplier": 0.9700000286102295,
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_LegSplint_01.SM_LegSplint_01",
+        "source_name": "",
+        "tag": "item_splint",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_syringe": {
+        "location": {
+            "X": -7.300000190734863,
+            "Y": -8.399999618530273,
+            "Z": -3.200000047683716
+        },
+        "rotation": {
+            "Pitch": 88.0,
+            "Roll": 111.0,
+            "Yaw": -159.0
+        },
+        "scale_multiplier": 1.8300000429153442,
+        "source_asset": "StaticMesh /Game/Models/Items/Healing/SM_Syringe.SM_Syringe",
+        "source_name": "",
+        "tag": "item_syringe",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_teleporter": {
+        "location": {
+            "X": 0.4000000059604645,
+            "Y": -9.899999618530273,
+            "Z": -1.7999999523162842
+        },
+        "rotation": {
+            "Pitch": 180.0,
+            "Roll": 88.0,
+            "Yaw": 86.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_PersonalTeleporter.SK_PersonalTeleporter",
+        "source_name": "",
+        "tag": "item_teleporter",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_wearable_body": {
+        "location": {
+            "X": -0.20000000298023224,
+            "Y": 0.6000000238418579,
+            "Z": 0.15000000596046448
+        },
+        "rotation": {
+            "Pitch": 174.0,
+            "Roll": 64.0,
+            "Yaw": -83.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_CookingApron_01.SM_CookingApron_01",
+        "source_name": "",
+        "tag": "item_wearable_body",
+        "v382915_category_seed": true,
+        "v382915_seed_method": "nearest_to_category_median",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "nearest_to_category_median"
+    },
+    "item_wearable_limb": {
+        "location": {
+            "X": -2.200000047683716,
+            "Y": -8.199999809265137,
+            "Z": -4.599999904632568
+        },
+        "rotation": {
+            "Pitch": -18.0,
+            "Roll": 105.0,
+            "Yaw": 88.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Characters/Armor/SM_Armor_Arms_Cascade.SM_Armor_Arms_Cascade",
+        "source_name": "",
+        "tag": "item_wearable_limb",
+        "v382916_category_seed": true,
+        "v382916_seed_method": "explicit_make_type_default"
+    },
+    "knife": {
+        "location": {
+            "X": 0.4000000059604645,
+            "Y": -8.300000190734863,
+            "Z": -1.899999976158142
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Knife/SM_Knife_01.SM_Knife_01",
+        "source_name": "",
+        "tag": "knife"
+    },
+    "laser_pistol": {
+        "location": {
+            "X": 5.800000190734863,
+            "Y": -7.400000095367432,
+            "Z": -0.10000000149011612
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW",
+        "tag": "laser_pistol"
+    },
+    "magbow": {
+        "location": {
+            "X": -1.7000000476837158,
+            "Y": -4.800000190734863,
+            "Z": -3.700000047683716
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/Magbow/SK_Magbow.SK_Magbow",
+        "source_name": "",
+        "tag": "magbow"
+    },
+    "net_launcher": {
+        "location": {
+            "X": 2.200000047683716,
+            "Y": -7.400000095367432,
+            "Z": -0.8999999761581421
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/NetLauncher/SK_NetLauncher.SK_NetLauncher",
+        "source_name": "",
+        "tag": "net_launcher"
+    },
+    "pickaxe": {
+        "location": {
+            "X": -2.5999999046325684,
+            "Y": -9.699999809265137,
+            "Z": -1.600000023841858
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/QuantumPick/SM_QuantumPick.SM_QuantumPick",
+        "source_name": "",
+        "tag": "pickaxe"
+    },
+    "pistol": {
+        "location": {
+            "X": 5.900000095367432,
+            "Y": -8.0,
+            "Z": 0.30000001192092896
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW",
+        "source_name": "",
+        "tag": "pistol"
+    },
+    "revolver": {
+        "location": {
+            "X": 5.300000190734863,
+            "Y": -9.0,
+            "Z": -0.10000000149011612
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum_U1.SK_Weapon_Magnum_U1",
+        "source_name": "",
+        "tag": "revolver"
+    },
+    "rifle": {
+        "location": {
+            "X": 4.5,
+            "Y": -8.5,
+            "Z": -1.0
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0399999618530273,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle",
+        "source_name": "",
+        "tag": "rifle"
+    },
+    "rocket_launcher": {
+        "location": {
+            "X": 1.2000000476837158,
+            "Y": -5.5,
+            "Z": -1.7000000476837158
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/RocketLauncher/SK_RocketLauncher.SK_RocketLauncher",
+        "source_name": "",
+        "tag": "rocket_launcher"
+    },
+    "scanner": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/RatScanner/SM_RatScanner.SM_RatScanner",
+        "source_name": "",
+        "tag": "scanner"
+    },
+    "screwdriver": {
+        "location": {
+            "X": -0.5,
+            "Y": -9.949999809265137,
+            "Z": -2.5
+        },
+        "rotation": {
+            "Pitch": 11.0,
+            "Roll": 22.0,
+            "Yaw": 180.0
+        },
+        "scale_multiplier": 1.340000033378601,
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver",
+        "source_name": "",
+        "tag": "screwdriver"
+    },
+    "shield": {
+        "location": {
+            "X": -5.800000190734863,
+            "Y": 8.0,
+            "Z": -28.100000381469727
+        },
+        "rotation": {
+            "Pitch": 179.0,
+            "Roll": 83.0,
+            "Yaw": -72.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/HeatShield/SM_HeaterShield_01.SM_HeaterShield_01",
+        "source_name": "",
+        "tag": "shield"
+    },
+    "shotgun": {
+        "location": {
+            "X": 5.800000190734863,
+            "Y": -7.400000095367432,
+            "Z": -0.10000000149011612
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_Fix.SK_Shotgun_Military_Fix",
+        "source_name": "",
+        "tag": "shotgun"
+    },
+    "smg": {
+        "location": {
+            "X": 6.599999904632568,
+            "Y": -9.100000381469727,
+            "Z": 0.6000000238418579
+        },
+        "rotation": {
+            "Pitch": -171.0,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0199999809265137,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1",
+        "source_name": "",
+        "tag": "smg"
+    },
+    "spear": {
+        "location": {
+            "X": 1.399999976158142,
+            "Y": 6.400000095367432,
+            "Z": 0.6000000238418579
+        },
+        "rotation": {
+            "Pitch": -77.0,
+            "Roll": -163.0,
+            "Yaw": 57.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/IndustrialSpear/SM_IndustrialSpear.SM_IndustrialSpear",
+        "source_name": "",
+        "tag": "spear"
+    },
+    "sword": {
+        "location": {
+            "X": 3.200000047683716,
+            "Y": -7.5,
+            "Z": -1.600000023841858
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 91.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/Sword/SM_Sword_01.SM_Sword_01",
+        "source_name": "",
+        "tag": "sword"
+    },
+    "tech_blade": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -7.5,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": -180.0,
+            "Roll": 95.0,
+            "Yaw": 89.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/HardlightSaber/SM_HardlightSaber.SM_HardlightSaber",
+        "source_name": "",
+        "tag": "tech_blade"
+    },
+    "throwing_dart": {
+        "location": {
+            "X": -2.5999999046325684,
+            "Y": -3.4000000953674316,
+            "Z": -4.300000190734863
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 87.0,
+            "Yaw": 180.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/ThrowingCrystal/SM_ThrowingDart_Crystal.SM_ThrowingDart_Crystal",
+        "source_name": "",
+        "tag": "throwing_dart"
+    },
+    "thrown_explosive": {
+        "location": {
+            "X": 5.199999809265137,
+            "Y": -9.699999809265137,
+            "Z": -4.800000190734863
+        },
+        "rotation": {
+            "Pitch": 103.0,
+            "Roll": 77.0,
+            "Yaw": 88.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Ranged/SlushieBomb/SM_Slushie_Bomb_01.SM_Slushie_Bomb_01",
+        "source_name": "",
+        "tag": "thrown_explosive"
+    },
+    "vacuum": {
+        "location": {
+            "X": -0.6000000238418579,
+            "Y": -8.300000190734863,
+            "Z": -1.7999999523162842
+        },
+        "rotation": {
+            "Pitch": -171,
+            "Roll": 75.0,
+            "Yaw": 75.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum",
+        "source_name": "",
+        "tag": "vacuum"
+    },
+    "wrench": {
+        "location": {
+            "X": 3.4000000953674316,
+            "Y": -8.399999618530273,
+            "Z": -3.0
+        },
+        "rotation": {
+            "Pitch": 97.0,
+            "Roll": 106.0,
+            "Yaw": 105.0
+        },
+        "scale_multiplier": 1.2,
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench",
+        "source_name": "",
+        "tag": "wrench"
+    }
+}

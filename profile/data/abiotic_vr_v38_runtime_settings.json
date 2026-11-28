@@ -1,0 +1,19 @@
+{
+    "context_ammo_base_enabled": false,
+    "context_ammo_mode": 2,
+    "context_hud_enabled": true,
+    "context_hud_mode": 2,
+    "grip_pose_enabled": true,
+    "grip_pose_reverse": false,
+    "grip_pose_show_hand": true,
+    "grip_pose_strength": 1.0,
+    "hand_fit_combat_version": "38.29.27",
+    "haptics_enabled": true,
+    "haptics_intensity": 1.0,
+    "melee_sensitivity": 0.7,
+    "native_hand_runtime_version": "38.22",
+    "physical_reload_enabled": false,
+    "reload_button_only_version": "82",
+    "reload_sensitivity": 1.0,
+    "true_contact_melee_enabled": true
+}

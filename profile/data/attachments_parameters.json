@@ -1,0 +1,16 @@
+{
+  "attachmentOffsets": [],
+  "baseOffsets": {
+    "location": [0, 0, 0],
+    "rotation": [0, 0, 0],
+    "scale": [1, 1, 1]
+  },
+  "leftHandOffsets": {
+    "location": [0, 0, 0],
+    "rotation": [0, 0, 0],
+    "scale": [1, 1, 1],
+    "flip_x": false,
+    "flip_y": false,
+    "flip_z": false
+  }
+}

@@ -1,0 +1,10 @@
+{
+    "applied": true,
+    "count": 8,
+    "source": "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW",
+    "xyz": {
+        "X": 5.800000190734863,
+        "Y": -7.400000095367432,
+        "Z": -0.10000000149011612
+    }
+}

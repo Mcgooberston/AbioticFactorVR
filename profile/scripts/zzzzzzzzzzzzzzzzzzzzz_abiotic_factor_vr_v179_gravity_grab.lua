@@ -1,0 +1,3 @@
+-- V264: the gravity gloves were removed at the player's request.
+-- This file does nothing. It is only here so that installing over an older
+-- version replaces the old gravity-gloves script. You can delete it.
