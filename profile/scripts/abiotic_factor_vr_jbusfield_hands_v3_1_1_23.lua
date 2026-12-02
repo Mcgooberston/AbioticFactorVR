@@ -12023,6 +12023,7 @@ configui.onUpdate("afjb_v382961_weapon_snap",function()
     S.weapon_snap_history=S.weapon_snap_history or {}
     S.weapon_snap_history[key]={X=profile.location.X,Y=profile.location.Y,Z=profile.location.Z}
     profile.location=location
+    V234.v288_item_only(profile,key,true) -- V290
     save_selected_weapon_editor_profile(profile,key,true)
     log("WEAPON SNAP: saved exact weapon centre at RIGHT controller box; rotation and scale preserved")
 end)
@@ -12177,6 +12178,7 @@ configui.onUpdate("afjb_v23_1_weapon_paste", function()
     profile.scale_multiplier = math.max(0.10, math.min(3.00,
         tonumber(clipboard.scale_multiplier) or 1.0))
     profile.inherited_from = "copied_from:" .. tostring(clipboard.source_name or "weapon")
+    V234.v288_item_only(profile,key,true) -- V290: a pasted fit is the item's own fit too (20:3x log: three pasted items were not)
     save_selected_weapon_editor_profile(profile, key)
     log("WEAPON EDITOR: pasted adjustments | source="
         .. tostring(clipboard.source_name)

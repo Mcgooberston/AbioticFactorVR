@@ -2,11 +2,11 @@
     "__generic_xyz_v77": {
         "explicit_generic": true,
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
         },
-        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_PowerCell_01.SM_PowerCell_01"
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02"
     },
     "baton_club": {
         "location": {
@@ -338,8 +338,8 @@
         },
         "rotation": {
             "Pitch": 180.0,
-            "Roll": 96.0,
-            "Yaw": 84.0
+            "Roll": 63.0,
+            "Yaw": 89.0
         },
         "scale_multiplier": 1.1100000143051147,
         "source_asset": "StaticMesh /Game/Models/Items/Food/SM_Mug_01.SM_Mug_01"
@@ -360,14 +360,14 @@
     },
     "item_electronic": {
         "location": {
-            "X": 1.399999976158142,
-            "Y": -10.399999618530273,
-            "Z": -4.949999809265137
+            "X": -7.099999904632568,
+            "Y": -11.300000190734863,
+            "Z": -11.949999809265137
         },
         "rotation": {
-            "Pitch": 96.0,
-            "Roll": -73.0,
-            "Yaw": -128.0
+            "Pitch": 19.0,
+            "Roll": -86.0,
+            "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Electronics/SM_Controller_01.SM_Controller_01"
@@ -528,17 +528,17 @@
     },
     "item_misc": {
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
         },
         "rotation": {
-            "Pitch": 96.0,
-            "Roll": -157.0,
-            "Yaw": -164.0
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_PowerCell_01.SM_PowerCell_01"
+        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02"
     },
     "item_optic": {
         "location": {
@@ -822,17 +822,17 @@
     },
     "smg": {
         "location": {
-            "X": 6.599999904632568,
-            "Y": -9.100000381469727,
-            "Z": 0.6000000238418579
+            "X": -1.600000023841858,
+            "Y": -12.5,
+            "Z": -9.399999618530273
         },
         "rotation": {
             "Pitch": -171.0,
-            "Roll": 75.0,
-            "Yaw": 75.0
+            "Roll": 51.0,
+            "Yaw": 32.0
         },
         "scale_multiplier": 1.0199999809265137,
-        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_GrinderDisk_01.SM_GrinderDisk_01"
     },
     "spear": {
         "location": {

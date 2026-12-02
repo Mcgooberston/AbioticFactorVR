@@ -1,1 +1,1484 @@
-{"aim_home":2,"body":{"arm_length":1.284999966621399,"arms":true,"back":28.875,"cut":2,"cut_suit":2,"elbow_wrist":0.32499998807907104,"enabled":true,"follow_head":true,"helmet":1.0140000581741333,"helmet_forward":0.0,"helmet_up":-0.9380000233650208,"sleeve_auto":true,"sleeve_auto_amount":0.85,"sleeve_twist":0.06599999964237213,"sleeve_twist_offset":0.0,"watch_lift":4.343999862670898,"wrist_width":1},"colour":{"contrast":1.08,"on":false,"saturation":1.2,"v265":true},"feel":{"heart":true,"hurt":true,"reload":true,"throw":true},"flush":null,"gfx_default_v222":true,"gfx_v264":true,"graphics":3,"hud_body":{"enabled":true,"open":true,"v160_wheel_bigger":true,"wheel_at_hand":true,"wheel_bright":1.6,"wheel_drag":true,"wheel_size":0.5850000000000001},"hud_parts":{"clutter":false,"crosshair":false,"extras":false,"hints":false,"hotbar":false,"keys":false},"keyboard":{"distance":27.125,"drop":25.0939998626709,"enabled":true,"mirror":false,"size":1.440000057220459,"tilt":51.75,"turn":0},"live_hands":null,"mag_fit":{"loc":{"X":53,"Y":-11,"Z":0},"rot":{"Pitch":0,"Roll":0,"Yaw":0}},"mag_fit2":{"loc":{"X":50,"Y":-5,"Z":-14},"rot":{"Pitch":-150,"Roll":30,"Yaw":-170}},"mag_fit3":{"loc":{"X":2,"Y":0,"Z":-2},"rot":{"Pitch":-390,"Roll":160,"Yaw":150}},"mag_fits":{"SK_GatekeeperAssaultRifle":{"loc":{"X":9,"Y":-1,"Z":-6},"rot":{"Pitch":-360,"Roll":160,"Yaw":150}},"SK_Rifle_Groupe_U1":{"loc":{"X":7,"Y":-3,"Z":-5},"rot":{"Pitch":-390,"Roll":160,"Yaw":100}},"SK_SMG_U1":{"loc":{"X":0,"Y":-2,"Z":-4},"rot":{"Pitch":-460,"Roll":-10,"Yaw":270}},"SK_SniperRifle":{"loc":{"X":2,"Y":0,"Z":-4},"rot":{"Pitch":-350,"Roll":160,"Yaw":150}},"SK_Weapon_OfficeCrossbow":{"loc":{"X":2,"Y":-1,"Z":-5},"rot":{"Pitch":-410,"Roll":160,"Yaw":140}},"SK_Weapon_Pistol_Security_BW":{"loc":{"X":-3,"Y":-2,"Z":-4},"rot":{"Pitch":-460,"Roll":160,"Yaw":270}},"SK_Weapon_Pistol_Security_TapedLight_BW":{"loc":{"X":-3,"Y":0,"Z":-6},"rot":{"Pitch":-350,"Roll":160,"Yaw":240}},"SK_Weapon_Pistol_Security_U2":{"loc":{"X":-3,"Y":-2,"Z":-4},"rot":{"Pitch":-460,"Roll":160,"Yaw":270}}},"menu_forward":{"camera":{"base":0.0,"open":false},"forward":60},"menu_lower":true,"menu_view":{"aim":{"base":2,"open":false},"still_view":true},"other_arms":{"face":true,"hands":true,"head":true,"items":true,"on":true,"roll":0,"tilt":0},"pc":{"aim":{"base":2,"open":false},"scroll":true,"still_view":true,"ui":{"base":2.905,"open":false,"zoomed":2.905},"zoom":1.0,"zoom_enabled":true,"zoom_stick":true},"perf":{"hud_slow":true,"level":2,"origin_light":true,"status_lines":true,"v251":true,"v259":true},"point":{"enabled":true,"hand":true,"radius":7},"pointer":{"smooth":0.5,"steady":true,"v225":true,"version":109},"pointer_source":1,"posture":{"camera":{"base":0.0,"open":true},"comp":true,"crouch":false,"height":0,"seated":false,"vehicle_cm":-8,"v281":true},"render_percent":100,"scope":{"aim_button":true,"brightness":7.781000137329102,"crosshair":true,"enabled":true,"game_reticle":false,"lens":4.1570000648498535,"near":13.399999618530273,"seat_below":13,"seat_off_axis":18,"seat_reach":45,"seat_size":1,"seat_true_aim":true,"seated":true,"small_picture":true,"steady":true,"turn":0,"v234":true,"v238":true,"v250":true,"weapons":{"SK_Crossbow_Lodestone":{"magnification":3},"SK_GatekeeperAssaultRifle":{"forward":4.0,"magnification":1.5,"right":14.718999862670898,"scoped":true,"up":-15},"SK_Magbow":{"magnification":3,"up":-8.25},"SK_SniperRifle":{"forward":-1.25,"magnification":6.552999973297119,"right":-0.28200000524520874,"up":4.375},"SK_Weapon_OfficeCrossbow":{"magnification":3}}},"sharp":2,"shield":{"block":false,"fit":{"loc":{"X":8,"Y":-24,"Z":30},"rot":{"Pitch":0,"Roll":0,"Yaw":0}},"fit2":{"loc":{"X":32,"Y":2,"Z":0},"rot":{"Pitch":0,"Roll":0,"Yaw":-90}},"fit3":{"loc":{"X":2,"Y":4,"Z":6},"rot":{"Pitch":0,"Roll":320,"Yaw":10}},"hud_peek":false,"left_hand":false,"v256":true},"support":{"aim_normal":{"interp":"true","speed":"15.000000"},"enabled":true,"exact":{"SkeletalMesh /Game/Models/Characters/NPCs/Squid/SK_Squid.SK_Squid":{"enabled":true,"pose":{"Rotation":{"W":-0.676696594138147,"X":-0.641542107341696,"Y":0.24358026971396105,"Z":-0.2667847375609833},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":24.27107449428877,"Y":-7.75106858019717,"Z":8.984095084480941}}},"SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T1.SK_FishingRod_T1":{"enabled":true,"pose":{"Rotation":{"W":-0.6655620129155142,"X":-0.12368488336301856,"Y":-0.28948549104691707,"Z":-0.676703337559858},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":2.381043100496754,"Y":-2.822368239372736,"Z":11.261159160872921}}},"SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T2.SK_FishingRod_T2":{"enabled":true,"pose":{"Rotation":{"W":-0.7172099010206818,"X":-0.135567561183293,"Y":-0.22509476443694626,"Z":-0.6454174937633731},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":0.5669932843302377,"Y":-4.980548401523265,"Z":9.560385597520508}}},"SkeletalMesh /Game/Models/Weapons/Ranged/DiskLauncher/SK_DiskLauncher.SK_DiskLauncher":{"enabled":true,"pose":{"Rotation":{"W":-0.6088542411909226,"X":0.38254013417448,"Y":-0.5629974628428969,"Z":-0.4074228952354758},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":23.99237671526498,"Y":7.444916151638608,"Z":23.058514247008134}}},"SkeletalMesh /Game/Models/Weapons/Ranged/DoubleBarrelShotgun/SK_DoubleBarrelShotgun.SK_DoubleBarrelShotgun":{"enabled":true,"pose":{"Rotation":{"W":-0.6780283504813722,"X":-0.6768052029366971,"Y":0.23025878750880546,"Z":-0.17086007139264986},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":29.071957761247177,"Y":-0.7396357271645684,"Z":7.823039047070779}}},"SkeletalMesh /Game/Models/Weapons/Ranged/Electrothrower/SK_ElectroThrower.SK_ElectroThrower":{"enabled":true,"pose":{"Rotation":{"W":-0.5510250099408395,"X":0.3101090371459342,"Y":-0.6074120034947316,"Z":-0.4808892611720863},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":34.543214781966526,"Y":9.003221498191124,"Z":4.240829161426518}}},"SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower":{"enabled":true,"pose":{"Rotation":{"W":-0.543343040630338,"X":0.350033179690024,"Y":-0.6437819208820522,"Z":-0.40963392396148524},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":32.11740089370869,"Y":2.7492571496986784,"Z":3.8224805860372726}}},"SkeletalMesh /Game/Models/Weapons/Ranged/GateKeeperPistol/SK_Pistol_GateKeeper.SK_Pistol_GateKeeper":{"enabled":true,"pose":{"Rotation":{"W":-0.7387904686130501,"X":-0.2940768707809587,"Y":-0.09891915045159697,"Z":-0.598266194291574},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":1.5477187436190434,"Y":-4.990234459750354,"Z":8.494541568448767}}},"SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle":{"enabled":true,"pose":{"Rotation":{"W":-0.6920840530293527,"X":-0.651755889466017,"Y":0.1565568649511601,"Z":-0.2678131291133602},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":25.85738897713054,"Y":1.7357574914367433,"Z":9.085252888415198}}},"SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe.SK_Rifle_Groupe":{"enabled":true,"pose":{"Rotation":{"W":-0.7611044555482679,"X":-0.21094427369367824,"Y":-0.1989152005644506,"Z":-0.5802200135507443},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":19.772909212411832,"Y":-5.8596147812313575,"Z":10.77509380295669}}},"SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe_U1.SK_Rifle_Groupe_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.6563172606086293,"X":-0.10163815561532308,"Y":-0.18160764326156376,"Z":-0.7252144528753408},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":24.30788292730358,"Y":-3.52975311001137,"Z":6.08926059710393}}},"SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser":{"enabled":true,"pose":{"Rotation":{"W":-0.6626648527648109,"X":0.2552911310746734,"Y":-0.5661449646417579,"Z":-0.41854702282490014},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":26.771080083330162,"Y":3.4556767556932755,"Z":2.712563430191949}}},"SkeletalMesh /Game/Models/Weapons/Ranged/Magbow/SK_Magbow.SK_Magbow":{"enabled":true,"pose":{"Rotation":{"W":-0.7035755505742717,"X":-0.6364095889744426,"Y":0.23139384697474552,"Z":-0.2154557199930428},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":38.79440545057878,"Y":-5.655079718504567,"Z":8.589951045636553}}},"SkeletalMesh /Game/Models/Weapons/Ranged/MakeShiftShotgun/SK_Weapon_Shotgun_MakeShift_FL.SK_Weapon_Shotgun_MakeShift_FL":{"enabled":true,"pose":{"Rotation":{"W":-0.6115172564490822,"X":-0.7285691509619424,"Y":0.18795201041150583,"Z":-0.24476045251195083},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":37.24887043242779,"Y":-5.081475951092216,"Z":10.890421181438796}}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum.SK_Weapon_Magnum":{"enabled":true,"pose":{"Rotation":{"W":-0.676871306574577,"X":-0.4839433438582066,"Y":0.04197230880825606,"Z":-0.5530663609049696},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":0.49113715754356235,"Y":-5.295589525543619,"Z":6.915736133523751}}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum_U1.SK_Weapon_Magnum_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.7022519856940588,"X":-0.4146586066200044,"Y":-0.0482640969046167,"Z":-0.5766896613384789},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":2.792864222661592,"Y":-5.1378257856704295,"Z":7.87907777322107}}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_Fix.SK_Shotgun_Military_Fix":{"enabled":true,"pose":{"Rotation":{"W":-0.6295200952298537,"X":-0.6304726443369445,"Y":0.15970898499710914,"Z":-0.4250902663620633},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":29.238704520226747,"Y":0.7269936746397434,"Z":5.834251460437372}}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_U1.SK_Shotgun_Military_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.7501221830855866,"X":-0.5444340241810173,"Y":0.20454024148315236,"Z":-0.3147564032247663},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":25.681232271017507,"Y":-0.2167735529365018,"Z":8.207096486119553}}},"SkeletalMesh /Game/Models/Weapons/Ranged/NetLauncher/SK_NetLauncher.SK_NetLauncher":{"enabled":true,"pose":{"Rotation":{"W":-0.6993989974324516,"X":-0.5776292002084,"Y":0.2852838985530296,"Z":-0.309513564619501},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":36.55302483798005,"Y":-5.236951342609245,"Z":9.373806985619012}}},"SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_Weapon_OfficeCrossbow.SK_Weapon_OfficeCrossbow":{"enabled":true,"pose":{"Rotation":{"W":-0.6043504551825389,"X":-0.7336638756678594,"Y":0.09051821667158014,"Z":-0.29716038987602156},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":29.82239926076727,"Y":-4.435202856431715,"Z":7.8587460640701465}}},"SkeletalMesh /Game/Models/Weapons/Ranged/PipePistol/SK_PipePistol.SK_PipePistol":{"enabled":true,"pose":{"Rotation":{"W":-0.6262246564625024,"X":-0.6083905172724964,"Y":0.15755647481481616,"Z":-0.46138878982399767},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":15.520172201329842,"Y":-4.929370292520616,"Z":5.407728516787756}}},"SkeletalMesh /Game/Models/Weapons/Ranged/QuillRifle/SK_Weapon_QuillRifle_New.SK_Weapon_QuillRifle_New":{"enabled":true,"pose":{"Rotation":{"W":-0.7432669241527364,"X":-0.5535574929281963,"Y":0.2641188799310696,"Z":-0.26715089134707753},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":7.431573593290523,"Y":-10.093089759291615,"Z":9.862642573483754}}},"SkeletalMesh /Game/Models/Weapons/Ranged/RocketLauncher/SK_RocketLauncher.SK_RocketLauncher":{"enabled":true,"pose":{"Rotation":{"W":-0.6347452549926242,"X":0.24225178991756852,"Y":-0.5020756389040624,"Z":-0.5351005366892848},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":24.27437389723491,"Y":2.957138926431071,"Z":25.743309987243265}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG.SK_SMG":{"enabled":true,"pose":{"Rotation":{"W":-0.7417520895570264,"X":-0.1955453071877678,"Y":-0.2342767408763644,"Z":-0.5972271587586881},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":23.687781333108433,"Y":-0.34431517525808886,"Z":8.846649668179452}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.6699115464069606,"X":-0.03768483746685505,"Y":-0.22657264331755123,"Z":-0.7060192704989208},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":20.63783419567335,"Y":-0.4368310956378991,"Z":6.645619841132429}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW":{"enabled":true,"pose":{"Rotation":{"W":0.7115608100808438,"X":0.4997194577433106,"Y":-0.19869040823572437,"Z":0.4521988487213848},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":-0.37877255270723253,"Y":-3.198365908989217,"Z":6.471193158067763}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_TapedLight_BW.SK_Weapon_Pistol_Security_TapedLight_BW":{"enabled":true,"pose":{"Rotation":{"W":-0.6479111677467664,"X":-0.30605936363269376,"Y":-0.11804297965599647,"Z":-0.6874624641358298},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":0.17337673157453537,"Y":-6.158230354194529,"Z":7.376002126286039}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U1.SK_Weapon_Pistol_Security_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.724830359113587,"X":-0.18098855588178298,"Y":-0.09384575251173494,"Z":-0.658070716475518},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":-1.031420491694007,"Y":-5.00756260153139,"Z":7.6535881493473426}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2":{"enabled":true,"pose":{"Rotation":{"W":-0.7445164387647182,"X":-0.37414832778728424,"Y":0.041731824751229885,"Z":-0.5513318021173941},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":0.6402339475462213,"Y":-4.4137977480422705,"Z":7.729939328914043}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_SniperRifle.SK_SniperRifle":{"enabled":true,"pose":{"Rotation":{"W":-0.6310713915099574,"X":-0.6333852971750494,"Y":0.1714176732468829,"Z":-0.41374865007487893},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":29.34393712232486,"Y":0.9985237141609105,"Z":6.1996784375460265}}},"SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_Sniper_Rifle_U1.SK_Sniper_Rifle_U1":{"enabled":true,"pose":{"Rotation":{"W":-0.6183466548645531,"X":-0.5795669757084156,"Y":0.16968547468730416,"Z":-0.5029476859139153},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":28.201735755428672,"Y":-7.893041107861791,"Z":6.843854447826743}}},"SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum":{"enabled":true,"pose":{"Rotation":{"W":-0.5587888717110343,"X":0.25112585762789075,"Y":-0.6213085279776253,"Z":-0.4885350688997071},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":25.261080563010182,"Y":-6.610984624247067,"Z":16.327904481004225}}},"SkeletalMesh /JotunLMGwE4e6/Weapons/JotunLMG/SK_JotunLMG.SK_JotunLMG":{"enabled":true,"pose":{"Rotation":{"W":-0.477788271241107,"X":0.5612175217283837,"Y":-0.4254382770853681,"Z":-0.5251243029608508},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":26.611647581576108,"Y":16.445342581733712,"Z":10.821164479937579}}},"StaticMesh /Game/Models/Weapons/Melee/LaserKatana/SM_LaserKatana.SM_LaserKatana":{"enabled":true,"pose":{"Rotation":{"W":-0.7739845927199233,"X":-0.1773733929191167,"Y":-0.2840484521536818,"Z":-0.5374039509955548},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":1.2682921837549657,"Y":-4.82403469766723,"Z":11.68761542160064}}},"StaticMesh /Game/Models/Weapons/Melee/PipeClub/SM_PipeClub.SM_PipeClub":{"enabled":true,"pose":{"Rotation":{"W":-0.8092554927852749,"X":-0.20875529745698812,"Y":-0.17679004000551218,"Z":-0.5198769613431202},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":0.8063441404956393,"Y":-2.7744078840478323,"Z":10.22363131439488}}},"StaticMesh /Game/Models/Weapons/Melee/Sword/SM_Sword_01.SM_Sword_01":{"enabled":true,"pose":{"Rotation":{"W":-0.8063691068224433,"X":-0.2574093146807142,"Y":-0.2757312766815422,"Z":-0.45550145042309886},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":1.5413315960322507,"Y":-2.2952536189113744,"Z":10.839292391901836}}}},"family":{"shotgun":{"enabled":true,"pose":{"Rotation":{"W":-0.7346621985985313,"X":-0.3830674585267749,"Y":-0.02626588859621115,"Z":-0.5593218029582447},"Scale3D":{"X":100.0,"Y":100.0,"Z":100.0},"Translation":{"X":11.610930734488647,"Y":3.7325982151087373,"Z":20.130421691399533}}}},"game_left":{"SkeletalMesh /Game/Models/Weapons/Ranged/DoubleBarrelShotgun/SK_DoubleBarrelShotgun.SK_DoubleBarrelShotgun":{"q":{"W":-0.008557939620880866,"X":0.9813247044494519,"Y":-0.1872016119761712,"Z":-0.04340671123408908},"t":{"X":19.256292906415204,"Y":-6.785237862018402,"Z":1.6824254086228607}},"SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower":{"q":{"W":0.6251230789953169,"X":-0.15051153286220947,"Y":-0.05432880388961785,"Z":0.7639475084394239},"t":{"X":18.870571352512755,"Y":-2.4901211476432685,"Z":0.3446612654476784}},"SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle":{"q":{"W":0.07547864357749007,"X":0.9745994368084445,"Y":-0.21005083740525857,"Z":0.018372747255606642},"t":{"X":21.057174117102534,"Y":-6.876940381020113,"Z":5.813100010546258}},"SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe_U1.SK_Rifle_Groupe_U1":{"q":{"W":0.36855634800279635,"X":0.6321423199284001,"Y":-0.3994159624975552,"Z":0.5522944817799081},"t":{"X":13.16275257821021,"Y":-5.425408245683437,"Z":-0.719482121384889}},"SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser":{"q":{"W":0.6362505247081304,"X":-0.17536413265842682,"Y":-0.043144475821025,"Z":0.750047495157286},"t":{"X":17.69142840329938,"Y":-1.7614033004667853,"Z":2.337448905765864}},"SkeletalMesh /Game/Models/Weapons/Ranged/MakeShiftShotgun/SK_Weapon_Shotgun_MakeShift_FL.SK_Weapon_Shotgun_MakeShift_FL":{"q":{"W":-0.08931053240285429,"X":0.965862900407733,"Y":-0.22354977388377684,"Z":-0.09569736158533325},"t":{"X":28.530944262905393,"Y":-7.556210225581305,"Z":-4.267487729466621}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum.SK_Weapon_Magnum":{"q":{"W":0.5320299088741084,"X":0.5604365951427259,"Y":-0.48469309920211356,"Z":0.40978970030259476},"t":{"X":-7.385982433987401,"Y":-2.1821754915031253,"Z":3.3618669272014747}},"SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_Fix.SK_Shotgun_Military_Fix":{"q":{"W":-0.017893443424940612,"X":0.9564332928968635,"Y":-0.2774094524307258,"Z":-0.08921421760542385},"t":{"X":35.89680589929716,"Y":-6.6903445906838055,"Z":4.99906001214287}},"SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_Weapon_OfficeCrossbow.SK_Weapon_OfficeCrossbow":{"q":{"W":-0.034116844255976615,"X":0.9535859378938889,"Y":-0.29575305037832506,"Z":0.0451667264804929},"t":{"X":23.55120138056842,"Y":-6.052958559403422,"Z":-6.687974003867453}},"SkeletalMesh /Game/Models/Weapons/Ranged/PipePistol/SK_PipePistol.SK_PipePistol":{"q":{"W":-0.5046043938059436,"X":-0.6228369078352207,"Y":0.4115666015835075,"Z":-0.43366060975260273},"t":{"X":-8.411819095598286,"Y":-4.220302802863262,"Z":1.4673655534171415}},"SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1":{"q":{"W":0.302565255080359,"X":0.5888022817474556,"Y":-0.3479889250484668,"Z":0.6638296825773626},"t":{"X":16.361942729814114,"Y":-6.652940763595279,"Z":6.18732874090642}},"SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_SniperRifle.SK_SniperRifle":{"q":{"W":-0.04006232586252992,"X":0.9773424965391309,"Y":-0.207189019489742,"Z":0.01641233402118708},"t":{"X":26.75434435450897,"Y":-6.544782530023143,"Z":2.9058622678669455}},"SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum":{"q":{"W":0.6455272047396282,"X":0.14920063450786938,"Y":-0.09919566927545923,"Z":0.7424244189144671},"t":{"X":14.3355414805078,"Y":-14.627523017687636,"Z":-11.800081254493293}}},"game_none":{"SkeletalMesh /Game/Models/Weapons/Ranged/LaserPistol/SK_EnergyPistol.SK_EnergyPistol":true,"SkeletalMesh /Game/Models/Weapons/Ranged/QuillRifle/SK_Weapon_QuillRifle_New.SK_Weapon_QuillRifle_New":true,"SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2":true,"SkeletalMesh /JotunLMGwE4e6/Weapons/JotunLMG/SK_JotunLMG.SK_JotunLMG":true},"game_pose":true,"melee":true,"radius":9,"stabilise":true,"two_point":true,"v259":true},"tablet":{"arrive":true,"bright":2.5160000324249268,"contrast":2.260999917984009,"flip_x":false,"flip_y":false,"forward_cm":25.0,"frame":true,"glass_dark":0.0,"grab":true,"lean_flip":false,"lift_cm":26.2189998626709,"native":true,"on":true,"others":false,"ride":true,"see_through":true,"sharp":true,"side_cm":9.75,"stay":false,"stretch":true,"tilt":true,"tilt_lean_deg":39.0,"tilt_lift_cm":13.75,"tilt_side_cm":26.25,"tilt_width_cm":69.81199645996094,"true_picture":true,"v228":true,"v231":true,"v232":true,"v242":true,"v243":true,"v267":true,"v273":true,"v273_logged":true,"v276":true,"v278":true,"width_cm":98.06199645996094},"uevr_menu_v266":true,"ui_hold":{"aim":{"base":2,"open":false},"still_view":true},"ui_home":{"UI_Distance":"4.864000","UI_FollowView":"true","UI_OverlayType":"1","UI_Size":"2.905000","UI_X_Offset":"0.000000","UI_Y_Offset":"-1.276000","VR_DecoupledPitchUIAdjust":"true"},"ui_place":{"enabled":true,"open":false},"v147_wrist_hotbar_off":true,"v148_hud_defaults":true,"v149_hud_defaults":true,"v151_hud_defaults":true,"v154_hud_defaults":true,"weapon":{"exact_hidden_gun":true,"game_hold":{"items":true,"mode":1,"offset":{"X":1.2,"Y":0,"Z":1.2},"on":true,"own":null,"rotation":{"Pitch":-171,"Roll":75,"Yaw":75},"shift":{"X":0,"Y":0,"Z":0},"wrist":true},"laser_beam":true,"laser_game_effect":true,"laser_line_version":98,"laser_thickness":2.7899999618530273,"melee_wall":true,"melee_wall_buzz":true,"melee_wall_fx":true,"melee_wall_move":false,"spear_flip":null,"spear_rot":{"staticmesh /game/models/weapons/melee/industrialspear/sm_industrialspear.sm_industrialspear":{"Pitch":-81.46564210408859,"Roll":-172.02364618757895,"Yaw":67.61808062404327}}},"wrist_health":{"loc":{"X":11.457103023907028,"Y":27.94967074938248,"Z":11.364762886263033},"on":true,"rot":{"Pitch":-83.20094654420338,"Roll":-109.41389288267654,"Yaw":17.914507279624843}}}
+{
+    "aim_home": 2,
+    "body": {
+        "arm_length": 1.284999966621399,
+        "arms": true,
+        "back": 28.875,
+        "cut": 2,
+        "cut_suit": 2,
+        "elbow_wrist": 0.32499998807907104,
+        "enabled": true,
+        "follow_head": true,
+        "helmet": 1.0140000581741333,
+        "helmet_forward": 0.0,
+        "helmet_up": -0.9380000233650208,
+        "sleeve_auto": true,
+        "sleeve_auto_amount": 0.85,
+        "sleeve_twist": 0.06599999964237213,
+        "sleeve_twist_offset": 0.0,
+        "watch_lift": 4.343999862670898,
+        "wrist_width": 1
+    },
+    "colour": {
+        "contrast": 1.08,
+        "on": false,
+        "saturation": 1.2,
+        "v265": true
+    },
+    "feel": {
+        "heart": true,
+        "hurt": true,
+        "reload": true,
+        "throw": true
+    },
+    "flush": null,
+    "gfx_default_v222": true,
+    "gfx_v264": true,
+    "graphics": 3,
+    "hud_body": {
+        "enabled": true,
+        "open": false,
+        "v160_wheel_bigger": true,
+        "wheel_at_hand": true,
+        "wheel_bright": 1.6,
+        "wheel_drag": true,
+        "wheel_size": 0.5850000000000001
+    },
+    "hud_parts": {
+        "clutter": false,
+        "crosshair": false,
+        "extras": false,
+        "hints": false,
+        "hotbar": false,
+        "keys": false
+    },
+    "keyboard": {
+        "distance": 27.125,
+        "drop": 25.0939998626709,
+        "enabled": true,
+        "mirror": false,
+        "size": 1.440000057220459,
+        "tilt": 51.75,
+        "turn": 0
+    },
+    "live_hands": null,
+    "mag_fit": {
+        "loc": {
+            "X": 53,
+            "Y": -11,
+            "Z": 0
+        },
+        "rot": {
+            "Pitch": 0,
+            "Roll": 0,
+            "Yaw": 0
+        }
+    },
+    "mag_fit2": {
+        "loc": {
+            "X": 50,
+            "Y": -5,
+            "Z": -14
+        },
+        "rot": {
+            "Pitch": -150,
+            "Roll": 30,
+            "Yaw": -170
+        }
+    },
+    "mag_fit3": {
+        "loc": {
+            "X": 2,
+            "Y": 0,
+            "Z": -2
+        },
+        "rot": {
+            "Pitch": -390,
+            "Roll": 160,
+            "Yaw": 150
+        }
+    },
+    "mag_fits": {
+        "SK_GatekeeperAssaultRifle": {
+            "loc": {
+                "X": 9,
+                "Y": -2,
+                "Z": -4
+            },
+            "rot": {
+                "Pitch": -360,
+                "Roll": 160,
+                "Yaw": 150
+            }
+        },
+        "SK_Rifle_Groupe_U1": {
+            "loc": {
+                "X": 7,
+                "Y": -3,
+                "Z": -5
+            },
+            "rot": {
+                "Pitch": -390,
+                "Roll": 160,
+                "Yaw": 100
+            }
+        },
+        "SK_SMG_U1": {
+            "loc": {
+                "X": 0,
+                "Y": -2,
+                "Z": -4
+            },
+            "rot": {
+                "Pitch": -460,
+                "Roll": -10,
+                "Yaw": 270
+            }
+        },
+        "SK_SniperRifle": {
+            "loc": {
+                "X": 0,
+                "Y": 1,
+                "Z": -4
+            },
+            "rot": {
+                "Pitch": -350,
+                "Roll": 150,
+                "Yaw": 150
+            }
+        },
+        "SK_Weapon_Magnum": {
+            "loc": {
+                "X": 0,
+                "Y": -6,
+                "Z": -1
+            },
+            "rot": {
+                "Pitch": -390,
+                "Roll": 160,
+                "Yaw": 150
+            }
+        },
+        "SK_Weapon_OfficeCrossbow": {
+            "loc": {
+                "X": 2,
+                "Y": -1,
+                "Z": -5
+            },
+            "rot": {
+                "Pitch": -410,
+                "Roll": 160,
+                "Yaw": 140
+            }
+        },
+        "SK_Weapon_Pistol_Security_BW": {
+            "loc": {
+                "X": -4,
+                "Y": -1,
+                "Z": -2
+            },
+            "rot": {
+                "Pitch": -700,
+                "Roll": 180,
+                "Yaw": 270
+            }
+        },
+        "SK_Weapon_Pistol_Security_TapedLight_BW": {
+            "loc": {
+                "X": -3,
+                "Y": 0,
+                "Z": -6
+            },
+            "rot": {
+                "Pitch": -350,
+                "Roll": 160,
+                "Yaw": 240
+            }
+        },
+        "SK_Weapon_Pistol_Security_U2": {
+            "loc": {
+                "X": -3,
+                "Y": -2,
+                "Z": -4
+            },
+            "rot": {
+                "Pitch": -460,
+                "Roll": 160,
+                "Yaw": 270
+            }
+        }
+    },
+    "menu_forward": {
+        "camera": {
+            "base": 0.0,
+            "open": false
+        },
+        "forward": 60
+    },
+    "menu_lower": true,
+    "menu_view": {
+        "aim": {
+            "base": 2,
+            "open": false
+        },
+        "still_view": true
+    },
+    "other_arms": {
+        "face": true,
+        "hands": true,
+        "head": true,
+        "items": true,
+        "on": true,
+        "roll": 0,
+        "tilt": 0
+    },
+    "pc": {
+        "aim": {
+            "base": 2,
+            "open": false
+        },
+        "scroll": true,
+        "still_view": true,
+        "ui": {
+            "base": 2.905,
+            "open": false,
+            "zoomed": 2.905
+        },
+        "zoom": 1.0,
+        "zoom_enabled": true,
+        "zoom_stick": true
+    },
+    "perf": {
+        "hud_slow": true,
+        "level": 2,
+        "origin_light": true,
+        "status_lines": true,
+        "v251": true,
+        "v259": true
+    },
+    "point": {
+        "enabled": true,
+        "hand": true,
+        "radius": 7
+    },
+    "pointer": {
+        "smooth": 0.5,
+        "steady": true,
+        "v225": true,
+        "version": 109
+    },
+    "pointer_source": 1,
+    "posture": {
+        "camera": {
+            "base": 0.0,
+            "open": false
+        },
+        "comp": true,
+        "crouch": false,
+        "height": 0,
+        "seated": false,
+        "v281": true,
+        "vehicle_cm": -8
+    },
+    "render_percent": 100,
+    "scope": {
+        "aim_button": true,
+        "brightness": 7.781000137329102,
+        "crosshair": true,
+        "enabled": true,
+        "game_reticle": false,
+        "lens": 4.1570000648498535,
+        "near": 13.399999618530273,
+        "seat_below": 13,
+        "seat_off_axis": 18,
+        "seat_reach": 45,
+        "seat_size": 1,
+        "seat_true_aim": true,
+        "seated": true,
+        "small_picture": true,
+        "steady": true,
+        "turn": 0,
+        "v234": true,
+        "v238": true,
+        "v250": true,
+        "weapons": {
+            "SK_Crossbow_Lodestone": {
+                "magnification": 3
+            },
+            "SK_GatekeeperAssaultRifle": {
+                "forward": 4.0,
+                "magnification": 1.5,
+                "right": 14.718999862670898,
+                "scoped": true,
+                "up": -15
+            },
+            "SK_Magbow": {
+                "magnification": 3,
+                "up": -8.25
+            },
+            "SK_SniperRifle": {
+                "forward": -1.25,
+                "magnification": 6.552999973297119,
+                "right": -0.28200000524520874,
+                "up": 4.375
+            },
+            "SK_Weapon_OfficeCrossbow": {
+                "magnification": 3
+            }
+        }
+    },
+    "sharp": 2,
+    "shield": {
+        "block": false,
+        "fit": {
+            "loc": {
+                "X": 8,
+                "Y": -24,
+                "Z": 30
+            },
+            "rot": {
+                "Pitch": 0,
+                "Roll": 0,
+                "Yaw": 0
+            }
+        },
+        "fit2": {
+            "loc": {
+                "X": 32,
+                "Y": 2,
+                "Z": 0
+            },
+            "rot": {
+                "Pitch": 0,
+                "Roll": 0,
+                "Yaw": -90
+            }
+        },
+        "fit3": {
+            "loc": {
+                "X": 2,
+                "Y": 4,
+                "Z": 6
+            },
+            "rot": {
+                "Pitch": 0,
+                "Roll": 320,
+                "Yaw": 10
+            }
+        },
+        "hud_peek": false,
+        "left_hand": false,
+        "v256": true
+    },
+    "support": {
+        "aim_normal": {
+            "interp": "true",
+            "speed": "15.000000"
+        },
+        "enabled": true,
+        "exact": {
+            "SkeletalMesh /Game/Models/Characters/NPCs/Squid/SK_Squid.SK_Squid": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.676696594138147,
+                        "X": -0.641542107341696,
+                        "Y": 0.24358026971396105,
+                        "Z": -0.2667847375609833
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 24.27107449428877,
+                        "Y": -7.75106858019717,
+                        "Z": 8.984095084480941
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T1.SK_FishingRod_T1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6655620129155142,
+                        "X": -0.12368488336301856,
+                        "Y": -0.28948549104691707,
+                        "Z": -0.676703337559858
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 2.381043100496754,
+                        "Y": -2.822368239372736,
+                        "Z": 11.261159160872921
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Items/Tools/SK_FishingRod_T2.SK_FishingRod_T2": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7172099010206818,
+                        "X": -0.135567561183293,
+                        "Y": -0.22509476443694626,
+                        "Z": -0.6454174937633731
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 0.5669932843302377,
+                        "Y": -4.980548401523265,
+                        "Z": 9.560385597520508
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/DiskLauncher/SK_DiskLauncher.SK_DiskLauncher": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6088542411909226,
+                        "X": 0.38254013417448,
+                        "Y": -0.5629974628428969,
+                        "Z": -0.4074228952354758
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 23.99237671526498,
+                        "Y": 7.444916151638608,
+                        "Z": 23.058514247008134
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/DoubleBarrelShotgun/SK_DoubleBarrelShotgun.SK_DoubleBarrelShotgun": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6780283504813722,
+                        "X": -0.6768052029366971,
+                        "Y": 0.23025878750880546,
+                        "Z": -0.17086007139264986
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 29.071957761247177,
+                        "Y": -0.7396357271645684,
+                        "Z": 7.823039047070779
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/Electrothrower/SK_ElectroThrower.SK_ElectroThrower": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.5510250099408395,
+                        "X": 0.3101090371459342,
+                        "Y": -0.6074120034947316,
+                        "Z": -0.4808892611720863
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 34.543214781966526,
+                        "Y": 9.003221498191124,
+                        "Z": 4.240829161426518
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.543343040630338,
+                        "X": 0.350033179690024,
+                        "Y": -0.6437819208820522,
+                        "Z": -0.40963392396148524
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 32.11740089370869,
+                        "Y": 2.7492571496986784,
+                        "Z": 3.8224805860372726
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GateKeeperPistol/SK_Pistol_GateKeeper.SK_Pistol_GateKeeper": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7387904686130501,
+                        "X": -0.2940768707809587,
+                        "Y": -0.09891915045159697,
+                        "Z": -0.598266194291574
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 1.5477187436190434,
+                        "Y": -4.990234459750354,
+                        "Z": 8.494541568448767
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6920840530293527,
+                        "X": -0.651755889466017,
+                        "Y": 0.1565568649511601,
+                        "Z": -0.2678131291133602
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 25.85738897713054,
+                        "Y": 1.7357574914367433,
+                        "Z": 9.085252888415198
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe.SK_Rifle_Groupe": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7611044555482679,
+                        "X": -0.21094427369367824,
+                        "Y": -0.1989152005644506,
+                        "Z": -0.5802200135507443
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 19.772909212411832,
+                        "Y": -5.8596147812313575,
+                        "Z": 10.77509380295669
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe_U1.SK_Rifle_Groupe_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6563172606086293,
+                        "X": -0.10163815561532308,
+                        "Y": -0.18160764326156376,
+                        "Z": -0.7252144528753408
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 24.30788292730358,
+                        "Y": -3.52975311001137,
+                        "Z": 6.08926059710393
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6626648527648109,
+                        "X": 0.2552911310746734,
+                        "Y": -0.5661449646417579,
+                        "Z": -0.41854702282490014
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 26.771080083330162,
+                        "Y": 3.4556767556932755,
+                        "Z": 2.712563430191949
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/Magbow/SK_Magbow.SK_Magbow": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7035755505742717,
+                        "X": -0.6364095889744426,
+                        "Y": 0.23139384697474552,
+                        "Z": -0.2154557199930428
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 38.79440545057878,
+                        "Y": -5.655079718504567,
+                        "Z": 8.589951045636553
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MakeShiftShotgun/SK_Weapon_Shotgun_MakeShift_FL.SK_Weapon_Shotgun_MakeShift_FL": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6115172564490822,
+                        "X": -0.7285691509619424,
+                        "Y": 0.18795201041150583,
+                        "Z": -0.24476045251195083
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 37.24887043242779,
+                        "Y": -5.081475951092216,
+                        "Z": 10.890421181438796
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum.SK_Weapon_Magnum": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.676871306574577,
+                        "X": -0.4839433438582066,
+                        "Y": 0.04197230880825606,
+                        "Z": -0.5530663609049696
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 0.49113715754356235,
+                        "Y": -5.295589525543619,
+                        "Z": 6.915736133523751
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum_U1.SK_Weapon_Magnum_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7022519856940588,
+                        "X": -0.4146586066200044,
+                        "Y": -0.0482640969046167,
+                        "Z": -0.5766896613384789
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 2.792864222661592,
+                        "Y": -5.1378257856704295,
+                        "Z": 7.87907777322107
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_Fix.SK_Shotgun_Military_Fix": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6295200952298537,
+                        "X": -0.6304726443369445,
+                        "Y": 0.15970898499710914,
+                        "Z": -0.4250902663620633
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 29.238704520226747,
+                        "Y": 0.7269936746397434,
+                        "Z": 5.834251460437372
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_U1.SK_Shotgun_Military_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7501221830855866,
+                        "X": -0.5444340241810173,
+                        "Y": 0.20454024148315236,
+                        "Z": -0.3147564032247663
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 25.681232271017507,
+                        "Y": -0.2167735529365018,
+                        "Z": 8.207096486119553
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/NetLauncher/SK_NetLauncher.SK_NetLauncher": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6993989974324516,
+                        "X": -0.5776292002084,
+                        "Y": 0.2852838985530296,
+                        "Z": -0.309513564619501
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 36.55302483798005,
+                        "Y": -5.236951342609245,
+                        "Z": 9.373806985619012
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_Weapon_OfficeCrossbow.SK_Weapon_OfficeCrossbow": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6043504551825389,
+                        "X": -0.7336638756678594,
+                        "Y": 0.09051821667158014,
+                        "Z": -0.29716038987602156
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 29.82239926076727,
+                        "Y": -4.435202856431715,
+                        "Z": 7.8587460640701465
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/PipePistol/SK_PipePistol.SK_PipePistol": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6262246564625024,
+                        "X": -0.6083905172724964,
+                        "Y": 0.15755647481481616,
+                        "Z": -0.46138878982399767
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 15.520172201329842,
+                        "Y": -4.929370292520616,
+                        "Z": 5.407728516787756
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/QuillRifle/SK_Weapon_QuillRifle_New.SK_Weapon_QuillRifle_New": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7432669241527364,
+                        "X": -0.5535574929281963,
+                        "Y": 0.2641188799310696,
+                        "Z": -0.26715089134707753
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 7.431573593290523,
+                        "Y": -10.093089759291615,
+                        "Z": 9.862642573483754
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/RocketLauncher/SK_RocketLauncher.SK_RocketLauncher": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6347452549926242,
+                        "X": 0.24225178991756852,
+                        "Y": -0.5020756389040624,
+                        "Z": -0.5351005366892848
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 24.27437389723491,
+                        "Y": 2.957138926431071,
+                        "Z": 25.743309987243265
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG.SK_SMG": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7417520895570264,
+                        "X": -0.1955453071877678,
+                        "Y": -0.2342767408763644,
+                        "Z": -0.5972271587586881
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 23.687781333108433,
+                        "Y": -0.34431517525808886,
+                        "Z": 8.846649668179452
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6699115464069606,
+                        "X": -0.03768483746685505,
+                        "Y": -0.22657264331755123,
+                        "Z": -0.7060192704989208
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 20.63783419567335,
+                        "Y": -0.4368310956378991,
+                        "Z": 6.645619841132429
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": 0.7115608100808438,
+                        "X": 0.4997194577433106,
+                        "Y": -0.19869040823572437,
+                        "Z": 0.4521988487213848
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": -0.37877255270723253,
+                        "Y": -3.198365908989217,
+                        "Z": 6.471193158067763
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_TapedLight_BW.SK_Weapon_Pistol_Security_TapedLight_BW": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6479111677467664,
+                        "X": -0.30605936363269376,
+                        "Y": -0.11804297965599647,
+                        "Z": -0.6874624641358298
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 0.17337673157453537,
+                        "Y": -6.158230354194529,
+                        "Z": 7.376002126286039
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U1.SK_Weapon_Pistol_Security_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.724830359113587,
+                        "X": -0.18098855588178298,
+                        "Y": -0.09384575251173494,
+                        "Z": -0.658070716475518
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": -1.031420491694007,
+                        "Y": -5.00756260153139,
+                        "Z": 7.6535881493473426
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7445164387647182,
+                        "X": -0.37414832778728424,
+                        "Y": 0.041731824751229885,
+                        "Z": -0.5513318021173941
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 0.6402339475462213,
+                        "Y": -4.4137977480422705,
+                        "Z": 7.729939328914043
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_SniperRifle.SK_SniperRifle": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6310713915099574,
+                        "X": -0.6333852971750494,
+                        "Y": 0.1714176732468829,
+                        "Z": -0.41374865007487893
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 29.34393712232486,
+                        "Y": 0.9985237141609105,
+                        "Z": 6.1996784375460265
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_Sniper_Rifle_U1.SK_Sniper_Rifle_U1": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.6183466548645531,
+                        "X": -0.5795669757084156,
+                        "Y": 0.16968547468730416,
+                        "Z": -0.5029476859139153
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 28.201735755428672,
+                        "Y": -7.893041107861791,
+                        "Z": 6.843854447826743
+                    }
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.5587888717110343,
+                        "X": 0.25112585762789075,
+                        "Y": -0.6213085279776253,
+                        "Z": -0.4885350688997071
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 25.261080563010182,
+                        "Y": -6.610984624247067,
+                        "Z": 16.327904481004225
+                    }
+                }
+            },
+            "SkeletalMesh /JotunLMGwE4e6/Weapons/JotunLMG/SK_JotunLMG.SK_JotunLMG": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.477788271241107,
+                        "X": 0.5612175217283837,
+                        "Y": -0.4254382770853681,
+                        "Z": -0.5251243029608508
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 26.611647581576108,
+                        "Y": 16.445342581733712,
+                        "Z": 10.821164479937579
+                    }
+                }
+            },
+            "StaticMesh /Game/Models/Weapons/Melee/LaserKatana/SM_LaserKatana.SM_LaserKatana": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7739845927199233,
+                        "X": -0.1773733929191167,
+                        "Y": -0.2840484521536818,
+                        "Z": -0.5374039509955548
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 1.2682921837549657,
+                        "Y": -4.82403469766723,
+                        "Z": 11.68761542160064
+                    }
+                }
+            },
+            "StaticMesh /Game/Models/Weapons/Melee/PipeClub/SM_PipeClub.SM_PipeClub": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.8092554927852749,
+                        "X": -0.20875529745698812,
+                        "Y": -0.17679004000551218,
+                        "Z": -0.5198769613431202
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 0.8063441404956393,
+                        "Y": -2.7744078840478323,
+                        "Z": 10.22363131439488
+                    }
+                }
+            },
+            "StaticMesh /Game/Models/Weapons/Melee/Sword/SM_Sword_01.SM_Sword_01": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.8063691068224433,
+                        "X": -0.2574093146807142,
+                        "Y": -0.2757312766815422,
+                        "Z": -0.45550145042309886
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 1.5413315960322507,
+                        "Y": -2.2952536189113744,
+                        "Z": 10.839292391901836
+                    }
+                }
+            }
+        },
+        "family": {
+            "shotgun": {
+                "enabled": true,
+                "pose": {
+                    "Rotation": {
+                        "W": -0.7346621985985313,
+                        "X": -0.3830674585267749,
+                        "Y": -0.02626588859621115,
+                        "Z": -0.5593218029582447
+                    },
+                    "Scale3D": {
+                        "X": 100.0,
+                        "Y": 100.0,
+                        "Z": 100.0
+                    },
+                    "Translation": {
+                        "X": 11.610930734488647,
+                        "Y": 3.7325982151087373,
+                        "Z": 20.130421691399533
+                    }
+                }
+            }
+        },
+        "game_left": {
+            "SkeletalMesh /Game/Models/Weapons/Ranged/DoubleBarrelShotgun/SK_DoubleBarrelShotgun.SK_DoubleBarrelShotgun": {
+                "q": {
+                    "W": -0.008557939620880866,
+                    "X": 0.9813247044494519,
+                    "Y": -0.1872016119761712,
+                    "Z": -0.04340671123408908
+                },
+                "t": {
+                    "X": 19.256292906415204,
+                    "Y": -6.785237862018402,
+                    "Z": 1.6824254086228607
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/FlameThrower/SK_FlameThrower.SK_FlameThrower": {
+                "q": {
+                    "W": 0.6251230789953169,
+                    "X": -0.15051153286220947,
+                    "Y": -0.05432880388961785,
+                    "Z": 0.7639475084394239
+                },
+                "t": {
+                    "X": 18.870571352512755,
+                    "Y": -2.4901211476432685,
+                    "Z": 0.3446612654476784
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle": {
+                "q": {
+                    "W": 0.07547864357749007,
+                    "X": 0.9745994368084445,
+                    "Y": -0.21005083740525857,
+                    "Z": 0.018372747255606642
+                },
+                "t": {
+                    "X": 21.057174117102534,
+                    "Y": -6.876940381020113,
+                    "Z": 5.813100010546258
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GroupeRifle/SK_Rifle_Groupe_U1.SK_Rifle_Groupe_U1": {
+                "q": {
+                    "W": 0.36855634800279635,
+                    "X": 0.6321423199284001,
+                    "Y": -0.3994159624975552,
+                    "Z": 0.5522944817799081
+                },
+                "t": {
+                    "X": 13.16275257821021,
+                    "Y": -5.425408245683437,
+                    "Z": -0.719482121384889
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/HeavyLaser/SK_HeavyLaser.SK_HeavyLaser": {
+                "q": {
+                    "W": 0.6362505247081304,
+                    "X": -0.17536413265842682,
+                    "Y": -0.043144475821025,
+                    "Z": 0.750047495157286
+                },
+                "t": {
+                    "X": 17.69142840329938,
+                    "Y": -1.7614033004667853,
+                    "Z": 2.337448905765864
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/LodestoneCrossbow/SK_Crossbow_Lodestone.SK_Crossbow_Lodestone": {
+                "q": {
+                    "W": 0.08929528529144921,
+                    "X": 0.9510816785341406,
+                    "Y": -0.2954492311082159,
+                    "Z": 0.013406886997489362
+                },
+                "t": {
+                    "X": 17.37233176174898,
+                    "Y": -8.001863908446541,
+                    "Z": -10.463868831071938
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MakeShiftShotgun/SK_Weapon_Shotgun_MakeShift_FL.SK_Weapon_Shotgun_MakeShift_FL": {
+                "q": {
+                    "W": -0.08931053240285429,
+                    "X": 0.965862900407733,
+                    "Y": -0.22354977388377684,
+                    "Z": -0.09569736158533325
+                },
+                "t": {
+                    "X": 28.530944262905393,
+                    "Y": -7.556210225581305,
+                    "Z": -4.267487729466621
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryMagnum/SK_Weapon_Magnum.SK_Weapon_Magnum": {
+                "q": {
+                    "W": 0.5320299088741084,
+                    "X": 0.5604365951427259,
+                    "Y": -0.48469309920211356,
+                    "Z": 0.40978970030259476
+                },
+                "t": {
+                    "X": -7.385982433987401,
+                    "Y": -2.1821754915031253,
+                    "Z": 3.3618669272014747
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/MilitaryShotgun/SK_Shotgun_Military_Fix.SK_Shotgun_Military_Fix": {
+                "q": {
+                    "W": -0.017893443424940612,
+                    "X": 0.9564332928968635,
+                    "Y": -0.2774094524307258,
+                    "Z": -0.08921421760542385
+                },
+                "t": {
+                    "X": 35.89680589929716,
+                    "Y": -6.6903445906838055,
+                    "Z": 4.99906001214287
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/OfficeCrossbow/SK_Weapon_OfficeCrossbow.SK_Weapon_OfficeCrossbow": {
+                "q": {
+                    "W": -0.034116844255976615,
+                    "X": 0.9535859378938889,
+                    "Y": -0.29575305037832506,
+                    "Z": 0.0451667264804929
+                },
+                "t": {
+                    "X": 23.55120138056842,
+                    "Y": -6.052958559403422,
+                    "Z": -6.687974003867453
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/PipePistol/SK_PipePistol.SK_PipePistol": {
+                "q": {
+                    "W": -0.5046043938059436,
+                    "X": -0.6228369078352207,
+                    "Y": 0.4115666015835075,
+                    "Z": -0.43366060975260273
+                },
+                "t": {
+                    "X": -8.411819095598286,
+                    "Y": -4.220302802863262,
+                    "Z": 1.4673655534171415
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1": {
+                "q": {
+                    "W": 0.302565255080359,
+                    "X": 0.5888022817474556,
+                    "Y": -0.3479889250484668,
+                    "Z": 0.6638296825773626
+                },
+                "t": {
+                    "X": 16.361942729814114,
+                    "Y": -6.652940763595279,
+                    "Z": 6.18732874090642
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SniperRifle/SK_SniperRifle.SK_SniperRifle": {
+                "q": {
+                    "W": -0.04006232586252992,
+                    "X": 0.9773424965391309,
+                    "Y": -0.207189019489742,
+                    "Z": 0.01641233402118708
+                },
+                "t": {
+                    "X": 26.75434435450897,
+                    "Y": -6.544782530023143,
+                    "Z": 2.9058622678669455
+                }
+            },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/Vacuum/SK_Weapon_Vacuum.SK_Weapon_Vacuum": {
+                "q": {
+                    "W": 0.6455272047396282,
+                    "X": 0.14920063450786938,
+                    "Y": -0.09919566927545923,
+                    "Z": 0.7424244189144671
+                },
+                "t": {
+                    "X": 14.3355414805078,
+                    "Y": -14.627523017687636,
+                    "Z": -11.800081254493293
+                }
+            }
+        },
+        "game_none": {
+            "SkeletalMesh /Game/Models/Weapons/Ranged/LaserPistol/SK_EnergyPistol.SK_EnergyPistol": true,
+            "SkeletalMesh /Game/Models/Weapons/Ranged/QuillRifle/SK_Weapon_QuillRifle_New.SK_Weapon_QuillRifle_New": true,
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW": true,
+            "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2": true,
+            "SkeletalMesh /JotunLMGwE4e6/Weapons/JotunLMG/SK_JotunLMG.SK_JotunLMG": true
+        },
+        "game_pose": true,
+        "melee": true,
+        "radius": 9,
+        "stabilise": true,
+        "two_point": true,
+        "v259": true
+    },
+    "tablet": {
+        "arrive": true,
+        "bright": 2.5160000324249268,
+        "contrast": 2.260999917984009,
+        "flip_x": false,
+        "flip_y": false,
+        "forward_cm": 25.0,
+        "frame": false,
+        "glass_dark": 0.0,
+        "grab": true,
+        "lean_flip": false,
+        "lift_cm": 26.2189998626709,
+        "native": true,
+        "on": true,
+        "others": false,
+        "ride": true,
+        "see_through": true,
+        "sharp": true,
+        "side_cm": 9.75,
+        "stay": false,
+        "stretch": true,
+        "tilt": true,
+        "tilt_lean_deg": 39.0,
+        "tilt_lift_cm": 13.75,
+        "tilt_side_cm": 26.25,
+        "tilt_width_cm": 69.81199645996094,
+        "true_picture": true,
+        "v228": true,
+        "v231": true,
+        "v232": true,
+        "v242": true,
+        "v243": true,
+        "v267": true,
+        "v273": true,
+        "v273_logged": true,
+        "v276": true,
+        "v278": true,
+        "width_cm": 98.06199645996094
+    },
+    "uevr_menu_v266": true,
+    "ui_hold": {
+        "aim": {
+            "base": 2,
+            "open": true
+        },
+        "still_view": true
+    },
+    "ui_home": {
+        "UI_Distance": "4.864000",
+        "UI_FollowView": "true",
+        "UI_OverlayType": "1",
+        "UI_Size": "2.905000",
+        "UI_X_Offset": "0.000000",
+        "UI_Y_Offset": "-1.276000",
+        "VR_DecoupledPitchUIAdjust": "true"
+    },
+    "ui_place": {
+        "enabled": true,
+        "open": false
+    },
+    "v147_wrist_hotbar_off": true,
+    "v148_hud_defaults": true,
+    "v149_hud_defaults": true,
+    "v151_hud_defaults": true,
+    "v154_hud_defaults": true,
+    "weapon": {
+        "exact_hidden_gun": true,
+        "game_hold": {
+            "items": true,
+            "mode": 1,
+            "offset": {
+                "X": 1.2,
+                "Y": 0,
+                "Z": 1.2
+            },
+            "on": true,
+            "own": {
+                "SK_KeypadHacker_01": true,
+                "SM_Controller_01": true,
+                "SM_GrinderDisk_01": true,
+                "SK_KeypadHacker_02": true,
+                "SK_KeypadHacker_03": true,
+                "SK_KeypadHacker_04": true
+            },
+            "rotation": {
+                "Pitch": -171,
+                "Roll": 75,
+                "Yaw": 75
+            },
+            "shift": {
+                "X": 0,
+                "Y": 0,
+                "Z": 0
+            },
+            "wrist": true
+        },
+        "laser_beam": true,
+        "laser_game_effect": true,
+        "laser_line_version": 98,
+        "laser_thickness": 2.7899999618530273,
+        "melee_wall": true,
+        "melee_wall_buzz": true,
+        "melee_wall_fx": true,
+        "melee_wall_move": false,
+        "spear_flip": null,
+        "spear_rot": {
+            "staticmesh /game/models/weapons/melee/industrialspear/sm_industrialspear.sm_industrialspear": {
+                "Pitch": -81.46564210408859,
+                "Roll": -172.02364618757895,
+                "Yaw": 67.61808062404327
+            }
+        }
+    },
+    "wrist_health": {
+        "loc": {
+            "X": 11.457103023907028,
+            "Y": 27.94967074938248,
+            "Z": 11.364762886263033
+        },
+        "on": true,
+        "rot": {
+            "Pitch": -83.20094654420338,
+            "Roll": -109.41389288267654,
+            "Yaw": 17.914507279624843
+        }
+    }
+}

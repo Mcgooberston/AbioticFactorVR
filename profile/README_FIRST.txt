@@ -1,5 +1,11 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V289
+Public build V290
+
+NEW IN V290
+- New default fits: keypad hackers, the controller and the grinder disk
+  sit properly in the hand; magazine positions for the Magnum, security
+  pistol, Gatekeeper rifle and sniper rifle updated.
+- Per-weapon editor: "Paste" and "Snap" also move the item only.
 
 NEW IN V289
 - Multiplayer: other VR players move smoothly, also when they wave fast.

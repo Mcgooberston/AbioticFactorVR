@@ -167,6 +167,52 @@
         "scale_multiplier": 1.0,
         "type_tag": "item_bottle"
     },
+    "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_03.SK_KeypadHacker_03": {
+        "asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_03.SK_KeypadHacker_03",
+        "category": "held_item",
+        "category_saved_order": 1,
+        "category_xyz_inherited": true,
+        "exact_only_saved": false,
+        "explicit_saved": true,
+        "family": "held_item",
+        "inherited_from": "copied_from:Keypad Hacker 01",
+        "location": {
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
+        },
+        "manual_saved_v382969": true,
+        "rotation": {
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
+        },
+        "scale_multiplier": 1.0,
+        "type_tag": "item_electronic"
+    },
+    "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_04.SK_KeypadHacker_04": {
+        "asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_04.SK_KeypadHacker_04",
+        "category": "held_item",
+        "category_saved_order": 1,
+        "category_xyz_inherited": true,
+        "exact_only_saved": false,
+        "explicit_saved": true,
+        "family": "held_item",
+        "inherited_from": "copied_from:Keypad Hacker 01",
+        "location": {
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
+        },
+        "manual_saved_v382969": true,
+        "rotation": {
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
+        },
+        "scale_multiplier": 1.0,
+        "type_tag": "item_electronic"
+    },
     "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_05.SK_KeypadHacker_05": {
         "asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_KeypadHacker_05.SK_KeypadHacker_05",
         "category": "held_item",
@@ -372,19 +418,45 @@
     "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_01.SK_KeypadHacker_01": {
         "asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_01.SK_KeypadHacker_01",
         "category": "tool",
+        "category_saved_order": 509,
         "category_xyz_inherited": true,
-        "explicit_saved": false,
+        "exact_only_saved": false,
+        "explicit_saved": true,
         "family": "tool",
-        "inherited_from": "type:item_misc",
+        "inherited_from": "copied_from:Controller 01",
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
         },
+        "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 128.0,
-            "Roll": -128.0,
-            "Yaw": -32.0
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
+        },
+        "scale_multiplier": 1.0,
+        "type_tag": "item_misc"
+    },
+    "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02": {
+        "asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02",
+        "category": "tool",
+        "category_saved_order": 1,
+        "category_xyz_inherited": true,
+        "exact_only_saved": false,
+        "explicit_saved": true,
+        "family": "tool",
+        "inherited_from": "copied_from:Keypad Hacker 01",
+        "location": {
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
+        },
+        "manual_saved_v382969": true,
+        "rotation": {
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
         "type_tag": "item_misc"
@@ -4290,22 +4362,22 @@
     "StaticMesh /Game/Models/Items/Electronics/SM_Controller_01.SM_Controller_01": {
         "asset": "StaticMesh /Game/Models/Items/Electronics/SM_Controller_01.SM_Controller_01",
         "category": "held_item",
-        "category_saved_order": 476,
+        "category_saved_order": 760,
         "category_xyz_inherited": true,
         "exact_only_saved": false,
         "explicit_saved": true,
         "family": "held_item",
-        "inherited_from": "category_fit:item_electronic from StaticMesh /Game/Models/Items/Electronics/SM_TramKey.SM_TramKey",
+        "inherited_from": "copied_from:Keypad Hacker 01",
         "location": {
-            "X": 1.399999976158142,
-            "Y": -10.399999618530273,
-            "Z": -4.949999809265137
+            "X": -7.099999904632568,
+            "Y": -11.300000190734863,
+            "Z": -11.949999809265137
         },
         "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 96.0,
-            "Roll": -73.0,
-            "Yaw": -128.0
+            "Pitch": 19.0,
+            "Roll": -86.0,
+            "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
         "type_tag": "item_electronic"
@@ -6864,21 +6936,22 @@
     "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug": {
         "asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug",
         "category": "tool",
+        "category_xyz_inherited": true,
         "explicit_saved": false,
         "family": "tool",
-        "inherited_from": "normal_melee",
+        "inherited_from": "type:item_misc",
         "location": {
-            "X": -0.30000001192092896,
-            "Y": 0.6000000238418579,
-            "Z": 0.10000000149011612
+            "X": 31.100000381469727,
+            "Y": -12.800000190734863,
+            "Z": -5.25
         },
         "rotation": {
-            "Pitch": -67.0,
-            "Roll": -180.0,
-            "Yaw": 85.0
+            "Pitch": 128.0,
+            "Roll": -128.0,
+            "Yaw": -32.0
         },
         "scale_multiplier": 1.0,
-        "type_tag": "asset_fp_plug"
+        "type_tag": "item_misc"
     },
     "StaticMesh /Game/Models/Items/Tools/SM_FireExtinguisher_01.SM_FireExtinguisher_01": {
         "asset": "StaticMesh /Game/Models/Items/Tools/SM_FireExtinguisher_01.SM_FireExtinguisher_01",
@@ -6951,19 +7024,22 @@
     "StaticMesh /Game/Models/Items/Tools/SM_GrinderDisk_01.SM_GrinderDisk_01": {
         "asset": "StaticMesh /Game/Models/Items/Tools/SM_GrinderDisk_01.SM_GrinderDisk_01",
         "category": "tool",
+        "category_saved_order": 324,
         "category_xyz_inherited": true,
-        "explicit_saved": false,
+        "exact_only_saved": false,
+        "explicit_saved": true,
         "family": "tool",
         "inherited_from": "category_fit:smg from SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1",
         "location": {
-            "X": 6.599999904632568,
-            "Y": -9.100000381469727,
-            "Z": 0.6000000238418579
+            "X": -1.600000023841858,
+            "Y": -12.5,
+            "Z": -9.399999618530273
         },
+        "manual_saved_v382969": true,
         "rotation": {
             "Pitch": -171.0,
-            "Roll": 75.0,
-            "Yaw": 75.0
+            "Roll": 51.0,
+            "Yaw": 32.0
         },
         "scale_multiplier": 1.0199999809265137,
         "type_tag": "smg"
