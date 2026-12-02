@@ -1437,7 +1437,8 @@
                 "SM_GrinderDisk_01": true,
                 "SK_KeypadHacker_02": true,
                 "SK_KeypadHacker_03": true,
-                "SK_KeypadHacker_04": true
+                "SK_KeypadHacker_04": true,
+                "SK_KeypadHacker_05": true
             },
             "rotation": {
                 "Pitch": -171,

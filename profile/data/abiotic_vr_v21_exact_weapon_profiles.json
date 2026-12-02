@@ -221,19 +221,20 @@
         "exact_only_saved": false,
         "explicit_saved": true,
         "family": "held_item",
-        "inherited_from": "copied_from:Flat Head Screw Driver",
+        "inherited_from": "copied_from:Keypad Hacker 01",
         "location": {
-            "X": 6.599999904632568,
-            "Y": -15.449999809265137,
-            "Z": -24.299999237060547
+            "X": -11.399999618530273,
+            "Y": -9.699999809265137,
+            "Z": -20.549999237060547
         },
         "rotation": {
-            "Pitch": -8.0,
-            "Roll": -113.0,
-            "Yaw": 176.0
+            "Pitch": 19.0,
+            "Roll": -96.0,
+            "Yaw": -167.0
         },
-        "scale_multiplier": 1.340000033378601,
-        "type_tag": "item_electronic"
+        "scale_multiplier": 1.0,
+        "type_tag": "item_electronic",
+        "manual_saved_v382969": true
     },
     "SkeletalMesh /Game/Models/Items/Electronics/SK_PersonalTeleporter.SK_PersonalTeleporter": {
         "asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_PersonalTeleporter.SK_PersonalTeleporter",
