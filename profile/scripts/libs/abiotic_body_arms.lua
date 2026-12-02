@@ -764,7 +764,11 @@ function M.new(d)
      -- V186 (another player): their whole body is turned to face the way
      -- they really face (the game turns it to where the right hand aims),
      -- before the arms are solved from the turned collar bones.
-     local turn=d.other_player and d.body_turn and d.body_turn() or nil
+     -- V289: when the copy's own turn is held in the world (hold_yaw), the body is not turned
+     -- bone by bone any more: that turn was worked out from where the game had their character
+     -- BEFORE this frame's network update, so it was a frame late whenever the character turned.
+     local held=d.other_player and d.hold_yaw~=nil and d.hold_yaw(twin)==true
+     local turn=(not held) and d.other_player and d.body_turn and d.body_turn() or nil
      -- V193: and it is slid sideways so it stands under their headset (the
      -- hands are placed in the world; a body left behind put the elbows in it)
      local shift=d.other_player and d.body_shift and d.body_shift() or nil

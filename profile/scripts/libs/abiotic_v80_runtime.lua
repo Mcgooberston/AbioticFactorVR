@@ -877,6 +877,37 @@ function M.install(d)
   deps.controller_rotation=function(side) return e.rot[side] end
   deps.wrist=function(side) return e.targets[side] end
   deps.body_turn=function() return e.turn end
+  -- V289: "shaky and stuttery still when waving fast". The game turns another player's
+  -- character to where their RIGHT hand aims, so waving that hand whips the character round.
+  -- Their VR body hung on that character and was turned back each frame by (facing - the
+  -- character's turn) - read before the game moved the character for the frame, so always a
+  -- frame late: the faster the hand, the bigger the error, and body, arms and hands shook
+  -- with it. Now the copy's turn does not come from the character at all: it is set in the
+  -- world to the way they really face. Their place still comes from the character.
+  e.abs={}
+  deps.hold_yaw=function(twin)
+   local k=d.key(twin)
+   if e.hold==nil then
+    if e.abs[k] then
+     e.abs[k]=nil
+     pcall(function() twin:SetAbsolute(false,false,false) end)
+     pcall(function() V.origin_setters:relative(twin,{X=0,Y=0,Z=0},{Pitch=0,Yaw=0,Roll=0},one) end)
+    end
+    return false
+   end
+   if e.abs[k]==nil then
+    local ok_a,why=pcall(function() twin:SetAbsolute(false,true,false) end)
+    e.abs[k]=ok_a
+    if not e.abs_said then
+     e.abs_said=true
+     d.log('OTHER PLAYER '..id..' | body held steady in the world (its turn no longer comes from their character) | ok='..tostring(ok_a)..(ok_a and '' or (' | '..tostring(why)..' | the older way is used')))
+    end
+   end
+   if e.abs[k]~=true then return false end
+   local ok_r=pcall(function() twin:K2_SetWorldRotation(u.rotator(0,e.hold,0),false,V.origin_setters:hit_result(),false) end)
+   if not ok_r then e.abs[k]=false end
+   return ok_r
+  end
   deps.body_shift=function() return e.shift end
   deps.head_turn=function() return e.look end
   deps.head_bone=function(names) for _,n in ipairs(names) do if n=='head' then return n end end;return nil end
@@ -1070,6 +1101,8 @@ function M.install(d)
    local delta=other_wrap(face-yaw)
    if math.abs(delta)>0.5 then e.turn=arms_lib.quat_from_rotator(0,delta,0) end
   end
+  -- V289: the turn their copy is held at in the world (nil = the older bone-by-bone turn)
+  e.hold=(face and data.other_arms.face~=false and data.other_arms.steady~=false and e.base_yaw) and (facing+e.base_yaw) or nil
   if pose.h and data.other_arms.head~=false then
    local r=pose.h.r
    local around=arms_lib.quat_from_rotator(0,facing,0)
@@ -6921,6 +6954,7 @@ function M.install(d)
  start_add({widgetType='checkbox',id='afvr_v185_other_arms',label='Show their real arms and hands following their controllers',initialValue=data.other_arms.on~=false},function(v) data.other_arms.on=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v185_other_items',label='Keep what they hold in their VR hand',initialValue=data.other_arms.items~=false},function(v) data.other_arms.items=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v186_other_face',label='Turn their body the way they really face',initialValue=data.other_arms.face~=false},function(v) data.other_arms.face=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v289_other_steady',label='Hold their body steady (it does not swing or shake with their aiming hand)',initialValue=data.other_arms.steady~=false},function(v) data.other_arms.steady=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v186_other_head',label='Their head follows their headset',initialValue=data.other_arms.head~=false},function(v) data.other_arms.head=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v210_other_guns',label='Their guns point where their controllers point',initialValue=data.other_arms.aim_guns~=false},function(v) data.other_arms.aim_guns=v==true;save() end)
  start_add({widgetType='slider_float',id='afvr_v210_other_gun_pitch',label='Their guns: extra tilt, nose up (degrees)',range={-60,60},initialValue=tonumber(data.other_arms.gun_pitch) or 0},function(v) data.other_arms.gun_pitch=tonumber(v) or 0;save() end)

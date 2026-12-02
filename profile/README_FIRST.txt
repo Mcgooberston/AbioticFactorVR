@@ -1,5 +1,15 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V288
+Public build V289
+
+NEW IN V289
+- Multiplayer: other VR players move smoothly, also when they wave fast.
+  * Their body no longer shakes with their aiming hand: its turn is now
+    held in the world instead of being corrected a frame late.
+    (Multiplayer > "Hold their body steady", on.)
+  * Their head and hands are drawn from their data at the moment each
+    piece was taken, a twentieth of a second behind, instead of chasing
+    the newest packet. Best when both players have V289 or newer; with
+    an older version on the other side it still works, a little less even.
 
 NEW IN V288
 - The inventory tablet is HELD in your LEFT hand when it opens: it goes

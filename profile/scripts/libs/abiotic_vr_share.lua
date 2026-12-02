@@ -117,6 +117,7 @@ function M.tracker()
   if not p then p={id=id,first=now,count=0};self.peers[id]=p end
   if not newer(seq,p.seq) then self.old=self.old+1;return false end
   -- a long silence means a new session: take any number
+  frame.seq=seq -- V289
   p.seq=seq;p.frame=frame;p.at=now;p.count=p.count+1
   self.received=self.received+1
   return true,id
@@ -171,6 +172,104 @@ function M.rotator(q)
  if st< -0.4999995 then return {Pitch=-90,Yaw=yaw,Roll=wrap(-yaw-2*d(atan2(q.X,q.W)))} end
  if st>0.4999995 then return {Pitch=90,Yaw=yaw,Roll=wrap(yaw-2*d(atan2(q.X,q.W)))} end
  return {Pitch=d(math.asin(2*st)),Yaw=yaw,Roll=d(atan2(-2*(q.W*q.X+q.Y*q.Z),1-2*(q.X*q.X+q.Y*q.Y)))}
+end
+-- V289: "shaky and stuttery still when waving fast". Their data comes 30 times a second,
+-- unevenly; each frame the shown hand was moved a fixed share of the way to the newest packet
+-- (follow), so its speed jumped at every packet and fell off between them - a stutter that
+-- grows with the speed of the hand. Now every packet carries the moment it was taken (its
+-- number IS that moment in milliseconds; older mods ignore that and still work), a few are
+-- kept, and what is shown is their pose a twentieth of a second ago, read off between the two
+-- packets either side of that moment. A fast wave is drawn as the smooth line it was.
+M.BUF_DELAY=0.05   -- s behind their newest data (1.5 packets: one late packet is not seen)
+M.BUF_AHEAD=0.03   -- s it carries on along the last step when the next packet is late
+M.BUF_KEEP=8
+-- the packet number for a pose taken now (ms, wraps like the old counter; never the same twice)
+function M.stamp(now,last)
+ local v=floor(now*1000)%1000000
+ if v==last then v=(v+1)%1000000 end
+ return v
+end
+-- a packet arrived. st: kept per player; seq: its number; now: your clock (s);
+-- parts: {h={p={X,Y,Z},r=rotator},l=..,r=..}; face: their body's facing (degrees) or nil
+function M.buf_add(st,seq,now,parts,face)
+ local ds=st.seq and (seq-st.seq)%1000000 or nil
+ st.seq=seq
+ if ds==nil or ds>3000 or not st.buf then st.buf={};st.off=nil;st.ms=0;st.kind=nil;st.ones=0;ds=nil
+ else st.ms=st.ms+ds end
+ -- an older mod counts its packets (+1 each); this one sends milliseconds (+33 or so)
+ if ds then
+  if st.kind==nil then st.kind=(ds>=8) and 'ms' or 'count' end
+  if st.kind=='ms' then
+   st.ones=(ds<=2) and (st.ones+1) or 0
+   if st.ones>=3 then st.kind='count';st.buf={};st.off=nil end
+  elseif ds>=8 and ds<=120 then
+   st.big=(st.big or 0)+1
+   if st.big>=6 then st.kind='ms';st.big=0;st.buf={};st.off=nil end
+  else st.big=0 end
+ end
+ -- when it was taken, on their clock: the number itself (ms), or for an older mod its count
+ -- at 30 a second (their packets are evenly spaced on average)
+ local ts=st.ms*(st.kind=='count' and 1/M.SEND_HZ or 0.001)
+ -- your clock minus theirs: the quickest packet so far (creeps up 1.5 ms a second to follow drift)
+ local off=now-ts
+ st.off=st.off and math.min(off,st.off+0.00005) or off
+ local e={ts=ts,face=face}
+ for _,k in ipairs(M.PARTS) do
+  local part=parts[k]
+  e[k]={p={X=part.p.X,Y=part.p.Y,Z=part.p.Z},q=M.quat(part.r)}
+ end
+ local buf=st.buf
+ if #buf>0 and ts<=buf[#buf].ts then return end
+ buf[#buf+1]=e
+ if #buf>M.BUF_KEEP then table.remove(buf,1) end
+end
+local function buf_mix(a,b,k)
+ local out={}
+ local kr=math.max(0,math.min(1,k))
+ for _,key in ipairs(M.PARTS) do
+  local pa,pb=a[key].p,b[key].p
+  local dx,dy,dz=pb.X-pa.X,pb.Y-pa.Y,pb.Z-pa.Z
+  local p,q
+  if dx*dx+dy*dy+dz*dz>200*200 then p,q=pb,b[key].q -- jumped: no slide
+  else
+   p={X=pa.X+dx*k,Y=pa.Y+dy*k,Z=pa.Z+dz*k}
+   local qa,qb=a[key].q,b[key].q
+   local dot=qa.X*qb.X+qa.Y*qb.Y+qa.Z*qb.Z+qa.W*qb.W
+   local sg=1
+   if dot<0 then sg=-1;dot=-dot end
+   if dot<0.5 then q=qb
+   else
+    q={X=qa.X+(sg*qb.X-qa.X)*kr,Y=qa.Y+(sg*qb.Y-qa.Y)*kr,Z=qa.Z+(sg*qb.Z-qa.Z)*kr,W=qa.W+(sg*qb.W-qa.W)*kr}
+    local n=math.sqrt(q.X*q.X+q.Y*q.Y+q.Z*q.Z+q.W*q.W)
+    q={X=q.X/n,Y=q.Y/n,Z=q.Z/n,W=q.W/n}
+   end
+  end
+  out[key]={p=p,q=q,r=M.rotator(q)}
+ end
+ if a.face and b.face then out.face=wrap(a.face+wrap(b.face-a.face)*kr) else out.face=b.face end
+ return out
+end
+-- the pose to show now, or nil before the first packet
+function M.buf_sample(st,now)
+ local buf=st.buf
+ local n=buf and #buf or 0
+ if n==0 then return nil end
+ if n==1 then return buf_mix(buf[1],buf[1],0) end
+ local T=now-(st.off or 0)-M.BUF_DELAY
+ if T<=buf[1].ts then return buf_mix(buf[1],buf[1],0) end
+ local last=buf[n]
+ if T>=last.ts then
+  local a=buf[n-1]
+  local span=last.ts-a.ts
+  if span<0.001 then return buf_mix(last,last,0) end
+  st.late=(st.late or 0)+1
+  return buf_mix(a,last,1+math.min(T-last.ts,M.BUF_AHEAD)/span)
+ end
+ for i=n-1,1,-1 do
+  local a=buf[i]
+  if a.ts<=T then local b=buf[i+1];return buf_mix(a,b,(T-a.ts)/(b.ts-a.ts)) end
+ end
+ return buf_mix(buf[1],buf[1],0)
 end
 M.ROT_SPEED=18
 -- shown: the last shown quaternion (nil at first); target: a rotator. Returns quaternion, rotator.

@@ -184,29 +184,41 @@ end
 -- V185: other is that player's character; with it, their real arms and hands
 -- follow the data (the runtime's shared.afvrOtherArms) and the markers are
 -- only the fallback (or shown as well, with the test switch).
+local ZERO={X=0,Y=0,Z=0}
 local function place(id,frame,base,yaw,dt,other)
     local shown=G.shown[id] or {}
     G.shown[id]=shown
-    -- V283: their rotations and their body's facing are smoothed like the positions
-    shown.q=shown.q or {}
+    -- V289: what is shown is read off between their packets at the moment each was taken
+    -- (libs/abiotic_vr_share.lua buf_*); V283's per-frame "follow" stuttered on fast moves
+    local now=G.last_t or os.clock()
+    local st=shown.g
+    if not st then st={};shown.g=st end
+    if shown.frame~=frame then
+        shown.frame=frame
+        local parts={}
+        for _,key in ipairs(VS.PARTS) do
+            local part=frame[key]
+            -- V186 data is along the world's axes; older data turns with the character
+            parts[key]={p=frame.world and part.p or VS.to_world(part.p,ZERO,yaw),r=frame.world and part.r or VS.rot_to_world(part.r,yaw)}
+        end
+        VS.buf_add(st,tonumber(frame.seq) or 0,now,parts,frame.body_yaw)
+    end
+    local got=VS.buf_sample(st,now)
+    if not got then return end
     local pose={}
-    for _,k in ipairs(VS.PARTS) do
-        local part=frame[k]
-        -- V186 data is along the world's axes; older data turns with the character
-        local w=frame.world and {X=base.X+part.p.X,Y=base.Y+part.p.Y,Z=base.Z+part.p.Z} or VS.to_world(part.p,base,yaw)
-        shown[k]=VS.follow(shown[k],w,dt)
-        local q,r=VS.follow_rot(shown.q[k],frame.world and part.r or VS.rot_to_world(part.r,yaw),dt)
-        shown.q[k]=q
-        pose[k]={p=shown[k],r=r}
+    for _,key in ipairs(VS.PARTS) do
+        local sp=got[key].p
+        shown[key]={X=base.X+sp.X,Y=base.Y+sp.Y,Z=base.Z+sp.Z}
+        pose[key]={p=shown[key],r=got[key].r}
     end
     -- the way their body faces: sent by them, or worked out from their head
-    local face=frame.body_yaw
+    local face=got.face
     if not face then
         G.faces[id]=G.faces[id] or {}
         face=VS.face(G.faces[id],pose.h.r.Yaw,dt)
+        shown.face=VS.follow_angle(shown.face,face,dt)
+        face=shown.face
     end
-    shown.face=VS.follow_angle(shown.face,face,dt)
-    face=shown.face
     local arms=false
     local OA=SHARED.afvrOtherArms
     if other and OA then
@@ -294,7 +306,8 @@ callbacks.on_pre_engine_tick(function()
         if (G.steam and G.npeers>0) or selftest then
             if SENDER:due(t) then
                 local f,base,yaw,face=my_frame(pawn)
-                local text=f and VS.encode(SENDER.seq,f,face) or nil
+                G.stamp=VS.stamp(t,G.stamp) -- V289: the packet's number is the moment it was taken (ms)
+                local text=f and VS.encode(G.stamp,f,face) or nil
                 if text then
                     if G.steam and G.npeers>0 then local c0=os.clock();send("AFVR181_SEND",text);G.sent=G.sent+1;G.c_send=(G.c_send or 0)+(os.clock()-c0) end
                     -- self test: your own data, back through the same unpacking, shown 1.5 m in front of you facing you
@@ -350,6 +363,15 @@ callbacks.on_pre_engine_tick(function()
                 local oc=SHARED.afvr_other_cost or {}
                 log(string.format("SHARE COST, ms per frame | sending yours=%.3f | asking the plugin=%.3f | showing others=%.3f (of that: reading their body=%.3f, their arms=%.3f, what they hold=%.3f) | frames=%d",
                     1000*(G.c_send or 0)/n,1000*(G.c_poll or 0)/n,1000*(G.c_show or 0)/n,1000*(oc.pre or 0)/n,1000*(oc.arms or 0)/n,1000*(oc.aim or 0)/n,n))
+                -- V289: how their data is being shown (timed = their packets say when each was taken)
+                for sid,sh in pairs(G.shown) do
+                    local g=sh.g
+                    if g and g.buf then
+                        log(string.format("SHARE SMOOTH | player=%s | packets=%s | kept=%d | frames shown past their newest packet=%d of %d",
+                            tostring(sid),g.kind=="ms" and "timed" or "untimed (older mod on their side)",#g.buf,g.late or 0,n))
+                        g.late=0
+                    end
+                end
                 G.c_send,G.c_poll,G.c_show,G.c_frames=0,0,0,0
                 oc.pre,oc.arms,oc.aim=0,0,0
             end
