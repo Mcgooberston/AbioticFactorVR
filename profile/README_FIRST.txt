@@ -1,5 +1,31 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V287
+Public build V288
+
+NEW IN V288
+- The inventory tablet is HELD in your LEFT hand when it opens: it goes
+  exactly where your hand goes (before, it stood still until your hand
+  had moved away and then drifted after it).
+  * LEFT trigger: sets it down - it floats where it is, hand free.
+  * Set down, squeeze the LEFT trigger: you carry it for as long as you
+    squeeze; let go and it stays there.
+  * BOTH triggers: resize - pull your hands apart to make it bigger,
+    together to make it smaller.
+- Steam Frame: the LEFT trigger (and resizing) on the tablet now works.
+  The headset's second controller slot was wiping the trigger out.
+- Wrists in suits and arm armour (hazmat suit, fire suit, ...): the flat
+  disc round the wrist is gone; the glove part is drawn back inside the
+  sleeve. (Body > "Clean wrists", on.)
+- Per-weapon editor: changing an item's position or direction moves the
+  ITEM in your hand again. (Since V222 it turned your hand, wrist and
+  forearm instead.) "Reset complete selected weapon profile" gives the
+  item back to the game's own hold.
+- Choosing where to respawn: the game's own colours are kept (no yellow
+  paint); your choice is the row drawn larger. It now also works after
+  being downed first, answers the stick and A at once, and no longer
+  runs through the list by itself on a Steam Frame.
+- UEVR's D-pad shifting is on by default.
+- Multiplayer: a "SHARE COST" line in log.txt now shows what drawing
+  another VR player costs (it is the mod's largest cost; being worked on).
 
 NEW IN V287
 - Recommended UEVR: UEVR Deluxe, https://uevrdeluxe.org/ (an easier

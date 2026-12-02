@@ -296,14 +296,18 @@ callbacks.on_pre_engine_tick(function()
                 local f,base,yaw,face=my_frame(pawn)
                 local text=f and VS.encode(SENDER.seq,f,face) or nil
                 if text then
-                    if G.steam and G.npeers>0 then send("AFVR181_SEND",text);G.sent=G.sent+1 end
+                    if G.steam and G.npeers>0 then local c0=os.clock();send("AFVR181_SEND",text);G.sent=G.sent+1;G.c_send=(G.c_send or 0)+(os.clock()-c0) end
                     -- self test: your own data, back through the same unpacking, shown 1.5 m in front of you facing you
                     if selftest then TR:receive("1 "..text,t);G.self_base={X=base.X+150*math.cos(math.rad(yaw)),Y=base.Y+150*math.sin(math.rad(yaw)),Z=base.Z};G.self_yaw=yaw end
                 end
             end
         end
         -- what arrived
-        if G.steam then send("AFVR181_POLL","") end
+        -- V288: where the time goes with another VR player in the game (the mod's cost rose from
+        -- about 0.4 to 2 ms a frame in the 12-01 log; the SHARE line every 30 s now says which part)
+        G.c_frames=(G.c_frames or 0)+1
+        if G.steam then local c0=os.clock();send("AFVR181_POLL","");G.c_poll=(G.c_poll or 0)+(os.clock()-c0) end
+        local c_show=os.clock()
         -- show
         for id,p in pairs(TR.peers) do
             local frame=TR:fresh(id,t)
@@ -339,7 +343,16 @@ callbacks.on_pre_engine_tick(function()
             end
         end
         if not selftest then hide("self") end
+        G.c_show=(G.c_show or 0)+(os.clock()-c_show)
         if t>=G.report then
+            do
+                local n=math.max(1,G.c_frames or 1)
+                local oc=SHARED.afvr_other_cost or {}
+                log(string.format("SHARE COST, ms per frame | sending yours=%.3f | asking the plugin=%.3f | showing others=%.3f (of that: reading their body=%.3f, their arms=%.3f, what they hold=%.3f) | frames=%d",
+                    1000*(G.c_send or 0)/n,1000*(G.c_poll or 0)/n,1000*(G.c_show or 0)/n,1000*(oc.pre or 0)/n,1000*(oc.arms or 0)/n,1000*(oc.aim or 0)/n,n))
+                G.c_send,G.c_poll,G.c_show,G.c_frames=0,0,0,0
+                oc.pre,oc.arms,oc.aim=0,0,0
+            end
             G.report=t+30
             TR:forget_seq(t)
             for _,id in ipairs(TR:prune(t)) do hide(id) end

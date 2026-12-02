@@ -245,12 +245,13 @@ function M.tilt_frame(s,hand,aspect)
   right={x=r.x,y=r.y,z=r.z},up=up,away=away,half_w=half_w,half_h=half_h}
 end
 -- Glide toward the wrist (takes shake out of place and tilt); jump at the start or when far behind.
-function M.follow_frame(prev,target,dt)
+M.HOLD_FOLLOW=32 -- V288 per second: the true-picture tablet held in the hand (tighter than the glide)
+function M.follow_frame(prev,target,dt,rate)
  if type(prev)~='table' then return target end
  local dx,dy,dz=target.c.x-prev.c.x,target.c.y-prev.c.y,target.c.z-prev.c.z
  if dx*dx+dy*dy+dz*dz>M.JUMP*M.JUMP then return target end
  dt=clamp(num(dt,1/72),0.001,0.1)
- local k=1-math.exp(-M.TILT_FOLLOW*dt)
+ local k=1-math.exp(-(tonumber(rate) or M.TILT_FOLLOW)*dt)
  local function mix(a,b) return {x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k,z=a.z+(b.z-a.z)*k} end
  local right=unit(mix(prev.right,target.right))
  local up=mix(prev.up,target.up)

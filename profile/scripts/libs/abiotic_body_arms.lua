@@ -202,9 +202,27 @@ M.main_axis=main_axis
 -- V183: where the twin's own hand goes. fore_q: the forearm's world rotation
 -- (with its sleeve roll), wrist: the wrist point, width: 1 = as wide as the
 -- arm (flush), less narrows the wrist, 0 = the old shrink to a point.
-function M.hand_pose(cal,fore_q,wrist,width,real_q)
+-- V288: armour and suits (hazmat, fire suit, arm armour) have the glove in the same piece as
+-- the sleeve, so it cannot be switched off as a section. Flattened at full width it stood out
+-- round the wrist as a flat disc ("visually ugly and serves no purpose"). from = where the
+-- forearm starts: the flattened hand is made narrower than the cuff (TUCK_WIDTH) and drawn
+-- back into the sleeve (TUCK_FRAC of the forearm), so nothing of it shows.
+-- Armour and suit parts only (a shirt with rolled or short sleeves has bare skin at the wrist).
+M.TUCK_WIDTH=0.5
+M.TUCK_FRAC=0.12
+function M.hand_pose(cal,fore_q,wrist,width,real_q,from)
  width=tonumber(width) or 1
  if width<=0.01 or not cal then return {p=wrist,q=fore_q,scale=M.TINY} end
+ if type(from)=='table' and type(wrist)=='table' then
+  local fx,fy,fz=from.X or from.x,from.Y or from.y,from.Z or from.z
+  local wx,wy,wz=wrist.X or wrist.x,wrist.Y or wrist.y,wrist.Z or wrist.z
+  if fx and wx and finite(fx,fy,fz,wx) then
+   local k=1-M.TUCK_FRAC
+   local x,y,z=fx+(wx-fx)*k,fy+(wy-fy)*k,fz+(wz-fz)*k
+   if wrist.X~=nil then wrist={X=x,Y=y,Z=z} else wrist={x=x,y=y,z=z} end
+   width=width*M.TUCK_WIDTH
+  end
+ end
  -- V204: real_q = the VR hand's own rotation (flowing wrists)
  local q=real_q or (cal.hand_in_arm2 and multiply(fore_q,cal.hand_in_arm2)) or fore_q
  local axis=cal.hand_axis or cal.axis2 or 'Y'
@@ -813,7 +831,7 @@ function M.new(d)
        d.set_bone_world(twin,a.chain.hand,a.hand.p,a.hand.real or (c.hand_in_arm2 and multiply(a.hand.q,c.hand_in_arm2)) or a.hand.q,ONE)
        self.clean=(self.clean or 0)+1
       else
-      local hp=M.hand_pose(self.cal[a.chain.arm1],a.hand.q,a.hand.p,s.wrist_width,a.hand.real)
+      local hp=M.hand_pose(self.cal[a.chain.arm1],a.hand.q,a.hand.p,s.wrist_width,a.hand.real,(s.clean_wrist~=false and prop~='TorsoMesh') and a.fore.p or nil)
       if a.hand.real then self.flowing=(self.flowing or 0)+1 end
       d.set_bone_world(twin,a.chain.hand,hp.p,hp.q,hp.scale)
       if hp.scale~=M.TINY and a.chain.fingers then

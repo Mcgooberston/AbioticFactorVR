@@ -8,7 +8,7 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 
 **Body and hands**
 - Both hands tracked by your controllers, with a full body and arms that bend at the elbow.
-- Clean wrists on long-sleeved clothes: the sleeve cuff keeps its shape around your hand.
+- Clean wrists: the sleeve cuff keeps its shape around your hand, in long sleeves, suits and arm armour.
 
 **Shooting and weapons**
 - Bullets go where the barrel points; arrows, bolts and rockets leave from the muzzle.
@@ -24,7 +24,7 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 
 **Menus and HUD**
 - The inventory opens as a tablet at your left hand, showing the game's own picture: true colours, sharp text, almost no performance cost.
-- Carry the tablet with the left trigger; resize it with both triggers.
+- The tablet is held in your left hand; left trigger sets it down in the room or picks it up again, both triggers resize it.
 - Menus point and click with the right controller, or use sticks and buttons.
 - Status panels on your wrist and a working wristwatch.
 
@@ -37,7 +37,7 @@ A UEVR profile that turns Abiotic Factor into a full PC VR game: tracked hands a
 
 **Multiplayer**
 - Players who all have the mod see each other's arms, hands, head and held items.
-- Choose where to respawn.
+- Choose where to respawn with the stick and A, in the game's own colours.
 
 ## What you need
 

@@ -8115,6 +8115,11 @@ function V234.refresh_respawn_window_state()
                 S.respawn_window_next_scan=0
             end
         end
+        -- V288: the chooser answers the stick and A on every frame (it used to be stepped only
+        -- with the 1 s scan: a flick or a press could take a second, or be lost)
+        if S.respawn_dead and S.v211 and (S.v211.move or S.v211.press) and valid(S.v206_respawn_widget) then
+            pcall(V234.v211_respawn_pick,S.v206_respawn_widget)
+        end
         return
     end
     S.respawn_window_next_scan=now+1.0
@@ -8152,7 +8157,13 @@ function V234.refresh_respawn_window_state()
         end)
         S.respawn_dead=dead
         -- the nested search runs once per death (it only names the screen in the log)
-        if dead and not S.respawn_dead_logged then
+        -- V288: when you are downed first the list is not there yet; V206 looked once and then
+        -- never again, so the chooser did not work after being downed ("sometimes respawn
+        -- option doesnt work"). Now it looks again on each scan (1 s) until the list is found.
+        if not dead then S.v288_respawn_tries=nil end
+        if dead and (not S.respawn_dead_logged or (not S.v206_respawn_widget and (S.v288_respawn_tries or 0)<120)) then
+            S.v288_respawn_tries=(S.v288_respawn_tries or 0)+1
+            local first_look=not S.respawn_dead_logged
             local nested={}
             pcall(function()
                 local widget_class=uevrUtils.get_class("Class /Script/UMG.UserWidget")
@@ -8177,9 +8188,9 @@ function V234.refresh_respawn_window_state()
                     end
                 end
             end
-            do
+            if first_look or S.v206_respawn_widget then
                 S.respawn_dead_logged=true
-                log("RESPAWN NAV: you are dead | screen found inside the HUD="..tostring(inside).." | death/respawn widgets shown="..table.concat(seen,",").." | RIGHT stick=D-pad and A work with the pointer")
+                log("RESPAWN NAV: you are dead | looks="..tostring(S.v288_respawn_tries).." | screen found inside the HUD="..tostring(inside).." | death/respawn widgets shown="..table.concat(seen,",").." | RIGHT stick=D-pad and A work with the pointer")
             end
         elseif not dead then
             S.respawn_dead_logged=false
@@ -11854,7 +11865,9 @@ configui.onCreateOrUpdate("afjb_v21_exact_location", function(value)
     if S.weapon_profile_ui_sync then return end
     local profile = current_exact_weapon_profile()
     if profile == nil then return end
+    local was=profile.location
     profile.location = vector_from_value(value, profile.location)
+    if V234.v288_changed(was,profile.location,{"X","Y","Z"}) then V234.v288_item_only(profile,S.held_profile_key,true) end
     profile.explicit_saved = true
     V234.mark_held_item_manual_override(profile,S.held_profile_key,true)
     V234.publish_weapon_type_profile(profile, S.held_profile_key)
@@ -11865,7 +11878,9 @@ configui.onCreateOrUpdate("afjb_v21_exact_rotation", function(value)
     if S.weapon_profile_ui_sync then return end
     local profile = current_exact_weapon_profile()
     if profile == nil then return end
+    local was=profile.rotation
     profile.rotation = rotation_from_value(value, profile.rotation)
+    if V234.v288_changed(was,profile.rotation,{"Pitch","Yaw","Roll"}) then V234.v288_item_only(profile,S.held_profile_key,true) end
     profile.explicit_saved = true
     V234.mark_held_item_manual_override(profile,S.held_profile_key,true)
     V234.publish_weapon_type_profile(profile, S.held_profile_key)
@@ -11940,6 +11955,28 @@ local function apply_selected_weapon_profile_if_equipped(key)
     if key ~= nil and key == S.held_profile_key then apply_held_item_transform() end
 end
 
+-- V288: an item whose place or direction you change in the editor is held by ITS OWN FIT from
+-- then on: the item moves in your hand. Since V222 the game gave the grip and the hand was
+-- turned at the wrist to hold it, so the direction sliders turned the hand, wrist and forearm
+-- instead of the item ("it should be the normal default option of moving the held item only").
+-- "Reset complete selected weapon profile" gives the item back to the game's hold.
+V234.v288_item_only=function(profile,key,on)
+    local sh=_G.AbioticFactorVR_V38
+    local gh=type(sh)=="table" and sh.afvr_game_hold or nil
+    if type(gh)~="table" or not V234.game_grip_lib then return end
+    if type(gh.own)~="table" then gh.own={} end
+    local short=V234.game_grip_lib.short(type(profile)=="table" and profile.asset or key)
+    if short==nil or short=="" or (gh.own[short]==true)==(on==true) then return end
+    gh.own[short]=(on==true) or nil
+    if type(sh.afvr_save_runtime)=="function" then pcall(sh.afvr_save_runtime) end
+    if type(sh.afvr_own_fit_changed)=="function" then pcall(sh.afvr_own_fit_changed) end
+    log("WEAPON EDITOR: "..tostring(short)..(on and " is now held by its own fit (the editor moves the item, not your hand)" or " is held the way the game holds it again"))
+end
+V234.v288_changed=function(a,b,keys)
+    if type(a)~="table" or type(b)~="table" then return a~=b end
+    for _,k in ipairs(keys) do if math.abs((tonumber(a[k]) or 0)-(tonumber(b[k]) or 0))>0.0005 then return true end end
+    return false
+end
 local function save_selected_weapon_editor_profile(profile, key, exact_only)
     if profile == nil or key == nil then return end
     profile.explicit_saved = true
@@ -12045,7 +12082,9 @@ configui.onCreateOrUpdate("afjb_v23_1_weapon_location", function(value)
     if S.weapon_profile_ui_sync then return end
     local profile, key = selected_weapon_editor_profile()
     if profile == nil then return end
+    local was=profile.location
     profile.location = vector_from_value(value, profile.location)
+    if V234.v288_changed(was,profile.location,{"X","Y","Z"}) then V234.v288_item_only(profile,key,true) end
     save_selected_weapon_editor_profile(profile, key)
 end)
 
@@ -12053,7 +12092,9 @@ configui.onCreateOrUpdate("afjb_v23_1_weapon_rotation", function(value)
     if S.weapon_profile_ui_sync then return end
     local profile, key = selected_weapon_editor_profile()
     if profile == nil then return end
+    local was=profile.rotation
     profile.rotation = rotation_from_value(value, profile.rotation)
+    if V234.v288_changed(was,profile.rotation,{"Pitch","Yaw","Roll"}) then V234.v288_item_only(profile,key,true) end
     save_selected_weapon_editor_profile(profile, key)
 end)
 
@@ -12101,6 +12142,7 @@ configui.onUpdate("afjb_v23_1_weapon_reset_scale", function()
     reset_selected_weapon_editor_profile(false, false, true)
 end)
 configui.onUpdate("afjb_v23_1_weapon_reset_all", function()
+    do local p0,k0=selected_weapon_editor_profile();if p0~=nil then V234.v288_item_only(p0,k0,false) end end -- V288
     reset_selected_weapon_editor_profile(true, true, true)
 end)
 configui.onUpdate("afjb_v23_1_weapon_copy", function()
@@ -13762,7 +13804,7 @@ function V234.v211_respawn_pick(widget)
             st.logged=true
             local names={}
             for _,e in ipairs(list) do names[#names+1]=e.place.label end
-            log("RESPAWN PICK: places you can choose="..(#names>0 and table.concat(names,", ") or "none found").." | RIGHT stick up/down moves the yellow highlight, A respawns there")
+            log("RESPAWN PICK: places you can choose="..(#names>0 and table.concat(names,", ") or "none found").." | RIGHT stick up/down moves the choice (the larger row), A respawns there")
         end
     end
     if #st.list==0 then return end
@@ -13773,8 +13815,13 @@ function V234.v211_respawn_pick(widget)
     end
     if st.painted~=st.index then
         st.painted=st.index
+        -- V288: the game's own colours are left alone (V211 painted the chosen row yellow and
+        -- the others white: "the colors arent true to the game"). The chosen row is drawn a
+        -- little larger and moved to the right instead; nothing is recoloured.
         for i,e in ipairs(st.list) do
-            pcall(function() e.b:SetBackgroundColor(i==st.index and {R=1.0,G=0.8,B=0.1,A=1.0} or {R=1.0,G=1.0,B=1.0,A=1.0}) end)
+            local chosen=i==st.index
+            pcall(function() e.b:SetRenderScale(uevrUtils.vector_2(chosen and 1.06 or 1.0,chosen and 1.06 or 1.0)) end)
+            pcall(function() e.b:SetRenderTranslation(uevrUtils.vector_2(chosen and 18.0 or 0.0,0.0)) end)
         end
     end
     if st.press then
@@ -13790,6 +13837,16 @@ end
 
 callbacks.on_xinput_get_state(function(_retval,_user_index,state)
     if not (S.respawn_window_active or S.respawn_dead) or state==nil or state.Gamepad==nil then return end
+    -- V288: only the controller slot in use is read. A Steam Frame makes the game read a second
+    -- slot (Steam's own gamepad, everything at rest); read in turn with the VR slot it reset the
+    -- stick reader every time, so the choice ran through the list on its own.
+    do
+        local slot=tonumber(_user_index) or 0
+        local g=state.Gamepad
+        local busy=(tonumber(g.wButtons) or 0)~=0 or math.abs(tonumber(g.sThumbRX) or 0)>8000 or math.abs(tonumber(g.sThumbRY) or 0)>8000
+        if busy or S.v288_nav_slot==nil then S.v288_nav_slot=slot end
+        if slot~=S.v288_nav_slot then return end
+    end
     local direction=V234.respawn_nav:read(state.Gamepad.sThumbRX,
         state.Gamepad.sThumbRY,os.clock())
     -- V211: with our chooser up, the stick and A go to it and not to the game

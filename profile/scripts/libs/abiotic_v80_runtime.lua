@@ -1127,7 +1127,12 @@ function M.install(d)
    e.targets[side]={X=part.p.X-ax*other.BACK,Y=part.p.Y-ay*other.BACK,Z=part.p.Z-az*other.BACK}
   end
   local started=os.clock()
+  local oc=shared.afvr_other_cost
+  if not oc then oc={pre=0,arms=0,aim=0};shared.afvr_other_cost=oc end
+  oc.pre=(oc.pre or 0)+(started-now) -- V288: see the SHARE COST log line
   e.arms:frame(root,facing)
+  local after_arms=os.clock()
+  oc.arms=(oc.arms or 0)+(after_arms-started)
   -- V200: a flashlight in their hand shines the way their controller points.
   -- The game aims it for its own hand pose; on the VR copy that pointed it at
   -- the ground. Off: data.other_arms.aim_lights=false
@@ -1246,6 +1251,7 @@ function M.install(d)
    end
   end
   if V.callback_cost then V.callback_cost:add('other_arms',os.clock()-started) end
+  oc.aim=(oc.aim or 0)+(os.clock()-after_arms)
   return e.arms:active() and not e.arms.faulted
  end
  function other.drop(id,why)
@@ -4624,6 +4630,10 @@ function M.install(d)
    n.up=true;n.opened=now;n.frames=0;n.shown_at=nil;n.closing=nil;n.hl=0;n.seen=nil;n.fast_until=now+1;n.said=nil;n.pitch_home=nil
    n.stick={};n.settled=false;n.ride_moving=false
    z.frame=target;z.placed=(T.ride==false) and target or nil;z.grab_rel=nil;z.size=nil;z.at=now
+   do -- V288: a trigger already held when it opens does nothing until let go
+    local held=((now-(v103.lt_at or -10)<=0.25) and v103.lt_value or 0)>lib.GRAB_OFF
+    z.nat_down=held;z.nat_skip=held or nil
+   end
    v103.tab.opened=now
    n.dirty=true
    n.opens=(n.opens or 0)+1
@@ -4638,31 +4648,29 @@ function M.install(d)
    -- the hand is only read while it comes along with the hand, or a trigger is in use
    if n.shown_at and not n.closing and (moving or riding or lt>0.2 or rt>0.2) then
     local hand=v103.tilt_hand(cm)
-    -- coming along with the hand: still while the hand is still, following when it has moved away
-    local phase=nil
-    if hand and riding and not moving then phase=lib.sticky(n.stick,now,hand) end
-    local follows=phase=='start' or phase=='follow' or phase=='settle'
-    -- while it stands still it is kept in ROOM space (steady however the head moves); before
-    -- it moves again, the frame the carry / the follow works with is made from where the
-    -- picture is now (the room may have moved through the world since: walking with the stick)
-    local fresh=riding and n.settled~=true -- still following since it opened: its frame is current
-    if hand and not moving and n.point and not fresh and (phase=='start' or (not follows and (lt>0.2 or rt>0.2))) then
+    -- V288: HELD in the LEFT hand - it goes exactly where the hand goes (a light glide takes
+    -- the shake out), like a tablet you hold. V278-V287 let it stand still until the hand had
+    -- moved 4 cm away and then caught up ("float around and move relative to the hand").
+    local follows=hand~=nil and riding and not moving
+    -- set down in the room: before it is carried or resized again, the frame the carry works
+    -- with is made from where the picture is now (the room may have moved through the world)
+    if hand and not moving and n.point and not riding and (lt>0.2 or rt>0.2) then
      local wf=v103.nat_world_frame(aspect,cm)
      if wf then wf.half_w,wf.half_h=n.half_w,n.half_h;z.frame=wf;if z.placed then z.placed=wf end end
     end
-    local target=(hand and follows) and lib.tilt_frame(T,hand,aspect) or nil
+    local target=follows and lib.tilt_frame(T,hand,aspect) or nil
     local ok_g,held,carrying=pcall(v103.grab_step,now,hand,target)
     if ok_g and held then
      z.frame=carrying and lib.follow_frame(z.frame,held,now-(z.at or now)) or held
-    elseif target then z.frame=lib.follow_frame(z.frame,target,now-(z.at or now)) end
+    elseif target then z.frame=lib.follow_frame(z.frame,target,now-(z.at or now),lib.HOLD_FOLLOW) end
     z.at=now
-    -- the outline shows while it follows the hand too - but not during the first move after opening
-    n.ride_moving=target~=nil and not (ok_g and held) and n.settled==true
-    if phase=='settle' then n.settled=true end
+    n.ride_moving=false;n.settled=true
+    if not ok_g and not n.grab_err then n.grab_err=true;d.log('TABLET (true picture): trigger step failed: '..tostring(held)) end
     if moving or target or z.grab_rel~=nil or z.size~=nil then n.dirty=true;n.fast_until=now+0.5 end
    else
     n.ride_moving=false
     if shared.afvr_tablet_stretch==true then shared.afvr_tablet_stretch=false end
+    if lt<=lib.GRAB_OFF then z.nat_down=false;z.nat_skip=nil end -- V288: the trigger was let go while nothing was read
    end
   end
   if n.dirty and z.frame then
@@ -5540,6 +5548,22 @@ function M.install(d)
  function v103.grab_step(now,hand,target)
   local z,lib=v103.tilt,M.tablet_lib
   local value=(now-(v103.lt_at or -10)<=0.25) and v103.lt_value or 0
+  -- V288 (true picture): the tablet is HELD in the LEFT hand when it opens. Pressing the LEFT
+  -- trigger then SETS IT DOWN where it is (it floats there). Set down, squeezing the LEFT
+  -- trigger takes hold of it for as long as you squeeze; let go and it stays there.
+  local nat=v103.nat
+  if nat and nat.up==true and not nat.closing then
+   local on=v103.grab_ok() and hand~=nil and lib.grab_down(z.nat_down==true,value)
+   if on and not z.nat_down and z.placed==nil and z.grab_rel==nil and z.size==nil and (z.frame or target) then
+    z.placed=z.frame or target
+    z.nat_skip=true
+    z.sets=(z.sets or 0)+1
+    pcall(V.pulse_haptic,left,0.03,200.0,0.6,'menu')
+    if z.sets<=6 then d.log(string.format('TABLET (true picture): LEFT trigger - set down in the room at %.2f,%.2f,%.2f | times=%d',z.placed.c.x,z.placed.c.y,z.placed.c.z,z.sets)) end
+   end
+   z.nat_down=on
+   if not on then z.nat_skip=nil end
+  else z.nat_down=nil;z.nat_skip=nil end
   -- V272: resize = BOTH triggers held (either one first), hands on two sides, pull apart to grow,
   -- together to shrink. The tablet stays where it is in the room while you resize (its middle
   -- does not move); let go of either trigger and the size is kept. The LEFT trigger alone still
@@ -5592,7 +5616,7 @@ function M.install(d)
     d.log(string.format('TILT TABLET: both triggers but no resize | hands_cm=%s | switch=%s | carry_ok=%s',dist and string.format('%.0f',dist*100) or '?',tostring(data.tablet.stretch~=false),tostring(v103.grab_ok())))
    end
   end
-  local down=v103.grab_ok() and hand~=nil and lib.grab_down(z.grab_rel~=nil,value)
+  local down=v103.grab_ok() and hand~=nil and lib.grab_down(z.grab_rel~=nil,value) and not z.nat_skip
   if down and not z.grab_rel then
    z.grab_rel=lib.to_local(z.frame or target,hand)
    z.grabs=(z.grabs or 0)+1
@@ -6809,7 +6833,7 @@ function M.install(d)
   start_add({widgetType='text',label='--- THE INVENTORY TABLET ---'})
   start_add({widgetType='checkbox',id='afvr_v278_true_picture',label='True picture: the game\'s own menu picture, leaning like a tablet - exact colours, sharpest text, no cost. LEFT trigger carries it, both triggers resize it. (Off = the old tablet drawn in the world, below)',initialValue=T.true_picture~=false},function(v) tablet_set('true_picture',v==true) end)
   start_add({widgetType='checkbox',id='afvr_v278_lean_flip',label='True picture leans the WRONG way (tips up over your head)? Tick this',initialValue=T.lean_flip==true},function(v) tablet_set('lean_flip',v==true) end)
-  start_add({widgetType='checkbox',id='afvr_v278_ride',label='True picture comes along with your LEFT hand (it holds still while the hand is still). Off = it stays in the room where it opened',initialValue=T.ride~=false},function(v) tablet_set('ride',v==true) end)
+  start_add({widgetType='checkbox',id='afvr_v278_ride',label='True picture is HELD in your LEFT hand when it opens (LEFT trigger = set it down in the room; squeeze LEFT trigger again = carry it; BOTH triggers = resize). Off = it stays in the room where it opened',initialValue=T.ride~=false},function(v) tablet_set('ride',v==true) end)
   start_add({widgetType='text',label='Size, lean, gap and left / right below are used by both. "See-through" off = a dark tablet body behind the picture.'})
   start_add({widgetType='text',label='--- TILTING TABLET (drawn in the world; used when "True picture" is off) ---'})
   start_add({widgetType='checkbox',id='afvr_v230_tilt',label='Tablet turns with your wrist (off = the inventory on the upright tablet below)',initialValue=T.tilt==true},function(v) tablet_set('tilt',v==true) end)
@@ -6924,6 +6948,14 @@ function M.install(d)
   if gh.items==nil then gh.items=true end -- V222: melee weapons, tools and other items too
   gh.own=type(gh.own)=='table' and gh.own or {}
   shared.afvr_game_hold=gh
+  shared.afvr_save_runtime=save -- V288: the per-weapon editor switches an edited item to its own fit
+  -- V288: UEVR's D-pad shifting on for everyone, once (asked: "Dpad shifting should be on by
+  -- default in UEVR for all users"). Switched off again by hand, it stays off.
+  if data.v288_dpad~=true then
+   local ok_d=pcall(function() vr.set_mod_value('VR_DPadShifting','true') end)
+   if ok_d then data.v288_dpad=true;pcall(save);d.log('UEVR D-pad shifting switched on (once; UEVR > Input to change it)') end
+  end
+  shared.afvr_own_fit_changed=function() M.v218_asset=nil;if type(shared.afvrReapplyHeld)=='function' then pcall(shared.afvrReapplyHeld) end end
   local function again() save();if type(shared.afvrReapplyHeld)=='function' then pcall(shared.afvrReapplyHeld) end end
   local function short() return tostring(S.held_asset or ''):match('([^/%.%s]+)$') end
   M.v218_sync=function()
@@ -7609,23 +7641,28 @@ function M.install(d)
   -- V252: the LEFT trigger carries the tilting tablet. Read from the untouched copy
   -- (other parts of the mod may have changed the state already), any controller slot.
   do
-   local lt=tonumber(state.Gamepad.bLeftTrigger) or 0
-   pcall(function()
-    local now_x=os.clock()
-    for _,raw in pairs(shared.afvr_raw_pad or {}) do
-     if type(raw)=='table' and now_x-(tonumber(raw.at) or 0)<=0.25 then lt=math.max(lt,tonumber(raw.bLeftTrigger) or 0) end
+   -- V288: one value per controller slot, and the highest fresh one counts. A Steam Frame
+   -- makes the game read a second slot (Steam's own gamepad, triggers at 0); read after the
+   -- VR slot it used to overwrite the VR trigger with 0, and the copy other scripts keep is
+   -- taken after this callback has already emptied the trigger: the tablet never felt it.
+   local now_x=os.clock()
+   local slots=v103.pad_slots
+   if not slots then slots={};v103.pad_slots=slots end
+   local key=tonumber(pad_index) or 0
+   local slot=slots[key]
+   if not slot then slot={};slots[key]=slot end
+   slot.lt=tonumber(state.Gamepad.bLeftTrigger) or 0
+   slot.rt=tonumber(state.Gamepad.bRightTrigger) or 0
+   slot.at=now_x
+   local lt,rtr=0,0
+   for _,q in pairs(slots) do
+    if now_x-q.at<=0.25 then
+     if q.lt>lt then lt=q.lt end
+     if q.rt>rtr then rtr=q.rt end
     end
-   end)
-   v103.lt_value=lt/255;v103.lt_at=os.clock()
-   -- V266: the RIGHT trigger, the same way (it stretches the tablet while the LEFT carries it)
-   local rtr=tonumber(state.Gamepad.bRightTrigger) or 0
-   pcall(function()
-    local now_x=os.clock()
-    for _,raw in pairs(shared.afvr_raw_pad or {}) do
-     if type(raw)=='table' and now_x-(tonumber(raw.at) or 0)<=0.25 then rtr=math.max(rtr,tonumber(raw.bRightTrigger) or 0) end
-    end
-   end)
-   v103.rt_value=rtr/255;v103.rt_at=os.clock()
+   end
+   v103.lt_value=lt/255;v103.lt_at=now_x
+   v103.rt_value=rtr/255;v103.rt_at=now_x
    if shared.afvr_tablet_stretch==true and not shared.afvr_in_vehicle then state.Gamepad.bRightTrigger=0 end
    -- while the tilting tablet is up the game does not get the LEFT trigger (it is the tablet's handle)
    if v103.grab_ok and v103.grab_ok() and not shared.afvr_in_vehicle then state.Gamepad.bLeftTrigger=0 end
