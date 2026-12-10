@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V3.1.1.38.2 - EVENT-DRIVEN PER-WEAPON FX + POSE RELAY
 --
 -- V37.4 uses the structural 224607 bridge, so the actual V23 visible weapon
@@ -22,7 +23,7 @@
 local TAG="[AbioticFactorVR-V38.29.75-BarrelFXAuthority] "
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 
@@ -190,25 +191,6 @@ local function beam_like(hint)
         or string.find(l,"tracer",1,true)~=nil or string.find(l,"emitterbeam",1,true)~=nil
 end
 
-local function apply_profile_fx_offset(c,hint)
-    if not valid(c) or not valid(S.proxy) then return true end
-    local p=behavior(S.asset) or {}
-    -- Local offset is applied after reparenting so per-weapon tuning follows the gun.
-    local rel=bridge.copyVec(prop(c,"RelativeLocation"))
-    rel.X=(rel.X or 0)+(tonumber(p.fx_forward_cm) or 0)
-    rel.Y=(rel.Y or 0)+(tonumber(p.fx_right_cm) or 0)
-    rel.Z=(rel.Z or 0)+(tonumber(p.fx_up_cm) or 0)
-    pcall(function() if uevrUtils.set_component_relative_location~=nil then uevrUtils.set_component_relative_location(c,rel) end end)
-    if beam_like(hint) then return true end
-    local down=math.max(0,math.min(30,tonumber(p.fx_world_down_cm) or 0))
-    if down<=0 then return true end
-    local loc=bridge.getWorldLocation(c);if loc==nil then return false end
-    local target={X=(loc.X or 0),Y=(loc.Y or 0),Z=(loc.Z or 0)-down}
-    local ok=pcall(function() c:K2_SetWorldLocation(target,false,nil,false) end)
-    if not ok then ok=pcall(function() c:SetWorldLocation(target) end) end
-    if ok then S.downward_fx_repairs=S.downward_fx_repairs+1 else S.downward_fx_failures=S.downward_fx_failures+1 end
-    return ok
-end
 
 local function destroy_barrel_anchor()
     -- Child and base may intentionally be the same component in the resilient

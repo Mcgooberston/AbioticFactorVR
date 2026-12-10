@@ -95,13 +95,25 @@
         "SK_GatekeeperAssaultRifle": {
             "loc": {
                 "X": 9,
-                "Y": -1,
-                "Z": -6
+                "Y": -2,
+                "Z": -4
             },
             "rot": {
                 "Pitch": -360,
                 "Roll": 160,
                 "Yaw": 150
+            }
+        },
+        "SK_Pistol_GateKeeper": {
+            "loc": {
+                "X": -5,
+                "Y": 1,
+                "Z": -3
+            },
+            "rot": {
+                "Pitch": -390,
+                "Roll": 160,
+                "Yaw": 260
             }
         },
         "SK_Rifle_Groupe_U1": {
@@ -130,8 +142,8 @@
         },
         "SK_SniperRifle": {
             "loc": {
-                "X": 2,
-                "Y": 0,
+                "X": 0,
+                "Y": 1,
                 "Z": -4
             },
             "rot": {
@@ -140,15 +152,39 @@
                 "Yaw": 150
             }
         },
-        "SK_Weapon_Pistol_Security_BW": {
+        "SK_Weapon_Magnum": {
             "loc": {
-                "X": -3,
-                "Y": -2,
-                "Z": -4
+                "X": 0,
+                "Y": -6,
+                "Z": -1
             },
             "rot": {
-                "Pitch": -460,
+                "Pitch": -390,
                 "Roll": 160,
+                "Yaw": 150
+            }
+        },
+        "SK_Weapon_OfficeCrossbow": {
+            "loc": {
+                "X": 2,
+                "Y": -1,
+                "Z": -5
+            },
+            "rot": {
+                "Pitch": -410,
+                "Roll": 160,
+                "Yaw": 140
+            }
+        },
+        "SK_Weapon_Pistol_Security_BW": {
+            "loc": {
+                "X": -4,
+                "Y": -1,
+                "Z": -2
+            },
+            "rot": {
+                "Pitch": -700,
+                "Roll": 180,
                 "Yaw": 270
             }
         },
@@ -1210,11 +1246,12 @@
             "SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_U2.SK_Weapon_Pistol_Security_U2": true
         },
         "game_pose": true,
-        "melee": true,
+        "melee": false,
         "radius": 9,
         "stabilise": true,
         "two_point": true,
-        "v259": true
+        "v259": true,
+        "v341": true
     },
     "tablet": {
         "arrive": true,

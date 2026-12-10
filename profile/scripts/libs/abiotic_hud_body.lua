@@ -21,6 +21,8 @@ local M={}
 M.FOLLOW_AT=45      -- degrees between where you look and the HUD before it starts to follow
 M.SETTLE_AT=8       -- degrees at which it stops following
 M.FOLLOW_SPEED=140  -- degrees per second while following
+M.FOCUS_TAU=0.10     -- V343: seconds; how soft a picture held at a point (the hotbar wheel) follows the head
+M.FOCUS_JUMP=0.25    -- m (seen from the head): further off than this it is put there at once
 M.KEYS=place.KEYS
 local function clamp(v,lo,hi) if v<lo then return lo elseif v>hi then return hi end;return v end
 local function flat(q)
@@ -118,18 +120,37 @@ function M.new(d)
    local f=self.focus
    local w={x=f.point.x-pose.head.x,y=f.point.y-pose.head.y,z=f.point.z-pose.head.z}
    local l=place.rotate(place.conj(pose.head_rotation),w)
+   -- V343 ("the radial wheel is a bit jittery"): the picture can only be placed from the head, one
+   -- frame late, so held rigidly at a point in the room it shook with every small movement of the
+   -- head. Its place as seen from the head is now smoothed: small quick head movements carry it
+   -- along (steady in view), and it settles back on its point in the room within a few tenths of a
+   -- second. A big move (opening, a fast turn) is followed at once.
+   do
+    local now=(d.now or os.clock)()
+    local s=f.smooth
+    if not s or math.abs(l.x-s.x)+math.abs(l.y-s.y)+math.abs(l.z-s.z)>M.FOCUS_JUMP then
+     s={x=l.x,y=l.y,z=l.z};f.smooth=s
+    else
+     local k=1-math.exp(-clamp(now-(f.at or now),0.001,0.05)/M.FOCUS_TAU)
+     s.x=s.x+(l.x-s.x)*k;s.y=s.y+(l.y-s.y)*k;s.z=s.z+(l.z-s.z)*k
+    end
+    f.at=now
+    l=s
+   end
    -- UEVR cannot draw nearer than its minimum distance: then the picture is
    -- pushed straight back and made bigger by the same factor (looks the same)
    local z=-l.z
    local k=1
    if z<place.MIN_DISTANCE+0.02 then k=(place.MIN_DISTANCE+0.02)/math.max(z,0.05) end
    local v={distance=clamp(z*k,place.MIN_DISTANCE,place.MAX_DISTANCE),x=clamp(l.x*k,-10,10),y=clamp(l.y*k,-10,10),size=f.size*k,reachable=z>0.05}
-   local last=self.last
-   if not last or math.abs(last.distance-v.distance)>0.002 then d.set('UI_Distance',text(v.distance)) end
-   if not last or math.abs(last.x-v.x)>0.002 then d.set('UI_X_Offset',text(v.x)) end
-   if not last or math.abs(last.y-v.y)>0.002 then d.set('UI_Y_Offset',text(v.y)) end
-   if not last or math.abs((last.size or 0)-v.size)>0.002 then d.set('UI_Size',text(v.size)) end
-   self.last=v;self.values=v
+   -- V343: in steps of half a millimetre (2 mm steps were visible as small jumps at arm's length);
+   -- what was last SENT is kept, so slow drift is never lost between steps
+   local last=self.last or {}
+   if not last.distance or math.abs(last.distance-v.distance)>0.0005 then d.set('UI_Distance',text(v.distance));last.distance=v.distance end
+   if not last.x or math.abs(last.x-v.x)>0.0005 then d.set('UI_X_Offset',text(v.x));last.x=v.x end
+   if not last.y or math.abs(last.y-v.y)>0.0005 then d.set('UI_Y_Offset',text(v.y));last.y=v.y end
+   if not last.size or math.abs(last.size-v.size)>0.002 then d.set('UI_Size',text(v.size));last.size=v.size end
+   self.last=last;self.values=v
    return
   end
   local head=flat(pose.head_rotation)

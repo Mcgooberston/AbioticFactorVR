@@ -756,9 +756,49 @@ function M.new(d)
     end
    end
    local solved=nil
+   -- V293 (trial, another player): one part with arms and a head is posed; every part whose
+   -- bones it also has follows it (leader pose) and costs nothing more than its place.
+   if d.other_player and d.follow then
+    local want=d.follow_on and d.follow_on()==true
+    local sig=tostring(want)
+    for _,prop in ipairs(PARTS) do
+     local t=self.ready[prop] and self.twins[prop]
+     if t and valid(t.component) then sig=sig..'|'..prop..':'..tostring(t.identity) end
+    end
+    if sig~=self.follow_sig then
+     self.follow_sig=sig
+     for _,prop in ipairs(PARTS) do
+      local t=self.twins[prop]
+      if t and t.led and valid(t.component) then pcall(d.follow,t.component,nil) end
+      if t then t.led=nil end
+     end
+     local lead=nil
+     if want then
+      for _,prop in ipairs(PARTS) do
+       local t=self.ready[prop] and self.twins[prop]
+       if t and valid(t.component) and t.bones and t.head_bone and t.bones[self.chains[1].arm1]==true then lead=t;break end
+      end
+     end
+     local n=0
+     if lead then
+      for _,prop in ipairs(PARTS) do
+       local t=self.ready[prop] and self.twins[prop]
+       if t and t~=lead and valid(t.component) and t.bones then
+        local inside=true
+        for name in pairs(t.bones) do if not lead.bones[name] then inside=false;break end end
+        if inside and d.follow(t.component,lead.component)==true then t.led=true;n=n+1 end
+       end
+      end
+     end
+     log(string.format('BODY ARMS parts following one posed part: %d (trial %s)',n,want and 'on' or 'off'))
+    end
+   end
    for _,prop in ipairs(PARTS) do
     local t=self.ready[prop] and self.twins[prop]
-    if t and valid(t.component) then
+    if t and valid(t.component) and t.led then
+     -- follows the posed part's bones: only its place and turn are set
+     if d.hold_yaw then d.hold_yaw(t.component) end
+    elseif t and valid(t.component) then
      local twin=t.component
      d.copy_pose(twin,leader)
      -- V186 (another player): their whole body is turned to face the way
@@ -767,11 +807,13 @@ function M.new(d)
      -- V289: when the copy's own turn is held in the world (hold_yaw), the body is not turned
      -- bone by bone any more: that turn was worked out from where the game had their character
      -- BEFORE this frame's network update, so it was a frame late whenever the character turned.
-     local held=d.other_player and d.hold_yaw~=nil and d.hold_yaw(twin)==true
+     local held,placed=false,false
+     if d.other_player and d.hold_yaw~=nil then held,placed=d.hold_yaw(twin);held=held==true;placed=placed==true end
      local turn=(not held) and d.other_player and d.body_turn and d.body_turn() or nil
      -- V193: and it is slid sideways so it stands under their headset (the
      -- hands are placed in the world; a body left behind put the elbows in it)
-     local shift=d.other_player and d.body_shift and d.body_shift() or nil
+     -- V293: not bone by bone when the part's place was set in the world (placed)
+     local shift=(not placed) and d.other_player and d.body_shift and d.body_shift() or nil
      if (turn or shift) and t.root_bone then
       local b=d.bone_world(twin,t.root_bone)
       if b then
@@ -828,7 +870,10 @@ function M.new(d)
        local c=self.cal[a.chain.arm1]
        local q=(s.hand_turns~=false and M.hand_from_controller(c,controllers[a.chain.side],s.hand_tilt,(s.hand_roll or 0)*a.chain.side))
         or (c.hand_in_arm2 and multiply(a.hand.q,c.hand_in_arm2)) or a.hand.q
-       d.set_bone_world(twin,a.chain.hand,a.hand.p,q,ONE)
+       -- V308: unless a hand with fingers is shown on their wrist (hand poses); then theirs is shrunk away
+       d.set_bone_world(twin,a.chain.hand,a.hand.p,q,(d.hand_hidden and d.hand_hidden(a.chain.side)==true) and M.TINY or ONE)
+       -- V310: where their wrist really ended up (the hand with fingers is put exactly there)
+       if d.hand_at then d.hand_at(a.chain.side,a.hand.p) end
       elseif t.hands_hidden then
        -- V284: full size, turned as the VR hand is (or resting on the forearm): the cuff is not pulled
        local c=self.cal[a.chain.arm1]
@@ -847,7 +892,11 @@ function M.new(d)
      local look=d.other_player and d.head_turn and t.head_bone and d.head_turn() or nil
      if look then
       local b=d.bone_world(twin,t.head_bone)
-      if b then d.set_bone_world(twin,t.head_bone,b.p,multiply(look,b.q),d.bone_scale3 and d.bone_scale3(twin,t.head_bone) or ONE) end
+      if b then
+       -- V293: the head bone's size is read once (it was read every frame, one more walk of the skeleton)
+       if not t.head_scale then t.head_scale=d.bone_scale3 and d.bone_scale3(twin,t.head_bone) or ONE end
+       d.set_bone_world(twin,t.head_bone,b.p,multiply(look,b.q),t.head_scale)
+      end
      end
      if M.HOODED[prop] and self.neck and not d.other_player then
       local chest=self.chest and d.bone_world(twin,self.chest) or nil

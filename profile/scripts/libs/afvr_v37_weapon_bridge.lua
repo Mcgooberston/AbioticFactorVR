@@ -134,11 +134,6 @@ local function named_right_hand_root()
     return nil
 end
 
-local function right_controller_root()
-    if not ok_controllers or controllers==nil or controllers.getController==nil then return nil end
-    local root=nil;pcall(function() root=controllers.getController(Handed.Right,true) end)
-    return valid(root) and root or nil
-end
 
 local function right_hand_root()
     return default_right_hand_root() or named_right_hand_root()
@@ -311,76 +306,13 @@ end
 -- Find the currently visible V23 weapon without knowing the gameplay source.
 -- Because this search is rooted at the exact 224607 aim reference, a readable
 -- ComponentTag is no longer required.
-local function held_from_root(root,max_nodes,is_controller_root)
-    if not valid(root) then return nil,nil end
-    if is_controller_root then S.controller_aim_scans=S.controller_aim_scans+1 end
-    local aim=bfs_find_aim_reference(root,max_nodes or 128)
-    local proxy=nil
-    if valid(aim) then
-        proxy=tree_best(aim,nil,64,true,true)
-        if valid(proxy) then
-            S.structural_any_hits=S.structural_any_hits+1
-            if is_controller_root then S.controller_aim_hits=S.controller_aim_hits+1 end
-        end
-    end
-    -- This fallback can only win with strong evidence (tag/name + game mesh).
-    -- It never turns the controller subtree into a generic low-score mesh scan.
-    if not valid(proxy) then proxy=tree_best(root,nil,max_nodes or 128,true,false) end
-    return proxy,valid(proxy) and mesh_asset(proxy) or nil
-end
 
 -- Find the currently visible V23 weapon without knowing the gameplay source.
 -- V37.5 tries the actual default hand component first and falls back to the
 -- RIGHT raw-controller hierarchy used by the current hands-only V23 setup.
-function M.findHeldProxy(force)
-    local roots={}
-    local hand=right_hand_root()
-    if valid(hand) then roots[#roots+1]={root=hand,controller=false} end
-    local ctrl=right_controller_root()
-    if valid(ctrl) and (not valid(hand) or addr(ctrl)~=addr(hand)) then roots[#roots+1]={root=ctrl,controller=true} end
 
-    if #roots==0 then
-        S.held_cache_root=nil;S.held_cache_proxy=nil;S.held_cache_asset=nil
-        return nil,nil
-    end
-    if not force and valid(S.held_cache_root) and valid(S.held_cache_proxy) then
-        return S.held_cache_proxy,S.held_cache_asset
-    end
 
-    S.held_proxy_scans=S.held_proxy_scans+1
-    S.held_cache_root=nil;S.held_cache_proxy=nil;S.held_cache_asset=nil
-    for _,entry in ipairs(roots) do
-        local proxy,asset=held_from_root(entry.root,entry.controller and 176 or 112,entry.controller)
-        if valid(proxy) then
-            S.held_cache_root=entry.root;S.held_cache_proxy=proxy;S.held_cache_asset=asset
-            S.held_proxy_hits=S.held_proxy_hits+1
-            return proxy,asset
-        end
-    end
-    return nil,nil
-end
 
-function M.getAimReference()
-    local root=right_hand_root()
-    if valid(root) then
-        local aim=bfs_find_aim_reference(root,112)
-        if valid(aim) then return aim end
-    end
-    local ctrl=right_controller_root()
-    if valid(ctrl) then return bfs_find_aim_reference(ctrl,176) end
-    return nil
-end
-
-function M.invalidateHeldProxyCache()
-    S.held_cache_root=nil;S.held_cache_proxy=nil;S.held_cache_asset=nil
-end
-
-function M.invalidateAllCaches()
-    S.cache_source=nil;S.cache_asset=nil;S.cache_pawn=nil;S.cache_proxy=nil
-    S.held_cache_root=nil;S.held_cache_proxy=nil;S.held_cache_asset=nil
-    S.aim_cache_root=nil;S.aim_cache=nil
-    S.source_cache_pawn=nil;S.source_cache_fp=nil;S.source_cache_asset=nil;S.source_cache_component=nil
-end
 
 local function get_local_pawn()
     local pawn=nil
@@ -407,29 +339,6 @@ end
 -- Return the game-owned FPArms r_gun component for the current held asset.
 -- Full pawn component enumeration occurs only when the pawn/FPArms cache changes;
 -- the normal lookup is the small FPArms AttachChildren list.
-function M.findGameplayHeldSource(asset,force)
-    asset=tostring(asset or "")
-    if asset=="" then return nil end
-    local pawn=get_local_pawn();if not valid(pawn) then return nil end
-    if not force and addr(S.source_cache_pawn)==addr(pawn) and S.source_cache_asset==asset
-        and valid(S.source_cache_component) then
-        S.gameplay_source_cache_hits=S.gameplay_source_cache_hits+1
-        return S.source_cache_component
-    end
-    local fp=get_fp_arms(pawn);if not valid(fp) then return nil end
-    S.gameplay_source_scans=S.gameplay_source_scans+1
-    local children=prop(fp,"AttachChildren")
-    if children~=nil then
-        for _,c in pairs(children) do
-            if valid(c) and string.lower(fname(prop(c,"AttachSocketName")))=="r_gun" and mesh_asset(c)==asset then
-                S.source_cache_asset=asset;S.source_cache_component=c;S.gameplay_source_hits=S.gameplay_source_hits+1
-                return c
-            end
-        end
-    end
-    S.source_cache_asset=asset;S.source_cache_component=nil
-    return nil
-end
 
 -- Resolve the active gameplay source without knowing its asset ahead of time, then
 -- map that exact source to the V23 local visual proxy. This is the same source-first
@@ -486,7 +395,6 @@ function M.address(o) return addr(o) end
 function M.name(o) return name(o) end
 function M.prop(o,k) return prop(o,k) end
 function M.fname(v) return fname(v) end
-function M.hasProxyTag(c) return has_proxy_tag(c) end
 
 function M.owner(c)
     if not valid(c) then return nil end
@@ -512,14 +420,6 @@ end
 function M.getForwardVector(c)
     if not valid(c) then return nil end
     local v=nil;pcall(function() v=c:GetForwardVector() end);return v
-end
-function M.getUpVector(c)
-    if not valid(c) then return nil end
-    local v=nil;pcall(function() v=c:GetUpVector() end);return v
-end
-function M.getRightVector(c)
-    if not valid(c) then return nil end
-    local v=nil;pcall(function() v=c:GetRightVector() end);return v
 end
 
 local MUZZLE_CANDIDATES={
@@ -561,19 +461,6 @@ local function muzzle_score(s)
     return 0
 end
 
-local function sight_score(s)
-    local l=string.lower(tostring(s or ""))
-    if string.find(l,"muzzle",1,true) or string.find(l,"barrel",1,true) then return 0 end
-    local score=0
-    if string.find(l,"rear",1,true) then score=score+60 end
-    if string.find(l,"ironsight",1,true) then score=score+90 elseif string.find(l,"sight",1,true) then score=score+70 end
-    if string.find(l,"reddot",1,true) or string.find(l,"red_dot",1,true) then score=score+110 end
-    if string.find(l,"optic",1,true) then score=score+100 end
-    if string.find(l,"scope",1,true) then score=score+95 end
-    if string.find(l,"ads",1,true) then score=score+65 end
-    if l=="aim" or string.find(l,"aimsocket",1,true) then score=score+50 end
-    return score
-end
 
 function M.hasSocket(c,s) return component_has_socket(c,s) end
 function M.getSocketNames(c) return socket_names(c) end
@@ -588,65 +475,9 @@ function M.findMuzzleSocket(c)
     return best
 end
 
-function M.findSightSocket(c)
-    for _,s in ipairs(SIGHT_CANDIDATES) do if component_has_socket(c,s) then return s end end
-    local best=nil;local score=0
-    for _,s in ipairs(socket_names(c)) do local v=sight_score(s);if v>score then score=v;best=s end end
-    return score>=55 and best or nil
-end
 
 -- Return cached-consumer-friendly authored sight roles in one bounded socket
 -- enumeration. Consumers call this once per newly acquired proxy.
-function M.findSightSockets(c)
-    local out={optic=nil,rear=nil,front=nil,aim=nil,names={}}
-    local names=socket_names(c);out.names=names
-    local best_opt=-1;local best_rear=-1;local best_front=-1;local best_aim=-1
-    for _,s in ipairs(names) do
-        local l=string.lower(tostring(s))
-        if not (string.find(l,"muzzle",1,true) or string.find(l,"barrel",1,true)) then
-            local opt=0
-            if string.find(l,"reddot",1,true) or string.find(l,"red_dot",1,true) then opt=120
-            elseif string.find(l,"optic",1,true) then opt=110
-            elseif string.find(l,"scope",1,true) then opt=105
-            elseif string.find(l,"holo",1,true) then opt=100 end
-            if opt>best_opt then best_opt=opt;if opt>0 then out.optic=s end end
-
-            local rear=0
-            if string.find(l,"rear",1,true) and (string.find(l,"sight",1,true) or string.find(l,"iron",1,true)) then rear=100 end
-            if rear>best_rear then best_rear=rear;if rear>0 then out.rear=s end end
-
-            local front=0
-            if string.find(l,"front",1,true) and (string.find(l,"sight",1,true) or string.find(l,"iron",1,true)) then front=100 end
-            if front>best_front then best_front=front;if front>0 then out.front=s end end
-
-            local aim=0
-            if string.find(l,"ads",1,true) then aim=90 elseif l=="aim" or string.find(l,"aimsocket",1,true) then aim=75 end
-            if aim>best_aim then best_aim=aim;if aim>0 then out.aim=s end end
-        end
-    end
-    -- DoesSocketExist fallbacks cover meshes where socket enumeration is absent.
-    if out.optic==nil then
-        for _,s in ipairs({"Scope","ScopeSocket","Optic","OpticSocket","RedDot","RedDotSocket"}) do
-            if component_has_socket(c,s) then out.optic=s;break end
-        end
-    end
-    if out.rear==nil then
-        for _,s in ipairs({"RearSight","Rear_Sight","IronSightRear","IronSight_Rear"}) do
-            if component_has_socket(c,s) then out.rear=s;break end
-        end
-    end
-    if out.front==nil then
-        for _,s in ipairs({"FrontSight","Front_Sight","IronSightFront","IronSight_Front"}) do
-            if component_has_socket(c,s) then out.front=s;break end
-        end
-    end
-    if out.aim==nil then
-        for _,s in ipairs({"ADS","ADSSocket","Aim","AimSocket"}) do
-            if component_has_socket(c,s) then out.aim=s;break end
-        end
-    end
-    return out
-end
 
 function M.getSocketLocation(c,socket_name)
     if not valid(c) or socket_name==nil or c.GetSocketLocation==nil then return nil end
@@ -657,11 +488,6 @@ function M.getSocketRotation(c,socket_name)
     local v=nil;pcall(function() v=c:GetSocketRotation(uevrUtils.fname_from_string(socket_name)) end);return v
 end
 
-function M.getBounds(c)
-    if not valid(c) then return nil,nil end
-    local b=prop(c,"Bounds");if b==nil then return nil,nil end
-    return prop(b,"Origin"),prop(b,"BoxExtent")
-end
 
 function M.copyVec(v)
     if v==nil then return {X=0,Y=0,Z=0} end
@@ -671,24 +497,8 @@ function M.copyRot(v)
     if v==nil then return {Pitch=0,Yaw=0,Roll=0} end
     return {Pitch=tonumber(v.Pitch) or 0,Yaw=tonumber(v.Yaw) or 0,Roll=tonumber(v.Roll) or 0}
 end
-function M.saveRelative(source)
-    if not valid(source) then return nil end
-    return {location=M.copyVec(prop(source,"RelativeLocation")),rotation=M.copyRot(prop(source,"RelativeRotation")),scale=M.copyVec(prop(source,"RelativeScale3D"))}
-end
-function M.restoreRelative(source,saved)
-    if not valid(source) or saved==nil then return false end
-    if uevrUtils.set_component_relative_transform~=nil then
-        return pcall(function() uevrUtils.set_component_relative_transform(source,saved.location,saved.rotation,saved.scale) end)
-    end
-    return false
-end
 
 -- Compatibility only. Native Arc melee does not call these transform/collision paths.
-function M.alignSourceToProxy(source,proxy) return false end
-function M.tryEnableQueryOverlap(proxy) return false end
-function M.getOverlappingActors(proxy) return {} end
-function M.getOverlappingComponents(proxy) return {} end
-function M.getComponentOwner(c) return M.owner(c) end
 
 function M.stats()
     return {

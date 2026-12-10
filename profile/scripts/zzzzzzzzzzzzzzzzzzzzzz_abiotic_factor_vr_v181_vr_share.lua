@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V181: see other VR players' heads and hands (step 1).
 -- Players who have this mod send their head and both controllers to each other
 -- through Steam's own player-to-player messages (plugins/abiotic_vr_share.dll),
@@ -9,12 +10,14 @@
 local TAG="[AbioticFactorVR-V181-VRShare] "
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 local ok_u,u=pcall(require,"libs/uevr_utils")
 local ok_v,VS=pcall(require,"libs/abiotic_vr_share")
 if not ok_u or not ok_v then log("unavailable");return end
+local ok_hp,HP=pcall(require,"libs/abiotic_hand_pose") -- V308: hand poses are sent too
+if not ok_hp then HP=nil end
 local api=uevr.api
 local callbacks=uevr.sdk.callbacks
 local SHARED=_G.AbioticFactorVR_V38
@@ -60,7 +63,42 @@ local SENDER=VS.sender(VS.SEND_HZ)
 if callbacks.on_lua_event then
     callbacks.on_lua_event(function(name,data)
         if name=="AFVR181_RECV" then
-            if SHARED.afvr_vr_share~=false then TR:receive(data,os.clock()) end
+            if SHARED.afvr_vr_share~=false then
+                -- V308: a hand-pose line ("<their id> AFVRG <number> <left> <right>")
+                local text=tostring(data or "")
+                if HP and text:find(" AFVRG ",1,true) then
+                    local id,payload=text:match("^(%d+) (AFVRG .*)$")
+                    local seq,l,r=nil,nil,nil
+                    -- V317: "AFVRG S <L|R> qx qy qz qw px py pz" = how their hand sits on their controller
+                    local sd,a,b,c,d2,x,y,z=nil
+                    -- V325: "AFVRG B ..." the same for their hand BONE (older versions do not read it)
+                    local kind=nil
+                    if id then kind,sd,a,b,c,d2,x,y,z=payload:match("^AFVRG ([SB]) ([LR]) (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+)$") end
+                    if sd then
+                        a,b,c,d2,x,y,z=tonumber(a),tonumber(b),tonumber(c),tonumber(d2),tonumber(x),tonumber(y),tonumber(z)
+                        local n=a and b and c and d2 and math.sqrt(a*a+b*b+c*c+d2*d2) or 0
+                        if x and y and z and n>0.9 and n<1.1 and math.abs(x)+math.abs(y)+math.abs(z)<60 then
+                            local pp=SHARED.afvr_peer_poses
+                            if not pp then pp={};SHARED.afvr_peer_poses=pp end
+                            local e=pp[id]
+                            if not e then e={};pp[id]=e end
+                            local slot=kind=="B" and "bone" or "seat"
+                            e[slot]=e[slot] or {}
+                            e[slot][sd=="L" and "left" or "right"]={q={X=a/n,Y=b/n,Z=c/n,W=d2/n},p={X=x,Y=y,Z=z}}
+                            G.seat_recv=(G.seat_recv or 0)+1
+                            if G.seat_recv<=8 then log(string.format("SHARE | player %s sent how their %s hand%s sits on their controller | turn=%.3f,%.3f,%.3f,%.3f | place_cm=%.1f,%.1f,%.1f",id,sd=="L" and "left" or "right",kind=="B" and " bone" or "",a,b,c,d2,x,y,z)) end
+                        end
+                    elseif id then seq,l,r=HP.decode(payload) end
+                    if seq then
+                        local pp=SHARED.afvr_peer_poses
+                        if not pp then pp={};SHARED.afvr_peer_poses=pp end
+                        local e=pp[id]
+                        if not e then e={};pp[id]=e end
+                        e.l,e.r,e.at=l,r,os.clock()
+                        G.pose_recv=(G.pose_recv or 0)+1
+                    end
+                else TR:receive(data,os.clock()) end
+            end
         elseif name=="AFVR181_READY" then
             local was=G.steam
             G.plugin=true
@@ -315,6 +353,38 @@ callbacks.on_pre_engine_tick(function()
                 end
             end
         end
+        -- V308: your hand poses, when they change and once a second (older builds drop the line)
+        if HP and G.steam and G.npeers>0 then
+            local mp=SHARED.afvr_my_poses
+            if type(mp)=="table" then
+                local l,r=tonumber(mp.l) or 0,tonumber(mp.r) or 0
+                if l~=G.pose_l or r~=G.pose_r or t>=(G.pose_at or 0) then
+                    G.pose_l,G.pose_r,G.pose_at=l,r,t+1.0
+                    G.pose_seq=((G.pose_seq or 0)+1)%1000000
+                    send("AFVR181_SEND",HP.encode(G.pose_seq,l,r))
+                    G.pose_sent=(G.pose_sent or 0)+1
+                end
+                -- V317: how your hands sit on your controllers, one hand every 2 s
+                local seat=SHARED.afvr_my_seat
+                if type(seat)=="table" and t>=(G.seat_at or 0) then
+                    G.seat_at=t+2.0
+                    G.seat_side=(G.seat_side=="left") and "right" or "left"
+                    local st=seat[G.seat_side]
+                    if st and st.q and st.p then
+                        send("AFVR181_SEND",string.format("AFVRG S %s %.4f %.4f %.4f %.4f %.2f %.2f %.2f",G.seat_side=="left" and "L" or "R",st.q.X,st.q.Y,st.q.Z,st.q.W,st.p.X,st.p.Y,st.p.Z))
+                        G.seat_sent=(G.seat_sent or 0)+1
+                        if G.seat_sent<=2 then log(string.format("SHARE | your %s hand on its controller is sent | turn=%.3f,%.3f,%.3f,%.3f | place_cm=%.1f,%.1f,%.1f",G.seat_side,st.q.X,st.q.Y,st.q.Z,st.q.W,st.p.X,st.p.Y,st.p.Z)) end
+                        -- V325: and the hand's own bone
+                        local bn=st.bone
+                        if bn and bn.q and bn.p then
+                            send("AFVR181_SEND",string.format("AFVRG B %s %.4f %.4f %.4f %.4f %.2f %.2f %.2f",G.seat_side=="left" and "L" or "R",bn.q.X,bn.q.Y,bn.q.Z,bn.q.W,bn.p.X,bn.p.Y,bn.p.Z))
+                            G.bone_sent=(G.bone_sent or 0)+1
+                            if G.bone_sent<=2 then log(string.format("SHARE | your %s hand bone on its controller is sent | turn=%.3f,%.3f,%.3f,%.3f | place_cm=%.1f,%.1f,%.1f",G.seat_side,bn.q.X,bn.q.Y,bn.q.Z,bn.q.W,bn.p.X,bn.p.Y,bn.p.Z)) end
+                        end
+                    end
+                end
+            end
+        end
         -- what arrived
         -- V288: where the time goes with another VR player in the game (the mod's cost rose from
         -- about 0.4 to 2 ms a frame in the 12-01 log; the SHARE line every 30 s now says which part)
@@ -379,8 +449,8 @@ callbacks.on_pre_engine_tick(function()
             TR:forget_seq(t)
             for _,id in ipairs(TR:prune(t)) do hide(id) end
             if G.steam then send("AFVR181_STATS","") end
-            log(string.format("SHARE | steam=%s | players_to_share_with=%d | sent=%d | received=%d | refused=%d | old=%d | plugin: %s",
-                tostring(G.steam),G.npeers,G.sent,TR.received,TR.rejected,TR.old,tostring(G.stats_line)))
+            log(string.format("SHARE | steam=%s | players_to_share_with=%d | sent=%d | received=%d | refused=%d | old=%d | hand_poses sent=%d received=%d | plugin: %s",
+                tostring(G.steam),G.npeers,G.sent,TR.received,TR.rejected,TR.old,G.pose_sent or 0,G.pose_recv or 0,tostring(G.stats_line)))
         end
         SHARED.afvr_vr_share_status=status()
     end)

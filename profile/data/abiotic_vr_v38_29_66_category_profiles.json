@@ -2,11 +2,11 @@
     "__generic_xyz_v77": {
         "explicit_generic": true,
         "location": {
-            "X": -11.399999618530273,
-            "Y": -9.699999809265137,
-            "Z": -20.549999237060547
+            "X": -3.200000047683716,
+            "Y": -8.100000381469727,
+            "Z": -4.349999904632568
         },
-        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug"
     },
     "baton_club": {
         "location": {
@@ -150,17 +150,17 @@
     },
     "hammer": {
         "location": {
-            "X": -2.0999999046325684,
-            "Y": -7.099999904632568,
-            "Z": 1.350000023841858
+            "X": -8.600000381469727,
+            "Y": -8.0,
+            "Z": -2.6500000953674316
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 175.0,
-            "Yaw": 165.0
+            "Pitch": 90.0,
+            "Roll": 149.0,
+            "Yaw": 147.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_Hammer_01.SM_Hammer_01"
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/SledgeHammer/SM_Sledgehammer_01.SM_Sledgehammer_01"
     },
     "heavy_energy": {
         "location": {
@@ -178,17 +178,17 @@
     },
     "item_ammo": {
         "location": {
-            "X": -0.20000000298023224,
-            "Y": -6.300000190734863,
-            "Z": -7.449999809265137
+            "X": -1.600000023841858,
+            "Y": -7.699999809265137,
+            "Z": -3.049999952316284
         },
         "rotation": {
-            "Pitch": -88.0,
-            "Roll": -151.0,
-            "Yaw": -29.0
+            "Pitch": -180.0,
+            "Roll": 96.0,
+            "Yaw": 79.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Ammo/SM_Ammo_9mm_SmallBox.SM_Ammo_9mm_SmallBox"
+        "source_asset": "StaticMesh /Game/Models/Items/Ammo/SM_Bolt_Acid.SM_Bolt_Acid"
     },
     "item_artifact": {
         "location": {
@@ -512,6 +512,20 @@
         "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_OrderOrnateKey.SM_OrderOrnateKey"
     },
+    "item_long_material": {
+        "location": {
+            "X": -18.899999618530273,
+            "Y": -17.299999237060547,
+            "Z": -3.6500000953674316
+        },
+        "rotation": {
+            "Pitch": -180.0,
+            "Roll": -112.0,
+            "Yaw": 21.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_WoodPlank_01.SM_WoodPlank_01"
+    },
     "item_medical": {
         "location": {
             "X": 5.5,
@@ -528,17 +542,17 @@
     },
     "item_misc": {
         "location": {
-            "X": -11.399999618530273,
-            "Y": -9.699999809265137,
-            "Z": -20.549999237060547
+            "X": -3.200000047683716,
+            "Y": -8.100000381469727,
+            "Z": -4.349999904632568
         },
         "rotation": {
-            "Pitch": 19.0,
-            "Roll": -96.0,
-            "Yaw": -167.0
+            "Pitch": 180.0,
+            "Roll": -10.0,
+            "Yaw": -93.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "SkeletalMesh /Game/Models/Items/Tools/SK_KeypadHacker_02.SK_KeypadHacker_02"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug"
     },
     "item_optic": {
         "location": {
@@ -781,15 +795,15 @@
     "screwdriver": {
         "location": {
             "X": -0.5,
-            "Y": -9.949999809265137,
-            "Z": -2.5
+            "Y": -8.75,
+            "Z": -3.200000047683716
         },
         "rotation": {
-            "Pitch": 11.0,
-            "Roll": 22.0,
-            "Yaw": 180.0
+            "Pitch": -5.0,
+            "Roll": 17.0,
+            "Yaw": 166.0
         },
-        "scale_multiplier": 1.340000033378601,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver"
     },
     "shield": {
@@ -920,16 +934,16 @@
     },
     "wrench": {
         "location": {
-            "X": 3.4000000953674316,
-            "Y": -8.399999618530273,
-            "Z": -3.0
+            "X": -4.699999809265137,
+            "Y": -7.800000190734863,
+            "Z": -3.299999952316284
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 106.0,
-            "Yaw": 105.0
+            "Pitch": -105.0,
+            "Roll": 77.0,
+            "Yaw": 100.0
         },
-        "scale_multiplier": 1.2,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench"
     }
 }

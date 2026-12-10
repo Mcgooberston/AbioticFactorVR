@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V164: flick-open reloads (rules: libs/abiotic_flick_reload.lua)
 --   revolver: snap the gun ~90 degrees inward (rolled left) -> the cylinder
 --     swings out; LEFT grip over your left shoulder takes rounds; bring them to
@@ -10,7 +11,7 @@
 local TAG="[AbioticFactorVR-V164-FlickReload] "
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 local ok_u,u=pcall(require,"libs/uevr_utils")
@@ -151,6 +152,9 @@ local function reload()
         local ok=pcall(function() G.pawn:TryReloadGunMagazine(false,false,{}) end)
         if ok then return "direct" end
     end
+    -- V315: not the host - the game's own reload is started directly (same as the magazine
+    -- reload since V314); its button is only pressed if that call cannot be made
+    if valid(G.pawn) and pcall(function() G.pawn:ReloadWeapon() end) then return "game reload" end
     G.press_x=4
     return "button"
 end
@@ -228,25 +232,6 @@ local function open_target(info,kind)
 end
 -- V168: watch the game's own (hidden) gun: when its reload animation opens the
 -- barrel / swings the cylinder, the widest pose it reaches is kept for our gun
-local function learn_frame(source)
-    if not valid(source) or not G.open_bone_name then return end
-    local fn=G.open_fn or fname(G.open_bone_name);G.open_fn=fn
-    local tr=nil
-    pcall(function() tr=source:GetSocketTransform(fn,2) end)
-    if not tr then return end
-    local q=tr.Rotation;local l=tr.Translation
-    local cur={X=q.X,Y=q.Y,Z=q.Z,W=q.W}
-    if not G.rest_q then G.rest_q=cur;G.rest_loc=xyz(l);return end
-    local d=math.abs(cur.X*G.rest_q.X+cur.Y*G.rest_q.Y+cur.Z*G.rest_q.Z+cur.W*G.rest_q.W)
-    local ang=math.deg(2*math.acos(math.min(1,d)))
-    local key=tostring(G.asset)
-    local L=G.learned[key]
-    if ang>=10 and (not L or ang>L.deg+0.5) then
-        G.learned[key]={q=cur,loc=xyz(l),deg=ang}
-        if not L or ang>=(L.deg or 0)+8 then log(string.format("FLICK RELOAD learned the opening from the game's reload | %s | %s turns %.0f deg",tostring(G.asset):match("[^/%.]+$") or key,G.open_bone_name,ang)) end
-        if FR and FR.state=="open" then local o=G.open_pose;if o then o.q=cur;o.loc=xyz(l) end end
-    end
-end
 local function apply_open()
     local o=G.open_pose
     if not o or not valid(G.proxy) then return end

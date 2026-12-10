@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- V78 rollback: restore saved tables before the unchanged V77 core reads them.
 require("libs/abiotic_rollback_v78").run()
 require("libs/abiotic_ranged_direction_x").run()
@@ -129,7 +130,7 @@ local TAG = "[AbioticFactorVR-V3.1.1.3] "
 
 local function log(message)
     local line = TAG .. tostring(message)
-    local ok = pcall(function() uevr.params.functions.log_info(line) end)
+    local ok = pcall(function() AFVR_LOG_INFO(line) end)
     if not ok then print(line) end
 end
 
@@ -592,9 +593,12 @@ local S = {
         ammo_hand = 2,
         -- Final single-player values immediately before the dedicated travel in
         -- log(20260809-015624).
-        ammo_location = { X = -0.4, Y = 0.0, Z = 0.0 },
-        ammo_rotation = { Pitch = -5.0, Yaw = 92.0, Roll = 111.0 },
-        ammo_scale = 0.001,
+        -- V318: the counter's real place on the RIGHT wrist (what the mod showed until the
+        -- player pressed Reset: the reset values below were an old, nearly invisible set -
+        -- scale 0.001 - "I reset it and its no longer on my right wrist")
+        ammo_location = { X = -30.3, Y = 1.1, Z = 29.9 },
+        ammo_rotation = { Pitch = -7.0, Yaw = 54.0, Roll = 116.0 },
+        ammo_scale = 0.1,
         -- Extra gameplay HUD panels are separate live UserWidgets. Each starts
         -- with its own arm/wrist transform and can be returned to the normal
         -- head-following HUD by clearing its Enable checkbox. Full inventory,
@@ -735,7 +739,7 @@ S.settings.temperature_rotation={Pitch=-81.0,Yaw=90.0,Roll=-92.0}
 S.settings.temperature_scale=0.057000000029802
 S.settings.temperature_hand=1
 S.settings.floating_temperature=true
-S.settings.ammo_location={X=-19.4,Y=0.6,Z=19.5}
+S.settings.ammo_location={X=-30.3,Y=1.1,Z=29.9}
 S.settings.ammo_rotation={Pitch=-7.0,Yaw=54.0,Roll=116.0}
 S.settings.ammo_scale=0.10000000149012
 S.settings.ammo_hand=2
@@ -1174,7 +1178,11 @@ function V234.apply_grip_pose_to_resolved_hand(hand, style, hand_source, hand_si
     local exact_key=side.."|"..tostring(S.held_asset or "none").."|"..wanted
     local family_key=side.."|"..wanted
     local donor,motion,n,curled={},0,0,0
-    local frozen=V234.grip_local_exact[exact_key] or V234.grip_local_family[family_key]
+    -- V322 ("smg ... did not have correct grip pose"): every item takes its OWN grip from the
+    -- game. Until V321 the first item of a kind drawn in a session (say the laser pistol) set
+    -- the fingers for every other item of that kind (the SMG). The kind's grip is still what
+    -- is shown for the moment it takes to read the item's own.
+    local frozen=V234.grip_local_exact[exact_key]
     if not frozen and S.fp_arms and S.fp_arms.GetSocketTransform then
         V234.ensure_fp_arms_animation_tick()
         for _,e in ipairs(bones) do
@@ -1204,15 +1212,38 @@ function V234.apply_grip_pose_to_resolved_hand(hand, style, hand_source, hand_si
         V234.grip_donor_joints=n;V234.grip_donor_total_motion=motion;V234.grip_donor_curled_joints=curled
         if n>=8 then V234.grip_donor_sample_error="none" end
     end
-    local pose,origin
+    local pose,origin,unsettled
     if frozen then
         pose=frozen;origin="static_weapon_style_grip"
     elseif n>=8 and motion>=n*8 and curled>=5 then
-        pose=donor;origin="verified_joint_local_Abiotic_grip"
-        V234.grip_local_exact[exact_key]=donor
-        V234.grip_local_family[family_key]=donor
-        V234.grip_local_last[hk]=donor
-        V234.grip_pose_native_donor_hits=(tonumber(V234.grip_pose_native_donor_hits) or 0)+1
+        -- V321 ("the hand should be 1 to 1 with the game"): the game's grip used to be kept
+        -- from the FIRST look that showed curled fingers - often the middle of the game's
+        -- equip animation, so the fingers kept for that kind of item were not the game's
+        -- finished grip. It is kept now only once two looks in a row (0.1 s apart) agree,
+        -- i.e. the game's hand has stopped moving. Until then the newest look is shown.
+        local prev=V234.grip_donor_prev
+        local still=false
+        if prev and prev.key==exact_key then
+            local diff=0
+            for k,v in pairs(donor) do
+                local p=prev.pose[k]
+                if p then diff=diff+ad(v.Pitch,p.Pitch)+ad(v.Yaw,p.Yaw)+ad(v.Roll,p.Roll) end
+            end
+            still=diff<20
+        end
+        V234.grip_donor_prev={key=exact_key,pose=donor}
+        pose=donor
+        if still then
+            origin="verified_joint_local_Abiotic_grip"
+            V234.grip_local_exact[exact_key]=donor
+            V234.grip_local_family[family_key]=donor
+            V234.grip_local_last[hk]=donor
+            V234.grip_pose_native_donor_hits=(tonumber(V234.grip_pose_native_donor_hits) or 0)+1
+            V234.grip_donor_prev=nil
+        else
+            origin="Abiotic_grip_still_moving";unsettled=true
+            V234.grip_pose_moving_looks=(tonumber(V234.grip_pose_moving_looks) or 0)+1
+        end
     else
         pose=V234.grip_local_exact[exact_key] or V234.grip_local_family[family_key]
             or V234.grip_local_family[side.."|tool"] or V234.grip_local_family[side.."|pistol"]
@@ -1243,12 +1274,12 @@ function V234.apply_grip_pose_to_resolved_hand(hand, style, hand_source, hand_si
             if setlocal(e,rr) then writes=writes+1 end
         end
     end
-    if writes>=8 and not fallback then V234.grip_local_last[hk]=pose end
+    if writes>=8 and not fallback and not unsettled then V234.grip_local_last[hk]=pose end
     V234.grip_pose_strength_applied=strength
     V234.grip_pose_strength_bones=writes
     V234.grip_pose_native_donor=origin
     V234.grip_pose_last=wanted
-    V234.grip_pose_needs_refine=fallback
+    V234.grip_pose_needs_refine=fallback or unsettled==true
     V234.grip_fallback_applied=(fallback and writes>=8) and {hand=hand,pose=pose,style=wanted} or nil
     V234.grip_pose_last_error=writes>=8 and "none" or "joint_local_write_failed"
     V234.grip_pose_applies=(tonumber(V234.grip_pose_applies) or 0)+1
@@ -1335,9 +1366,6 @@ end
 
 
 -- Compatibility calls deliberately cannot alter the wrist/root skeleton.
-function V234.restore_weapon_grip_alignment_baseline() return true end
-function V234.apply_weapon_grip_alignment() return false end
-function V234.reapply_grip_alignment_fast() return false end
 
 function V234.find_right_wrist_bone(hand)
     if hand==nil or hand.GetNumBones==nil then return nil end
@@ -1407,25 +1435,6 @@ end
 
 function V234.invalidate_auto_weapon_grip() return false end
 
-function V234.get_right_finger_probe_bones(hand)
-    if hand==nil or hand.GetNumBones==nil then return {} end
-    local cache=V234.native_hand_anim_probe_cache
-    if type(cache)=="table" and cache.hand_key==tostring(hand) then return cache.bones or {} end
-    local out={}
-    local count=0;pcall(function() count=tonumber(hand:GetNumBones()) or 0 end)
-    for i=0,math.max(0,count-1) do
-        local bone=nil;pcall(function() bone=hand:GetBoneName(i) end)
-        local n=tostring(bone or "");pcall(function() if bone and bone.to_string then n=tostring(bone:to_string()) end end)
-        local l=string.lower(n)
-        local finger=(string.find(l,"index",1,true) or string.find(l,"middle",1,true) or string.find(l,"ring",1,true)
-            or string.find(l,"pinky",1,true) or string.find(l,"little",1,true) or string.find(l,"thumb",1,true))
-        local right=string.find(l,"right",1,true) or string.match(l,"_r$") or string.match(l,"%.r$")
-            or string.match(l,"%-r$") or string.match(l,"^r_")
-        if finger and right then out[#out+1]=bone;if #out>=5 then break end end
-    end
-    V234.native_hand_anim_probe_cache={hand_key=tostring(hand),bones=out}
-    return out
-end
 
 function V234.ensure_fp_arms_animation_tick()
     if S.fp_arms==nil then return false end
@@ -1498,33 +1507,6 @@ function V234.request_ranged_hand_pose_burst(reason,_frames)
     return true
 end
 
-function V234.update_right_hand_from_game_pose(_delta,force_now)
-    if tostring(S.held_category or "none")=="none" or not valid(S.held_component) then return false end
-    local live_weapon_key=tostring(S.held_asset or "none").."|"..tostring(S.held_component)
-        .."|"..tostring(S.held_visual)
-    if V234.native_hand_anim_weapon_key~=live_weapon_key then
-        V234.native_hand_anim_weapon_key=live_weapon_key
-        V234.native_hand_anim_equip_frames=0
-        V234.invalidate_auto_weapon_grip("weapon_switch_pending_settled_authored_capture")
-    end
-    V234.native_hand_anim_equip_frames=(tonumber(V234.native_hand_anim_equip_frames) or 0)+1
-    -- V38.28: apply_grip_pose_to_resolved_hand already performs the complete
-    -- bounded hierarchy (live Abiotic grip -> cached Abiotic grip -> neutral).
-    -- Do not call it a second time in the same settle frame.
-    local ok=V234.sample_right_finger_rotations_from_game_pose()
-    if ok then
-        V234.grip_pose_last=V234.resolve_native_grip_pose(S.held_asset,S.held_category)
-        V234.grip_pose_last_error="none"
-        if V234.native_hand_anim_logged_asset~=tostring(S.held_asset) then
-            V234.native_hand_anim_logged_asset=tostring(S.held_asset)
-            log("V38.28 AUTHORED HAND POSE ACTIVE | source=Abiotic FPArms | target=jbusfield RIGHT"
-                .." | applies_to=all_held_items | transfer=RIGHT_finger_rotations_only"
-                .." | controller_root_owned=true | curl_strength="..string.format("%.2f",tonumber(V234.grip_pose_strength_applied) or 1.0)
-                .." | continuous_CopyPose=false | item="..tostring(S.held_asset))
-        end
-    end
-    return ok
-end
 
 -- V38.18 rotation-only melee animation layer. The approved 224607 aim/profile
 -- remains the base. Only the authored FPArms r_gun ROTATION DELTA is blended
@@ -1579,7 +1561,7 @@ function V234.update_melee_weapon_animation_layer()
     if type(b)~="table" or type(p)~="table" then return false end
     local function ad(a0,b0)
         local d=(tonumber(a0) or 0)-(tonumber(b0) or 0)
-        while d>180 do d=d-360 end;while d<-180 do d=d+360 end
+        if d~=d or d>1e6 or d<-1e6 then d=0 else d=(d+180)%360-180 end -- V333: no loop (a broken reading would never end it)
         return d
     end
     local dp,dy,dr=ad(r.Pitch,b.Pitch),ad(r.Yaw,b.Yaw),ad(r.Roll,b.Roll)
@@ -1598,7 +1580,6 @@ function V234.update_melee_weapon_animation_layer()
 end
 
 if type(_G.AbioticFactorVR_V38)~="table" then _G.AbioticFactorVR_V38={} end
-_G.AbioticFactorVR_V38.requestRightHandPoseSample=function(reason,frames) return V234.request_ranged_hand_pose_burst(reason,frames) end
 _G.AbioticFactorVR_V38.requestMeleeWeaponAnimation=function(reason,frames) return V234.request_melee_weapon_animation(reason,frames) end
 
 local refresh_weapon_profile_editor
@@ -2135,60 +2116,6 @@ end
 -- Promote ONLY that saved XYZ position to the SPEAR type baseline and every
 -- already-discovered spear exact profile. Rotation and scale are deliberately
 -- preserved because the request was specifically for the spear XYZ default.
-function V234.promote_v386_tech_spear_xyz_once()
-    load_weapon_profiles()
-    V234.load_weapon_type_profiles()
-    local source_key, source_profile = nil, nil
-    for key, profile in pairs(S.weapon_profiles) do
-        local asset = string.lower(tostring(type(profile) == "table" and (profile.asset or key) or key))
-        if type(profile) == "table" and type(profile.location) == "table"
-            and string.find(asset, "techspear", 1, true) then
-            source_key, source_profile = key, profile
-            break
-        end
-    end
-    if type(source_profile) ~= "table" or type(source_profile.location) ~= "table" then
-        log("V38.6 SPEAR XYZ DEFAULT: Tech Spear saved profile not found; migration deferred")
-        return false
-    end
-    if source_profile.v386_spear_xyz_promoted == true then return false end
-
-    local current_type = S.weapon_type_profiles.spear
-    local type_rotation = type(current_type) == "table" and type(current_type.rotation) == "table"
-        and clone_value(current_type.rotation) or clone_value(source_profile.rotation)
-    local type_scale = type(current_type) == "table" and tonumber(current_type.scale_multiplier)
-        or tonumber(source_profile.scale_multiplier) or 1.0
-    S.weapon_type_profiles.spear = {
-        tag = "spear",
-        source_asset = tostring(source_profile.asset or source_key),
-        source_name = tostring(source_profile.display_name or "Tech Spear"),
-        location = clone_value(source_profile.location),
-        rotation = type_rotation,
-        scale_multiplier = type_scale,
-        v386_xyz_promoted = true
-    }
-
-    local changed = 0
-    for key, profile in pairs(S.weapon_profiles) do
-        if type(profile) == "table" and type(profile.location) == "table"
-            and type(profile.rotation) == "table"
-            and V234.weapon_type_tag_from_asset(profile.asset or key, profile.category, profile.family) == "spear" then
-            profile.location = clone_value(source_profile.location)
-            profile.type_tag = "spear"
-            profile.explicit_saved = true
-            changed = changed + 1
-        end
-    end
-    source_profile.v386_spear_xyz_promoted = true
-    save_weapon_profiles()
-    V234.save_weapon_type_profiles()
-    log("V38.6 SPEAR XYZ DEFAULT APPLIED"
-        .. " | source=" .. tostring(source_profile.asset or source_key)
-        .. " | XYZ=" .. string.format("%.3f,%.3f,%.3f", source_profile.location.X, source_profile.location.Y, source_profile.location.Z)
-        .. " | exact_spears_updated=" .. tostring(changed)
-        .. " | rotation_scale_preserved=true")
-    return true
-end
 
 -- V38.28 first-launch promotion. The update ZIP intentionally does not overwrite
 -- the user's live exact/type weapon JSON. Instead we snapshot the exact assets
@@ -2196,170 +2123,18 @@ end
 -- and fan those defaults out once to OTHER already-known same-type weapons.
 -- Exact protected sources remain untouched; future unseen weapons inherit through
 -- the normal type-profile path.
-function V234.promote_v3827_session_weapon_defaults_once()
-    load_weapon_profiles();V234.load_weapon_type_profiles()
-    local changed_exact=false;local changed_type=false;local reset_count=0;local fanout_count=0
-
-    -- Capture immutable reset checkpoints from the user's LIVE V38.26 values.
-    -- Every exact profile the user explicitly saved becomes a V38.28 Reset default;
-    -- the three log-confirmed assets remain protected even if an older profile did
-    -- not carry the explicit_saved marker.
-    for key,p in pairs(S.weapon_profiles) do
-        local asset=tostring(type(p)=="table" and (p.asset or key) or key)
-        local should_snapshot=type(p)=="table" and (p.explicit_saved==true or V234.V3827_WEAPON_EXACT_PROTECTED[asset]==true)
-        if should_snapshot and type(p.location)=="table" and type(p.rotation)=="table" and type(p.v3827_reset_default)~="table" then
-            p.v3827_reset_default={location=clone_value(p.location),rotation=clone_value(p.rotation),scale_multiplier=tonumber(p.scale_multiplier) or 1.0}
-            p.v3827_reset_default_source="live_V38.26_session";changed_exact=true;reset_count=reset_count+1
-        end
-    end
-
-    -- Publish the chosen current source as the family baseline. Heavy Laser is
-    -- the starting HEAVY_ENERGY seed; Electrothrower keeps its own exact override.
-    for tag,asset in pairs(V234.V3827_WEAPON_DEFAULT_SOURCES) do
-        local p=S.weapon_profiles[asset]
-        local confirmed=type(p)=="table" and (p.explicit_saved==true or V234.V3827_WEAPON_EXACT_PROTECTED[tostring(asset)]==true)
-        if confirmed and type(p.location)=="table" and type(p.rotation)=="table" and p.v3827_type_source_promoted~=true then
-            S.weapon_type_profiles[tag]={
-                tag=tag,source_asset=asset,source_name=tostring(p.display_name or ""),
-                location=clone_value(p.location),rotation=clone_value(p.rotation),
-                scale_multiplier=tonumber(p.scale_multiplier) or 1.0,v3827_promoted=true
-            }
-            p.v3827_type_source_promoted=true;changed_exact=true;changed_type=true
-        end
-    end
-
-    -- One-time fan-out to already discovered peers. The marker prevents a later
-    -- restart from clobbering manual corrections the user makes after V38.28.
-    for key,p in pairs(S.weapon_profiles) do
-        if type(p)=="table" and type(p.location)=="table" and type(p.rotation)=="table"
-            and V234.V3827_WEAPON_EXACT_PROTECTED[tostring(p.asset or key)]~=true
-            and p.explicit_saved~=true and p.v3827_type_default_applied~=true then
-            local tag=V234.weapon_type_tag_from_asset(p.asset or key,p.category,p.family)
-            local t=S.weapon_type_profiles[tag]
-            if type(t)=="table" and t.v3827_promoted==true and type(t.location)=="table" and type(t.rotation)=="table" then
-                V234.copy_profile_transform(t,p);p.inherited_from="v38.27_type_default:"..tag;p.explicit_saved=false;p.type_tag=tag;p.v3827_type_default_applied=true
-                changed_exact=true;fanout_count=fanout_count+1
-            end
-        end
-    end
-    if changed_type then V234.save_weapon_type_profiles() end
-    if changed_exact then save_weapon_profiles() end
-    log("V38.28 WEAPON DEFAULT PROMOTION | live_exact_resets="..tostring(reset_count).." | same_type_fanout="..tostring(fanout_count).." | protected_exact=KiteShield,HeavyLaser,Electrothrower | type_sources=confirmed_saved_profiles_only")
-    return changed_exact or changed_type
-end
 
 -- V38.28.3 held-item promotion. Older builds sometimes marked generated food
 -- profiles explicit merely because they differed from broad tool defaults. That
 -- makes chips/cans/flasks stay far to the right even after Salt is promoted.
 -- Only the new held_item_manual_override marker protects a non-Salt exact item;
 -- everything else in HELD_ITEM is deliberately normalized to the Salt baseline.
-function V234.promote_v38282_salt_held_item_default()
-    load_weapon_profiles();V234.load_weapon_type_profiles()
-    local salt_key,salt=nil,nil
-    for key,p in pairs(S.weapon_profiles) do
-        local asset=string.lower(tostring(type(p)=="table" and (p.asset or key) or key))
-        if type(p)=="table" and string.find(asset,"sm_salt",1,true)
-            and type(p.location)=="table" and type(p.rotation)=="table" then
-            salt_key=key;salt=p;break
-        end
-    end
-    if type(salt)~="table" or salt.explicit_saved~=true then
-        log("V38.28.3 HELD ITEM DEFAULT: Salt exact profile not explicitly saved yet; held-item migration deferred")
-        return false
-    end
-    local source_asset=tostring(salt.asset or salt_key)
-    local t=S.weapon_type_profiles.held_item
-    local source_changed=type(t)~="table" or tostring(t.source_asset or "")~=source_asset
-        or not V234.transform_matches(t,salt.location,salt.rotation,salt.scale_multiplier)
-    if source_changed then
-        S.weapon_type_profiles.held_item={
-            tag="held_item",source_asset=source_asset,
-            source_name=tostring(salt.display_name or "Salt"),
-            location=clone_value(salt.location),rotation=clone_value(salt.rotation),
-            scale_multiplier=tonumber(salt.scale_multiplier) or 1.0,
-            v38282_salt_seed=true, v38283_salt_seed=true
-        }
-    end
-    salt.type_tag="held_item"
-    local fanout=0
-    for key,p in pairs(S.weapon_profiles) do
-        if type(p)=="table" and p~=salt and type(p.location)=="table" and type(p.rotation)=="table"
-            and V234.weapon_type_tag_from_asset(p.asset or key,p.category,p.family)=="held_item"
-            and p.held_item_manual_override~=true then
-            V234.copy_profile_transform(S.weapon_type_profiles.held_item,p)
-            p.type_tag="held_item";p.inherited_from="type:held_item(salt)"
-            p.explicit_saved=false;p.v38282_salt_held_default=true;p.v38283_salt_held_default=true
-            fanout=fanout+1
-        end
-    end
-    V234.save_weapon_type_profiles();save_weapon_profiles()
-    log("V38.28.3 HELD ITEM DEFAULT: Salt promoted to HELD_ITEM baseline | source="..source_asset
-        .." | XYZ="..string.format("%.3f,%.3f,%.3f",tonumber(salt.location.X) or 0,tonumber(salt.location.Y) or 0,tonumber(salt.location.Z) or 0)
-        .." | P/Y/R="..string.format("%.1f,%.1f,%.1f",tonumber(salt.rotation.Pitch) or 0,tonumber(salt.rotation.Yaw) or 0,tonumber(salt.rotation.Roll) or 0)
-        .." | scale="..tostring(tonumber(salt.scale_multiplier) or 1.0)
-        .." | same_type_fanout="..tostring(fanout).." | only_v38283_manual_overrides_preserved=true")
-    return true
-end
 
 -- V38.29.16: refresh physical-form category baselines from the user's CURRENT
 -- tuned exact profiles. This intentionally runs again after V38.29.15 so newer
 -- edits become the public/reset family defaults. Existing manual exact profiles
 -- are never rewritten; only untouched automatic peers can receive the refreshed
 -- category seed.
-function V234.promote_v382916_held_item_categories_once()
-    load_weapon_profiles();V234.load_weapon_type_profiles()
-    local tags={}
-    local changed_exact=false
-    for key,p in pairs(S.weapon_profiles) do
-        if type(p)=="table" then
-            local tag=V234.held_item_category_tag(p.asset or key,p.category)
-            if tag then tags[tag]=true end
-        end
-    end
-    local refreshed=0
-    for tag in pairs(tags) do
-        local before=S.weapon_type_profiles[tag]
-        local before_asset=type(before)=="table" and tostring(before.source_asset or "") or ""
-        local seeded=V234.seed_weapon_type_profile_from_saved_exact(tag)
-        if type(seeded)=="table" then
-            seeded.v382916_category_seed=true
-            local after_asset=tostring(seeded.source_asset or "")
-            if after_asset~=before_asset or before==nil then refreshed=refreshed+1 end
-        end
-    end
-    V234.save_weapon_type_profiles()
-
-    local fanout=0;local relabeled=0
-    for key,p in pairs(S.weapon_profiles) do
-        if type(p)=="table" and type(p.location)=="table" and type(p.rotation)=="table" then
-            local tag=V234.held_item_category_tag(p.asset or key,p.category)
-            if tag then
-                if p.type_tag~=tag then p.type_tag=tag;relabeled=relabeled+1;changed_exact=true end
-                local manual=(p.explicit_saved==true) or (p.held_item_manual_override==true)
-                local t=S.weapon_type_profiles[tag]
-                if not manual and p.v382916_item_category_applied~=true
-                    and type(t)=="table" and type(t.location)=="table" and type(t.rotation)=="table" then
-                    V234.copy_profile_pose_without_auto_scale(t,p,p.category,p.family,tag)
-                    p.inherited_from="type:"..tag
-                    p.v382916_item_category_applied=true
-                    fanout=fanout+1;changed_exact=true
-                end
-            end
-        end
-    end
-    if changed_exact then save_weapon_profiles() end
-    local category_count=0;for _ in pairs(tags) do category_count=category_count+1 end
-    log("V38.29.16 HELD ITEM CATEGORIES"
-        .." | discovered_categories="..tostring(category_count)
-        .." | refreshed_category_sources="..tostring(refreshed)
-        .." | untouched_same_type_fanout="..tostring(fanout)
-        .." | relabeled_exact="..tostring(relabeled)
-        .." | manual_exact_preserved=true"
-        .." | bucket_hat_case_false_match_fixed=true"
-        .." | cookware_food_split=true"
-        .." | safe_first_hold_fallback=generic_near_hand")
-    return fanout+refreshed
-end
 
 -- V38.6: Reset buttons honor the user's semantic type baseline first.
 -- This makes "Reset complete selected weapon profile" actually return a spear
@@ -2521,30 +2296,6 @@ function V234.prepare_category_defaults()
     V234.profile_save_queue:flush(true)
 end
 _G.AbioticFactorVR_V38.prepareCategoryDefaults=V234.prepare_category_defaults
-_G.AbioticFactorVR_V38.promotePistolXYZDefaults=function()
-    local backup="abiotic_vr_v38_29_75_before_pistol_xyz.json"
-    local done="abiotic_vr_v38_29_75_pistol_xyz_applied.json"
-    local ok,previous=pcall(json.load_file,done)
-    if ok and type(previous)=="table" and previous.applied then return true end
-    load_weapon_profiles();V234.load_weapon_type_profiles();V234.load_category_xyz()
-    local source="SkeletalMesh /Game/Models/Weapons/Ranged/SecurityPistol/SK_Weapon_Pistol_Security_BW.SK_Weapon_Pistol_Security_BW"
-    if type(S.weapon_profiles[source])~="table" then log("PISTOL XYZ DEFAULT: missing saved Security Pistol source; no edits applied");return false end
-    local backup_ok,existing=pcall(json.load_file,backup)
-    local saved_ok,result=true,true
-    if not backup_ok or type(existing)~="table" then
-        saved_ok,result=pcall(json.dump_file,backup,{exact=S.weapon_profiles,types=S.weapon_type_profiles,categories=V234.category_xyz.saved},4)
-    end
-    if not saved_ok or result==false then log("PISTOL XYZ DEFAULT: backup failed; no edits applied");return false end
-    local promoted,err=V234.pistol_defaults.apply(S.weapon_profiles,S.weapon_type_profiles,V234.category_xyz.saved,V234.profile_category,source)
-    if not promoted then log("PISTOL XYZ DEFAULT: "..tostring(err));return false end
-    save_weapon_profiles();V234.save_weapon_type_profiles()
-    V234.queue_profile_save("abiotic_vr_v38_29_66_category_profiles.json",V234.category_xyz.saved)
-    V234.profile_save_queue:flush(true)
-    if next(V234.profile_save_queue.pending)~=nil then return false end
-    promoted.applied=true;json.dump_file(done,promoted,4)
-    log(string.format("PISTOL XYZ DEFAULT: source=current_saved_SecurityPistol | XYZ=%.3f,%.3f,%.3f | exacts=%d | PYR/scale preserved",promoted.xyz.X,promoted.xyz.Y,promoted.xyz.Z,promoted.count))
-    return true
-end
 
 -- V148: Direction Z (Roll) = 75 for every ranged weapon (user request). Once,
 -- with a full backup; the base RANGED direction gets the same Roll.
@@ -3038,7 +2789,7 @@ local function pawn_is_in_current_world(pawn)
     return safe_address(pawn_world) == safe_address(current_world)
 end
 
-local function controller_is_local(controller)
+function V234.controller_is_local(controller)
     if not valid(controller) then return false end
     local checked, is_local = false, false
     pcall(function()
@@ -3055,7 +2806,7 @@ local function controller_is_local(controller)
     return false
 end
 
-local function game_instance_local_controller()
+function V234.game_instance_local_controller()
     local world = nil
     pcall(function() world = uevrUtils.get_world() end)
     if not valid(world) then return nil end
@@ -3093,7 +2844,7 @@ local function scanned_local_controller()
     end)
     if all == nil then return nil end
     for _, controller in pairs(all) do
-        if valid(controller) and controller_is_local(controller) then return controller end
+        if valid(controller) and V234.controller_is_local(controller) then return controller end
     end
     return nil
 end
@@ -3132,7 +2883,7 @@ local function get_local_pawn()
         if valid(pawn) and pawn_is_in_current_world(pawn) then return pawn, ok end
     end
 
-    controller = game_instance_local_controller()
+    controller = V234.game_instance_local_controller()
     if valid(controller) then
         local game_pawn, source = pawn_from_controller(controller)
         if valid(game_pawn) and pawn_is_in_current_world(game_pawn) then
@@ -3739,8 +3490,12 @@ function V234.apply_raw_hand_position_offset(hand)
             or safe_address(safe_property(component,"AttachParent"))~=safe_address(grip) then return false end
         local mount=S.controller_hand_mounts[hand]
         if not mount or mount.component~=safe_address(component) then return false end
+        -- V300 solid world: a weapon lying against something turns the hand about the wrist
         local offset=V234.hand_mount.location(mount.wrist,mount.scale,V234.raw_hand_position_offset(hand))
         if not offset then return false end
+        -- V299 solid world: a hand stopped by a wall is shown this far from its controller
+        local held_back=V234.solid and V234.solid.block[hand]
+        if held_back then offset.X=offset.X+held_back.X;offset.Y=offset.Y+held_back.Y;offset.Z=offset.Z+held_back.Z end
         return pcall(function() uevrUtils.set_component_relative_location(component,offset) end)
     end
     local state = S.raw_tracking_states[hand]
@@ -3937,7 +3692,7 @@ local function enforce_raw_hand_tracking()
     return left_ok and right_ok
 end
 
-local function clear_raw_hand_tracking()
+function V234.clear_raw_hand_tracking()
     V234.destroy_controller_outlines()
     V234.wrist_pivot:unbind()
     for hand = Handed.Left, Handed.Right do
@@ -4207,7 +3962,7 @@ end
 -- offset is intentionally controller-local hand calibration. This late common
 -- world translation separately corrects a multiplayer tracking-origin error
 -- without changing either hand's raw pose or calibrated reach.
-local function apply_raw_world_rebase(view_index)
+function V234.apply_raw_world_rebase(view_index)
     if S.controller_owned_hands then return false end
     if not S.raw_world_rebase_active or not valid(S.fp_arms) then return false end
     -- UObjectHook refreshes its attachments on the same second-view cadence.
@@ -4850,57 +4605,7 @@ function V234.destroy_left_shield_anchor()
     S.shield_anchor_transform=nil
 end
 
-local function apply_224607_right_reference_pose()
-    hands.setRotation(Handed.Right, 1, AIM_REFERENCE_RIGHT_ROTATION.Pitch, "Arms")
-    hands.setRotation(Handed.Right, 2, AIM_REFERENCE_RIGHT_ROTATION.Yaw, "Arms")
-    hands.setRotation(Handed.Right, 3, AIM_REFERENCE_RIGHT_ROTATION.Roll, "Arms")
-    hands.setLocation(Handed.Right, 1, AIM_REFERENCE_RIGHT_LOCATION.X, "Arms")
-    hands.setLocation(Handed.Right, 2, AIM_REFERENCE_RIGHT_LOCATION.Y, "Arms")
-    hands.setLocation(Handed.Right, 3, AIM_REFERENCE_RIGHT_LOCATION.Z, "Arms")
-end
 
-local function capture_224607_r_gun_transform(right_hand)
-    if not valid(right_hand) or right_hand.GetSocketTransform == nil then
-        return nil, "RIGHT hand does not expose GetSocketTransform"
-    end
-
-    local captured = nil
-    local ok, err = pcall(function()
-        -- This pose change is performed once while the local hands are being
-        -- created. The approved visible calibration is restored immediately,
-        -- before normal presentation/render work continues.
-        apply_224607_right_reference_pose()
-        local socket_transform = right_hand:GetSocketTransform(
-            uevrUtils.fname_from_string("r_gun"),
-            2 -- RTS_Component
-        )
-        if socket_transform == nil then error("r_gun returned no component-space transform") end
-        local translation = socket_transform.Translation
-        local quaternion = socket_transform.Rotation
-        local scale = socket_transform.Scale3D
-        if translation == nil or quaternion == nil or scale == nil then
-            error("r_gun component-space transform is incomplete")
-        end
-        local rotation = uevrUtils.rotatorFromQuat(
-            quaternion.X,
-            quaternion.Y,
-            quaternion.Z,
-            quaternion.W
-        )
-        if rotation == nil then error("r_gun quaternion could not be converted") end
-        captured = {
-            location = { X = translation.X, Y = translation.Y, Z = translation.Z },
-            rotation = { Pitch = rotation.Pitch, Yaw = rotation.Yaw, Roll = rotation.Roll },
-            scale = { X = scale.X, Y = scale.Y, Z = scale.Z }
-        }
-    end)
-
-    -- Always restore the approved visible pair, even if reference capture
-    -- failed. The right hand can never be left in the old wrong orientation.
-    apply_hand_calibration()
-    if not ok then return nil, err end
-    return captured, nil
-end
 
 local function ensure_aim_reference_anchor()
     local right_hand = visual_hand_component(Handed.Right)
@@ -5435,7 +5140,7 @@ local function mount_watch_to_left_hand()
         local wrist_mount=V234.capture_watch_visual_mount(left)
         if wrist_mount then
             local ok,err=pcall(V234.mount_watch_snap_proxy,left,wrist_mount)
-            if not ok then V234.watch_proxy_failure_at=os.clock();log("WATCH SNAP: "..tostring(err)) end
+            if not ok then V234.watch_proxy_failure_at=os.clock();log(tostring(err):find("live watch widget unavailable",1,true) and "WATCH: waiting for the game's watch face; tried again shortly" or ("WATCH SNAP: "..tostring(err))) end
         end
         return
     end
@@ -5454,7 +5159,7 @@ local function mount_watch_to_left_hand()
     if not wrist_mount then return end
     if S.watch_proxy_enabled then
         local ok,result=pcall(V234.mount_watch_snap_proxy,left,wrist_mount)
-        if not ok then V234.watch_proxy_failure_at=os.clock();log("WATCH SNAP: "..tostring(result)) end
+        if not ok then V234.watch_proxy_failure_at=os.clock();log(tostring(result):find("live watch widget unavailable",1,true) and "WATCH: waiting for the game's watch face; tried again shortly" or ("WATCH SNAP: "..tostring(result))) end
         if ok and result==true then return end
     end
     local already_parented = safe_address(safe_property(S.watch, "AttachParent"))
@@ -5586,7 +5291,7 @@ local function destroy_hands_for_new_pawn(reason)
             log("WATCH: failed to restore authored game parent during presentation cleanup")
         end
     end
-    clear_raw_hand_tracking()
+    V234.clear_raw_hand_tracking()
     -- uevrlib clears its hand table on pre-level-change. If Unreal destroys the
     -- backing actors first, hands.exists() becomes false while stale Lua
     -- references may still remain. Always reset the library state in that case.
@@ -5795,7 +5500,7 @@ end
 
 V234.component_reads=require("libs/abiotic_component_reads").new({key=safe_address,property=safe_property,full_name=safe_full_name,name=safe_name})
 local function mesh_asset_name(component) return V234.component_reads:asset_name(component) end
-local function mesh_asset(component) return V234.component_reads:asset(component) end
+function V234.mesh_asset(component) return V234.component_reads:asset(component) end
 
 -- V263: weapons added by other mods (the Jotun machine gun and any other). What an item IS
 -- was decided by words in its model's name ("rifle", "pistol", "lmg" in a weapons folder...),
@@ -6159,6 +5864,20 @@ local function apply_held_item_transform()
     if S.held_scale ~= nil then
         local multiplier = exact_profile ~= nil and tonumber(exact_profile.scale_multiplier) or 1.0
         multiplier = math.max(0.10, math.min(3.00, multiplier or 1.0))
+        -- V297: "Size of everything you hold" (Start Here: 1x / 1.25x / 1.5x / 2x), on top of
+        -- each item's own size. The item's place is scaled with it, so the part your hand
+        -- holds stays in your hand and the item grows outward from there. Nothing is
+        -- written into any item's saved fit.
+        local all=tonumber(_G.AbioticFactorVR_V38.afvr_item_size) or 1.0
+        if all~=all then all=1.0 end
+        all=math.max(1.0,math.min(2.0,all))
+        if all~=1.0 then
+            multiplier=multiplier*all
+            if location~=nil then
+                location={X=(tonumber(location.X) or 0.0)*all,Y=(tonumber(location.Y) or 0.0)*all,Z=(tonumber(location.Z) or 0.0)*all}
+            end
+        end
+        S.held_all_size=all
         expected={X=(S.held_scale.X or 1.0)*multiplier,Y=(S.held_scale.Y or 1.0)*multiplier,Z=(S.held_scale.Z or 1.0)*multiplier}
         S.held_expected_scale=expected
     end
@@ -6287,7 +6006,7 @@ local function restore_held_source_state()
     pcall(function() S.held_component:SetCastShadow(state.cast_shadow) end)
 end
 
-local function destroy_held_visual()
+function V234.destroy_held_visual()
     if valid(S.held_visual) and V234.jb_attachments then
         local parent=safe_property(S.held_visual,"AttachParent")
         if valid(parent) then pcall(V234.jb_attachments.detachAttachmentsFromMesh,parent) end
@@ -6311,7 +6030,7 @@ local function release_held_item(reason)
             .. " | previous=" .. tostring(S.held_asset))
     end
     restore_held_source_state()
-    destroy_held_visual()
+    V234.destroy_held_visual()
     S.held_component = nil
     S.held_world_scale = nil
     S.held_asset = nil
@@ -6451,7 +6170,7 @@ V234.single_held_owner=require("libs/abiotic_held_single_owner").new({valid=vali
 
 local function create_held_visual_proxy(component)
     local started=os.clock()
-    local asset, kind = mesh_asset(component)
+    local asset, kind = V234.mesh_asset(component)
     if asset == nil then return nil, nil end
     local proxy = nil
     if kind == "static" then
@@ -6901,7 +6620,7 @@ local MUZZLE_SOCKET_CANDIDATES = {
     "ArrowSocket", "BoltSocket", "QuillSocket", "Arrow", "Bolt", "Quill"
 }
 
-local function component_has_socket(component, socket_name)
+function V234.component_has_socket(component, socket_name)
     if not valid(component) or socket_name == nil or component.DoesSocketExist == nil then return false end
     local ok, exists = pcall(function()
         return component:DoesSocketExist(uevrUtils.fname_from_string(socket_name))
@@ -6923,7 +6642,7 @@ end
 local function resolve_muzzle_socket(component)
     if not valid(component) then return nil end
     for _, socket_name in ipairs(MUZZLE_SOCKET_CANDIDATES) do
-        if component_has_socket(component, socket_name) then return socket_name end
+        if V234.component_has_socket(component, socket_name) then return socket_name end
     end
 
     local best_name = nil
@@ -6970,49 +6689,8 @@ local function direction_from_rotation(rotation)
     return direction
 end
 
-local function component_muzzle_direction(component, socket_name)
-    if not valid(component) then return nil end
-    local rotation = nil
-    if socket_name ~= nil and component.GetSocketRotation ~= nil then
-        pcall(function()
-            rotation = component:GetSocketRotation(uevrUtils.fname_from_string(socket_name))
-        end)
-    end
-    if rotation == nil then
-        pcall(function() rotation = component:K2_GetComponentRotation() end)
-    end
-    return direction_from_rotation(rotation)
-end
 
-local function direction_angle_degrees(first, second)
-    if first == nil or second == nil then return nil end
-    local first_length = math.sqrt((first.X or 0.0) ^ 2 + (first.Y or 0.0) ^ 2 + (first.Z or 0.0) ^ 2)
-    local second_length = math.sqrt((second.X or 0.0) ^ 2 + (second.Y or 0.0) ^ 2 + (second.Z or 0.0) ^ 2)
-    if first_length < 0.0001 or second_length < 0.0001 then return nil end
-    local dot = ((first.X or 0.0) * (second.X or 0.0)
-        + (first.Y or 0.0) * (second.Y or 0.0)
-        + (first.Z or 0.0) * (second.Z or 0.0)) / (first_length * second_length)
-    dot = math.max(-1.0, math.min(1.0, dot))
-    return math.deg(math.acos(dot))
-end
 
-local function game_weapon_aim_direction()
-    local socket_name = ensure_muzzle_socket(S.held_visual)
-    -- The controller-local proxy is the sole visual authority. Use its rendered
-    -- barrel direction so the dot cannot angle upward toward the hidden FPArms
-    -- source or a different hand/controller trace.
-    local visual_direction = component_muzzle_direction(S.held_visual, socket_name)
-    if visual_direction ~= nil then
-        local source_direction = component_muzzle_direction(S.held_component, socket_name)
-        S.aim_alignment_degrees = direction_angle_degrees(source_direction, visual_direction)
-        return visual_direction, "local_visible_barrel_forward"
-    end
-
-    local right = visual_hand_component(Handed.Right)
-    local fallback = component_muzzle_direction(right, nil)
-    S.aim_alignment_degrees = nil
-    return fallback, "right_controller_forward_fallback"
-end
 
 local function visual_barrel_tip(component, direction)
     if not valid(component) then return nil, "none" end
@@ -7082,7 +6760,7 @@ _G.AbioticFactorVR_V38.getHeldBarrelPose=function()
     return location,rotation
 end
 
-local function create_single_aim_dot()
+function V234.create_single_aim_dot()
     local dot = nil
     pcall(function()
         dot = uevrUtils.createStaticMeshComponent(
@@ -7189,7 +6867,7 @@ local function update_aim_laser()
     end
 
     if not valid(S.aim_laser) then
-        S.aim_laser = create_single_aim_dot()
+        S.aim_laser = V234.create_single_aim_dot()
         if not valid(S.aim_laser) then
             if not S.aim_laser_logged then
                 S.aim_laser_logged = true
@@ -7379,7 +7057,7 @@ local function native_reticle_keyword_score(text)
     return 0
 end
 
-local function native_reticle_rejected(text)
+function V234.native_reticle_rejected(text)
     local rejects = {
         "abioticvr_wrist", "hotbar", "button", "keybind", "tooltip",
         "scrollbar", "inventoryslot", "inventory_slot", "recipeslot",
@@ -7392,10 +7070,10 @@ local function native_reticle_rejected(text)
     return false
 end
 
-local function native_reticle_candidate_score(widget, root_text)
+function V234.native_reticle_candidate_score(widget, root_text)
     if not valid(widget) then return -1 end
     local text = native_reticle_widget_text(widget)
-    if native_reticle_rejected(text) then return -1 end
+    if V234.native_reticle_rejected(text) then return -1 end
 
     -- ColorAndOpacity plus SetColorAndOpacity identifies a tintable visual leaf
     -- (normally UImage). Requiring both prevents scaling a whole HUD/menu root.
@@ -7424,7 +7102,7 @@ local function native_reticle_candidate_score(widget, root_text)
     return score
 end
 
-local function copy_linear_color(color)
+function V234.copy_linear_color(color)
     if color == nil then return nil end
     local r = tonumber(safe_property(color, "R"))
     local g = tonumber(safe_property(color, "G"))
@@ -7443,7 +7121,7 @@ local function native_reticle_original_state(widget)
     local translation_x = tonumber(translation and safe_property(translation, "X")) or 0.0
     local translation_y = tonumber(translation and safe_property(translation, "Y")) or 0.0
     local opacity = tonumber(safe_property(widget, "RenderOpacity")) or 1.0
-    local color = copy_linear_color(safe_property(widget, "ColorAndOpacity"))
+    local color = V234.copy_linear_color(safe_property(widget, "ColorAndOpacity"))
     if color == nil then return nil end
     return {
         scale_x = scale_x,
@@ -7772,7 +7450,7 @@ function V234.update_native_reticle_pointer_position()
     pcall(V234.v226_pointer_report, pointer_up, active, pointer, offset_x, offset_y)
 end
 
-local function native_reticle_best_candidates(user_widgets)
+function V234.native_reticle_best_candidates(user_widgets)
     -- Cache the menu-pointer leaf AND any separate fixed HUD crosshair.
     -- The previous early return and one-widget limit missed the latter.
     local candidates_by_address = {}
@@ -7794,7 +7472,7 @@ local function native_reticle_best_candidates(user_widgets)
             -- through both a W_Cursor root and its inner reticle Image.
             local best = nil
             for _, candidate in ipairs(root_candidates) do
-                local score = native_reticle_candidate_score(candidate, root_text)
+                local score = V234.native_reticle_candidate_score(candidate, root_text)
                 local candidate_text = native_reticle_widget_text(candidate)
                 local gameplay = V234.native_reticle_policy.gameplay(candidate_text)
                     or V234.native_reticle_policy.gameplay(root_text)
@@ -7846,7 +7524,7 @@ local function apply_native_reticle_enhancement(user_widgets)
     if user_widgets ~= nil and #user_widgets > 0 then
         S.v80_reticle_discovery_passes = (S.v80_reticle_discovery_passes or 0) + 1
         S.native_reticle_scan_count = S.native_reticle_scan_count + 1
-        for _, candidate in ipairs(native_reticle_best_candidates(user_widgets)) do
+        for _, candidate in ipairs(V234.native_reticle_best_candidates(user_widgets)) do
             if S.native_reticle_overlay_count >= NATIVE_RETICLE_MAX_WIDGETS then break end
             local widget = candidate.widget
             local address = safe_address(widget)
@@ -8033,7 +7711,7 @@ entry = { widget = widget, visibility = visibility }
     S.hidden_hud_count = hidden_count
 end
 
-local function enforce_hidden_hud_visibility()
+function V234.enforce_hidden_hud_visibility()
     for kind, entries in pairs(S.hidden_hud_widgets) do
         if S.settings["hide_" .. tostring(kind)] == true then
             for _, entry in pairs(entries) do
@@ -8391,17 +8069,6 @@ function V234.viewport_mouse_button(down)
     return false
 end
 
-function V234.viewport_mouse_click()
-    local ok=false
-    pcall(function() vrMouse.updateMousePosition() end)
-    pcall(function() keyboard.setInput("KeyPress","LCLICK");ok=true end)
-    if ok then
-        S.respawn_click_pulses=(tonumber(S.respawn_click_pulses) or 0)+1
-        return true
-    end
-    S.respawn_click_failures=(tonumber(S.respawn_click_failures) or 0)+1
-    return false
-end
 
 function V234.is_generic_respawn_cursor()
     if S.vr_pointer_active~=true or S.pc_overlay_active==true or S.vr_pointer_mode~="viewport" then return false end
@@ -8604,6 +8271,11 @@ function V234.restore_pc_overlay(reason)
     local widget=S.pc_overlay_widget
     local component=S.pc_overlay_component
     local ok=true
+    -- V342: giant monitor at the PC - the screen never left its monitor, so nothing is put back here
+    -- (the runtime puts the monitor's size and the game's screen pointer back)
+    local was_world=S.pc_overlay_world==true
+    S.pc_overlay_world=false
+    if was_world then widget=nil;component=nil end
     if valid(widget) then
         if widget.SetRenderScale~=nil and S.pc_overlay_original_scale_x~=nil and S.pc_overlay_original_scale_y~=nil then
             pcall(function() widget:SetRenderScale(uevrUtils.vector_2(S.pc_overlay_original_scale_x,S.pc_overlay_original_scale_y)) end)
@@ -8627,11 +8299,29 @@ function V234.restore_pc_overlay(reason)
     S.pc_use_arm_until=0.0
     V234.clear_pc_view_rotation_lock()
     S.pc_overlay_restores=(tonumber(S.pc_overlay_restores) or 0)+1
-    log("VR PC OVERLAY: restored live OperatingSystem widget to physical computer | reason="..tostring(reason or "session ended"))
+    if was_world then
+        log("VR PC OVERLAY: giant monitor session ended | reason="..tostring(reason or "session ended"))
+    else
+        log("VR PC OVERLAY: restored live OperatingSystem widget to physical computer | reason="..tostring(reason or "session ended"))
+    end
     return ok
 end
 
+-- V342: the giant monitor could not be used (the runtime says why): the same PC goes on as the
+-- floating screen, as up to V341.
+function V234.pc_overlay_to_classic(reason)
+    if S.pc_overlay_active~=true or S.pc_overlay_world~=true then return false end
+    local component=S.pc_overlay_component
+    local shared_pc=_G.AbioticFactorVR_V38
+    if type(shared_pc)=="table" then shared_pc.afvr_pc_monitor=false end
+    S.pc_overlay_active=false;S.pc_overlay_world=false;S.pc_overlay_component=nil;S.pc_overlay_widget=nil
+    log("VR PC OVERLAY: giant monitor given up; this PC goes on as the floating screen | reason="..tostring(reason))
+    if not valid(component) then return false end
+    return V234.activate_pc_overlay(component)==true
+end
+
 function V234.center_pc_overlay_in_head_view()
+    if S.pc_overlay_world==true then return true end -- V342: the screen is on its monitor, not on the flat picture
     local widget=S.pc_overlay_widget
     if not valid(widget) or widget.SetPositionInViewport==nil then return false end
 
@@ -8718,9 +8408,38 @@ end
 function V234.activate_pc_overlay(component)
     if not valid(component) then return false end
     if S.pc_overlay_active==true and tostring(S.pc_overlay_component)==tostring(component) and valid(S.pc_overlay_widget) then return true end
+    -- V342: on the giant monitor the game may rebuild the screen (database terminals do); it is the same PC
+    if S.pc_overlay_active==true and S.pc_overlay_world==true and tostring(S.pc_overlay_component)==tostring(component) then
+        local again=nil;pcall(function() again=component:GetUserWidgetObject() end)
+        if valid(again) then S.pc_overlay_widget=again;return true end
+    end
     if S.pc_overlay_active==true then V234.restore_pc_overlay("computer target changed") end
     local widget=nil;pcall(function() widget=component:GetUserWidgetObject() end)
     if not valid(widget) then S.pc_overlay_failures=(tonumber(S.pc_overlay_failures) or 0)+1;return false end
+    -- V342: giant monitor at the PC. The screen stays on the real monitor in the world (the runtime
+    -- makes it big there and aims the game's own screen pointer with the right hand); nothing goes
+    -- onto the flat picture. Off, or given up for this session: the floating screen below.
+    local shared_pc=_G.AbioticFactorVR_V38
+    local want_world=type(shared_pc)=="table" and shared_pc.afvr_pc_monitor==true
+    if want_world and type(shared_pc.afvr_pc_monitor_ok)=="function" then
+        -- only for a real terminal the character is using right now (the runtime asks the game);
+        -- any other screen in the world that looks like a PC stays the floating screen
+        local asked,yes=pcall(shared_pc.afvr_pc_monitor_ok)
+        want_world=asked and yes==true
+        if not want_world then log("VR PC OVERLAY: giant monitor not used for this screen (the game does not say you are at a terminal); floating screen") end
+    end
+    if want_world then
+        S.pc_overlay_active=true;S.pc_overlay_component=component;S.pc_overlay_widget=widget
+        S.pc_overlay_world=true
+        S.pc_overlay_original_scale_x=nil;S.pc_overlay_original_scale_y=nil
+        pcall(function() V234.capture_pc_view_rotation_lock(api:get_player_controller(0)) end)
+        pcall(V234.enforce_pc_view_rotation_lock)
+        S.pc_use_arm_until=0.0
+        S.pc_overlay_activations=(tonumber(S.pc_overlay_activations) or 0)+1
+        S.pc_cursor_x=nil;S.pc_cursor_y=nil;S.pc_thumb_x=0;S.pc_thumb_y=0
+        log("VR PC OVERLAY: giant monitor at the PC | the OperatingSystem widget stays on its monitor | cursor_path=game_screen_pointer_aimed_by_the_menu_pointer | pc_look_locked=hard_control_rotation")
+        return true
+    end
     local original_scale_x,original_scale_y=1.0,1.0
     local rt=safe_property(widget,"RenderTransform")
     local rts=rt and safe_property(rt,"Scale") or nil
@@ -9391,7 +9110,7 @@ local function apply_wrist_hotbar_transform()
     V234.repair_local_render_state(S.hotbar_component,"HOTBAR wrist HUD",true)
 end
 
-local function create_wrist_hotbar(original)
+function V234.create_wrist_hotbar(original)
     if not valid(original) or not hands.exists() then return false end
     local hotbar_hand = V234.hand_from_setting(S.settings.hotbar_hand)
     local wrist_anchor, wrist_socket = V234.arm_wrist_anchor(hotbar_hand)
@@ -9513,7 +9232,7 @@ local function update_wrist_hotbar(widgets)
     if not valid(expected_anchor) then return end
     local candidate, score = V234.find_hotbar_widget(widgets)
     if candidate ~= nil then
-        if not create_wrist_hotbar(candidate) and not S.hotbar_scan_reported then
+        if not V234.create_wrist_hotbar(candidate) and not S.hotbar_scan_reported then
             S.hotbar_scan_reported = true
             log("HUD: hotbar candidate found but wrist WidgetComponent creation failed; flat HUD left intact")
         end
@@ -10009,7 +9728,7 @@ local function wrist_layer_score(widget, kind)
     return score
 end
 
-local function find_wrist_layer_widget(kind, widgets)
+function V234.find_wrist_layer_widget(kind, widgets)
     local best, best_score = nil, -999
     -- V184: the set of already-moved widgets cannot change inside this loop
     local outer_set = V234.detached_set_now
@@ -10124,7 +9843,7 @@ function V234.cleanup_retired_cooking_wrist_component()
     return true
 end
 
-local function create_secondary_wrist_layer(kind, widget)
+function V234.create_secondary_wrist_layer(kind, widget)
     if not valid(widget) or not hands.exists() then return false end
     local spec = wrist_layer_spec(kind)
     if spec == nil then return false end
@@ -10219,9 +9938,9 @@ local function update_secondary_wrist_layers(widgets)
             apply_secondary_wrist_layer_transform(kind)
         else
             if layer ~= nil then destroy_secondary_wrist_layer(kind, false) end
-            local candidate, score = find_wrist_layer_widget(kind, widgets)
+            local candidate, score = V234.find_wrist_layer_widget(kind, widgets)
             if candidate ~= nil then
-                if create_secondary_wrist_layer(kind, candidate) then
+                if V234.create_secondary_wrist_layer(kind, candidate) then
                     S.wrist_layer_scan_reported[kind] = nil
                 end
             elseif not S.wrist_layer_scan_reported[kind] then
@@ -10234,7 +9953,7 @@ local function update_secondary_wrist_layers(widgets)
     end
 end
 
-local function enforce_local_vr_render_state()
+function V234.enforce_local_vr_render_state()
     if not hands.exists() then return end
 
     local left_controller = controllers.getController(Handed.Left, true)
@@ -10288,7 +10007,7 @@ local function enforce_local_vr_render_state()
     apply_vr_hud_opacity()
 end
 
-local function log_hud_widget_inventory()
+function V234.log_hud_widget_inventory()
     local seen = {}
     local count = 0
     log("HUD INVENTORY BEGIN")
@@ -10962,6 +10681,7 @@ local function heartbeat()
     heartbeat_field(parts, "one_hand_grip_native_donor_hits", V234.grip_pose_native_donor_hits or 0)
     heartbeat_field(parts, "one_hand_grip_strength_applied", V234.grip_pose_strength_applied or 0)
     heartbeat_field(parts, "one_hand_grip_neutral_captures", V234.grip_pose_neutral_captures or 0)
+    heartbeat_field(parts, "one_hand_grip_moving_looks", V234.grip_pose_moving_looks or 0)
     heartbeat_field(parts, "one_hand_grip_strength_bones", V234.grip_pose_strength_bones or 0)
     heartbeat_field(parts, "one_hand_grip_last_error", V234.grip_pose_last_error or "none")
     heartbeat_field(parts, "grip_needs_refine", V234.grip_pose_needs_refine==true)
@@ -11449,11 +11169,11 @@ local panel = {
             { widgetType = "checkbox", id = "afjb_v3112_ammo_preview", label = "Show AMMO adjustment outline", initialValue = false },
             { widgetType = "combo", id = "afjb_v22_ammo_hand", label = "AMMO attachment", selections = { "LEFT arm / wrist", "RIGHT arm / wrist" }, initialValue = 2, width = 220 },
             { widgetType = "same_line" }, { widgetType = "button", id = "afjb_v22_reset_ammo_hand", label = "Reset only this setting", size = { 150, 24 } },
-            { widgetType = "drag_float3", id = "afjb_v5_ammo_location", label = "AMMO position: Forward/Back [X] | Right/Left [Y] | Up/Down [Z]", speed = 0.10, range = { -20.0, 20.0 }, initialValue = { -0.4, 0.0, 0.0 }, width = 300 },
+            { widgetType = "drag_float3", id = "afjb_v5_ammo_location", label = "AMMO position: Forward/Back [X] | Right/Left [Y] | Up/Down [Z]", speed = 0.10, range = { -40.0, 40.0 }, initialValue = { -30.3, 1.1, 29.9 }, width = 300 },
             { widgetType = "same_line" }, { widgetType = "button", id = "afjb_v20_reset_ammo_location", label = "Reset only this setting", size = { 150, 24 } },
-            { widgetType = "drag_float3", id = "afjb_v5_ammo_rotation", label = "AMMO direction: Face Up/Down [Pitch] | Turn Right/Left [Yaw] | Tilt [Roll]", speed = 1.0, range = { -180.0, 180.0 }, initialValue = { -5.0, 92.0, 111.0 }, width = 300 },
+            { widgetType = "drag_float3", id = "afjb_v5_ammo_rotation", label = "AMMO direction: Face Up/Down [Pitch] | Turn Right/Left [Yaw] | Tilt [Roll]", speed = 1.0, range = { -180.0, 180.0 }, initialValue = { -7.0, 54.0, 116.0 }, width = 300 },
             { widgetType = "same_line" }, { widgetType = "button", id = "afjb_v20_reset_ammo_rotation", label = "Reset only this setting", size = { 150, 24 } },
-            { widgetType = "drag_float", id = "afjb_v5_ammo_scale", label = "AMMO size/scale", speed = 0.0005, range = { 0.001, 0.100 }, initialValue = 0.001, width = 300 },
+            { widgetType = "drag_float", id = "afjb_v5_ammo_scale", label = "AMMO size/scale", speed = 0.0005, range = { 0.001, 0.300 }, initialValue = 0.1, width = 300 },
             { widgetType = "same_line" }, { widgetType = "button", id = "afjb_v20_reset_ammo_scale", label = "Reset only this setting", size = { 150, 24 } },
             { widgetType = "button", id = "afjb_v19_reset_ammo", label = "Reset the complete AMMO group", size = { 230, 30 } },
             { widgetType = "new_line" },
@@ -11553,7 +11273,7 @@ local hud_profile_layout = {
     { widgetType = "new_line" }
 }
 
-local function add_hud_profile_controls(kind)
+function V234.add_hud_profile_controls(kind)
     local definition = HUD_LAYER_DEFINITIONS[kind]
     local enabled_key = "floating_" .. kind
     local hand_key = kind .. "_hand"
@@ -11595,7 +11315,7 @@ table.insert(hud_profile_layout, { widgetType = "drag_float", id = "afjb_v23_bod
 table.insert(hud_profile_layout, { widgetType = "button", id = "afjb_v23_reset_body", label = "Reset complete BODY wrist profile", size = { 300, 28 } })
 table.insert(hud_profile_layout, { widgetType = "tree_pop" })
 
-for _, kind in ipairs(EXTRA_HUD_LAYER_ORDER) do add_hud_profile_controls(kind) end
+for _, kind in ipairs(EXTRA_HUD_LAYER_ORDER) do V234.add_hud_profile_controls(kind) end
 table.insert(hud_profile_layout, { widgetType = "new_line" })
 table.insert(hud_profile_layout, { widgetType = "tree_node", id = "afjb_v38284_cooking_hud_tree", label = "COOKING / POT INFO (HEAD HUD)", initialOpen = false })
 table.insert(hud_profile_layout, { widgetType = "text", label = "Water level, ingredients and cooking status stay in Abiotic's original head-HUD/world position. Only the visual size is changed." })
@@ -11673,7 +11393,7 @@ table.insert(panel, 1, {
         { widgetType = "checkbox", id = "afjb_v23811_haptics_enabled", label = "Enable controller haptics", initialValue = true },
         { widgetType = "drag_float", id = "afjb_v23811_haptics_intensity", label = "Haptic strength", speed = 0.02, range = { 0.10, 1.00 }, initialValue = 0.60, width = 280 },
         { widgetType = "checkbox", id = "afjb_v23812_haptic_hold_enabled", label = "Keep vibrating while RIGHT trigger is held", initialValue = true },
-        { widgetType = "checkbox", id = "afjb_v23812_haptic_use_enabled", label = "Vibrate on RIGHT bumper Use / Interact", initialValue = true },
+        { widgetType = "checkbox", id = "afjb_v23812_haptic_use_enabled", label = "(not used since V312) Vibrate on RIGHT bumper Use / Interact", initialValue = true },
         { widgetType = "text", label = "RIGHT trigger feedback repeats at a capped cadence while held. RIGHT bumper confirms general Use attempts (containers, vehicles, doors and terminals); RIGHT A/jump does not vibrate. Menu clicks pulse the selected pointer hand. No transform is changed." },
         { widgetType = "tree_pop" },
         { widgetType = "new_line" },
@@ -12541,7 +12261,7 @@ configui.onCreateOrUpdate("afjb_v3_restore_a", function(value)
     S.settings.restore_right_a = value ~= false
 end)
 configui.onUpdate("afjb_v3_hud_inventory", function()
-    log_hud_widget_inventory()
+    V234.log_hud_widget_inventory()
 end)
 
 V234.V152_RESET_MAP = {}
@@ -12632,10 +12352,10 @@ end)
 
 local function restore_functional_ammo_values()
     configui.setValue("afjb_v5_wrist_ammo", true)
-    configui.setValue("afjb_v5_ammo_location", { -0.4, 0.0, 0.0 })
-    configui.setValue("afjb_v5_ammo_rotation", { -5.0, 92.0, 111.0 })
-    configui.setValue("afjb_v5_ammo_scale", 0.001)
-    log("AMMO: restored functional wrist counter | XYZ=-0.4,0,0 | P/Y/R=-5,92,111 | scale=0.001")
+    configui.setValue("afjb_v5_ammo_location", { -30.3, 1.1, 29.9 })
+    configui.setValue("afjb_v5_ammo_rotation", { -7.0, 54.0, 116.0 })
+    configui.setValue("afjb_v5_ammo_scale", 0.1)
+    log("AMMO: restored the wrist counter | XYZ=-30.3,1.1,29.9 | P/Y/R=-7,54,116 | scale=0.1")
 end
 
 configui.onUpdate("afjb_v19_reset_ammo", function()
@@ -13484,7 +13204,7 @@ uevrUtils.registerUEVRCallback("postCalculateStereoView", function(
     _device,view_index,_world_to_meters,_view_position,_rotation,_is_double
 )
     if not S.controller_owned_hands then
-        apply_raw_world_rebase(view_index)
+        V234.apply_raw_world_rebase(view_index)
         V234.align_raw_hand_roots(view_index)
     end
     V234.sample_fit_probe(view_index,_world_to_meters,_view_position)
@@ -13636,7 +13356,7 @@ log("NATIVE MENU RETICLE: W_HUD_Crosshair remains a cached menu-pointer visual o
 log("RETICLE PERFORMANCE: gameplay world reticule is owned by V38.6 comfort layer; cached W_HUD_Crosshair discovery re-arms only if its UObject is destroyed.")
 log("PROJECTILE VISUALS: Abiotic muzzle flashes, gun lasers, bullets, arrows, bolts, magazines and effect children remain active.")
 log("HUD OPACITY: one control still covers wrist layers plus inventory/crafting/top-level menu HUDs; the physical watch face is unchanged.")
-log("AMMO BASELINE: RIGHT arm/wrist ammo counter restored to XYZ=-0.4,0,0 | P/Y/R=-5,92,111 | scale=0.001.")
+log("AMMO BASELINE: RIGHT arm/wrist ammo counter | XYZ=-30.3,1.1,29.9 | P/Y/R=-7,54,116 | scale=0.1 (V320)")
 log("WRIST HUD DEFAULTS: log(20261005-025127) final positions/scales are the reset checkpoint for hotbar, body, temperature, ammo, notifications, recipe, quest, buffs, pinned recipes, chat and subtitles. Cooking/pot info remains native head HUD and is never wrist-mounted.")
 log("INTERACTION PROMPT: permanently native; no wrist mount, hide, preview or reset setting exists.")
 log("BODY WRIST: exact W_PlayerHUD_BodyDiagram remains on the LEFT wrist; all placement controls now live on Advanced - HUD Component Placement.")
@@ -13658,6 +13378,23 @@ log("No FPArms world-pose copy, no held-root pose copy, no MotionController repa
 
 -- Quest RIGHT A is jump. This callback retains only the established V6
 -- button-bit repair and deliberately has no haptic behavior.
+-- V292: the triggers as the controllers give them, kept per controller slot BEFORE anything
+-- below changes them. In a menu the pointer takes the RIGHT trigger as its click and empties
+-- it; the tablet's "both triggers = resize" was read after that and never saw the RIGHT
+-- trigger ("Tablet still doesnt stretch with using trigger on both corners").
+callbacks.on_xinput_get_state(function(_retval,user_index,state)
+    if state==nil or state.Gamepad==nil then return end
+    local sh=_G.AbioticFactorVR_V38
+    if type(sh)~="table" then return end
+    local t=sh.afvr_true_triggers
+    if not t then t={};sh.afvr_true_triggers=t end
+    local k=tonumber(user_index) or 0
+    local e=t[k]
+    if not e then e={};t[k]=e end
+    e.lt=tonumber(state.Gamepad.bLeftTrigger) or 0
+    e.rt=tonumber(state.Gamepad.bRightTrigger) or 0
+    e.at=os.clock()
+end)
 callbacks.on_xinput_get_state(function(_retval, _user_index, state)
     if state == nil or state.Gamepad == nil or S.controller_profile~=1
         or not S.settings.restore_right_a then return end
@@ -13896,9 +13633,9 @@ callbacks.on_xinput_get_state(function(_retval, _user_index, state)
         S.pc_use_last_input=x_down and "X" or "RB"
         S.vr_pointer_world_activation_scans=0
         S.vr_pointer_world_next_scan=0.0
-        if S.settings.haptic_use_enabled == true then
-            V234.pulse_haptic(Handed.Right,0.040,700.0,0.65,"use")
-        end
+        -- V312: no buzz of the mod's own for pressing Use (right bumper / X): "clicking the
+        -- right bumper still triggers a vibration for no reason". What you feel on a use is
+        -- what the game itself plays.
     end
     S.pc_use_any_down=use_down
     S.haptic_use_down=use_down
@@ -14006,7 +13743,8 @@ callbacks.on_xinput_get_state(function(_retval, _user_index, state)
     end
     local trigger_value = left_hand and state.Gamepad.bLeftTrigger or state.Gamepad.bRightTrigger
     -- V266: while the LEFT trigger carries the tablet the RIGHT trigger stretches it: no click
-    if not left_hand and _G.AbioticFactorVR_V38.afvr_tablet_stretch==true then trigger_value=0 end
+    -- V292: also while the LEFT trigger is down on the tablet (the RIGHT one is then the other corner, not a click)
+    if not left_hand and (_G.AbioticFactorVR_V38.afvr_tablet_stretch==true or _G.AbioticFactorVR_V38.afvr_tablet_left_down==true) then trigger_value=0 end
     -- V94: steady click needs the trigger travel before it becomes a click.
     if vrMouse.setTrigger~=nil then pcall(vrMouse.setTrigger,(tonumber(trigger_value) or 0)/255) end
     local trigger_down=V234.menu_trigger:read(trigger_value,S.pointer_input_frame)
@@ -14116,6 +13854,798 @@ function V234.v260_hud_step()
         log("HUD upkeep stage failed: "..tostring(err))
     end
 end
+-- ---- V299 / V300: solid world ------------------------------------------------
+-- "I want the weapons and items, to interact with the world. With the walls with
+-- furniture with everything." The VR hands, and the end of what the right hand holds,
+-- stop at solid things (libs/abiotic_solid.lua has the how and the limits). Only our own
+-- hand models are moved (their place under the controller point); the controller points
+-- themselves, aim and every gesture keep reading the real controllers.
+-- Off: Start Here > "Solid world", or shared.afvr_solid=false.
+V234.solid={hands={},block={},finger={},seen={},seen_n=0,named={},logs=0,sweeps=0,hits=0,frame=0,time=0,
+    color={R=0,G=0,B=0,A=0},ignore={},res={},tip_out={},head_out={},pushed={},pushes=0,buzz={},
+    mine={},pass={},tmp={},past=0,trace_n=0}
+pcall(function()
+    V234.solid.lib=require("libs/abiotic_solid")
+    V234.solid.arms=require("libs/abiotic_body_arms")
+    V234.solid.shapes=require("libs/abiotic_weapon_shapes") -- V328
+end)
+-- V329: read by the developer tools only (shape view, "mark this moment"); nothing here uses it
+_G.AbioticFactorVR_V38.afvr_dev_solid=V234.solid
+-- Who was touched.
+-- V299-V302 could not tell: the engine keeps the touched part in a "weak pointer", a kind
+-- of field UEVR's Lua does not read (it gives nil; checked in UEVR's source, V303). A weak
+-- pointer is two numbers - a place in the engine's list of objects and a serial number -
+-- so the place is read straight from the result and looked up in that list.
+function V234.solid_read_comp(hit)
+    local k=V234.solid
+    k.last_comp=nil
+    if k.comp_off==nil then
+        k.comp_off=false
+        local prop=hit:get_struct():find_property("Component")
+        if prop then k.comp_off=prop:get_offset() end
+        k.objects=uevr.api:get_uobject_array()
+        log("SOLID: the touched part is read at byte "..tostring(k.comp_off).." of the engine's touch result")
+    end
+    if not k.comp_off or not k.objects then return end
+    local index,serial=hit:read_dword(k.comp_off),hit:read_dword(k.comp_off+4)
+    if not index or not serial or serial==0 or index>=0x7FFFFFFF then return end
+    -- V304: the list's own entry (with its serial number) cannot be opened from Lua - V303
+    -- stopped right here on its first touch. The result is from this very frame, so the
+    -- object at that place is the one that was touched; it only has to be a solid part.
+    if index>=k.objects:get_object_count() then k.stale=(k.stale or 0)+1;return end
+    local comp=k.objects:get_object(index)
+    if comp==nil or not valid(comp) then k.stale=(k.stale or 0)+1;return end
+    if k.part_class==nil then k.part_class=uevrUtils.get_class("Class /Script/Engine.PrimitiveComponent") or false end
+    if k.part_class and not comp:is_a(k.part_class) then k.stale=(k.stale or 0)+1;return end
+    k.last_comp=comp
+end
+-- V305: the same reading for the other scripts (touch-to-use could never tell what a finger
+-- touched, for the same reason). Gives the touched part, or nil.
+_G.AbioticFactorVR_V38.afvr_hit_component=function(hit)
+    if hit==nil or not pcall(V234.solid_read_comp,hit) then return nil end
+    return V234.solid.last_comp
+end
+function V234.solid_read_owner(hit)
+    local k=V234.solid
+    k.last_actor=nil
+    V234.solid_read_comp(hit)
+    local c=k.last_comp
+    if c~=nil then k.last_actor=c:GetOwner() end
+end
+function V234.solid_who(hit)
+    local k=V234.solid
+    k.last_actor=nil
+    local ok,err=pcall(V234.solid_read_owner,hit)
+    local a=k.last_actor
+    if ok and a~=nil and valid(a) then
+        if not k.who_way then k.who_way=1;log("SOLID: touched things are recognised") end
+        return a
+    end
+    if not k.who_way then
+        k.who_misses=(k.who_misses or 0)+1
+        if k.who_misses==1 then log("SOLID: a touched thing was not recognised | "..tostring(ok and "nothing to read" or err)) end
+        if k.who_misses==40 and not k.dead then
+            -- without this the player's own things and creatures would stop a hand like a wall
+            k.dead=true
+            log("SOLID: switched off for this session - touched things could not be recognised 40 times, so walls cannot be told from the player's own things | last reason: "..tostring(ok and "nothing to read" or err))
+        end
+    end
+    return nil
+end
+-- May this actor stop a hand? true = yes; false = people, creatures and anything the
+-- player carries; 2 = a loose object (it is pushed instead, V300).
+function V234.solid_blocks(actor,hit)
+    local k=V234.solid
+    local key=safe_address(actor)
+    local known=k.seen[key]
+    if known~=nil then return known end
+    local blocks,name=true,"?"
+    pcall(function()
+        name=actor:get_class():get_fname():to_string()
+        local me=safe_address(k.pawn)
+        if key==me then blocks=false;return end
+        if k.own and k.own[key] then blocks=false;k.own_hits=(k.own_hits or 0)+1;return end
+        if k.pawn_class and actor:is_a(k.pawn_class) then blocks=false;return end
+        local owner=actor:GetOwner()
+        if valid(owner) and safe_address(owner)==me then blocks=false;k.mine[key]=true;return end
+        local parent=actor:GetAttachParentActor()
+        if valid(parent) and (safe_address(parent)==me or (k.pawn_class and parent:is_a(k.pawn_class))) then
+            blocks=false
+            if safe_address(parent)==me then k.mine[key]=true end
+            return
+        end
+        -- made for the player (the game's own copy of the held weapon, tools in use)
+        local maker=actor:GetInstigator()
+        if valid(maker) and safe_address(maker)==me then blocks=false;k.mine[key]=true;return end
+        -- loose things (they fall and roll by themselves) are pushed, where this game is the host
+        if k.authority==true and _G.AbioticFactorVR_V38.afvr_solid_push~=false then
+            local comp=k.last_comp -- read a moment ago, by solid_who
+            k.none=k.none or uevrUtils.fname_from_string("None")
+            if valid(comp) and comp:IsSimulatingPhysics(k.none)==true then blocks=2 end
+        end
+    end)
+    if k.seen_n>=400 then k.seen={};k.seen_n=0;k.mine={} end
+    k.seen[key]=blocks;k.seen_n=k.seen_n+1
+    if not k.named[name] and k.logs<20 then
+        k.named[name]=true;k.logs=k.logs+1
+        log("SOLID: "..(blocks==true and "a hand or item was stopped by" or (blocks==2 and "a loose object, pushed"
+            or "passes through (a person, creature or something carried)")).." | "..name)
+    end
+    return blocks
+end
+-- A loose object met by a hand or weapon is given the hand's speed (never more than 2.5 m/s).
+function V234.solid_push(actor,hit)
+    local k=V234.solid
+    local key=safe_address(actor)
+    if k.time<(k.pushed[key] or 0) then return end
+    k.pushed[key]=k.time+0.08
+    local vx,vy,vz=k.vx or 0,k.vy or 0,k.vz or 0
+    local speed=math.sqrt(vx*vx+vy*vy+vz*vz)
+    if speed<8 then return end
+    local scale=math.min(speed,250)/speed*0.8
+    if k.last_comp==nil or not valid(k.last_comp) then return end -- read a moment ago, by solid_who
+    k.last_comp:AddImpulse(uevrUtils.vector(vx*scale,vy*scale,vz*scale),k.none,true)
+    k.pushes=k.pushes+1
+    k.push_side=k.side
+end
+-- The actors our own hand models, controller points and held-item copies live on. They are
+-- not the player's character, so the engine's "ignore self" does not cover them.
+function V234.solid_own()
+    local k=V234.solid
+    local own,list={},{}
+    local function add(component)
+        if not valid(component) then return end
+        local owner=nil
+        pcall(function() owner=component:GetOwner() end)
+        if valid(owner) then
+            local key=safe_address(owner)
+            if key and not own[key] and key~=safe_address(k.pawn) then own[key]=true;list[#list+1]=owner end
+        end
+    end
+    for hand=Handed.Left,Handed.Right do
+        add(S.raw_tracking_components[hand]);add(S.raw_grip_references[hand])
+    end
+    add(S.held_visual);add(S.aim_reference_anchor)
+    k.own=own
+    -- V309: things of the player's that a sweep met and passed (see solid_past)
+    local keep={}
+    for i=1,#k.pass do
+        local a=k.pass[i]
+        if valid(a) and #keep<12 then
+            keep[#keep+1]=a
+            if not own[safe_address(a)] then list[#list+1]=a end
+        end
+    end
+    k.pass=keep
+    if not k.ignore_failed then k.ignore=list end
+end
+-- V309: a sweep's first touch was something that never blocks. The engine only reports the
+-- FIRST thing a sweep meets, so until now the wall behind it was not seen at all: every
+-- sweep that began inside or behind such a thing came back "clear". One of them is attached
+-- to the player all the time (Abiotic_PlayerFreezeJail_C, in every log), so with the hand
+-- close to the body a weapon went into a wall unnoticed - and was then found inside it.
+-- Now the sweep is done again without that thing. The player's own things are left out
+-- from then on; a person, creature or loose object only for this one sweep.
+-- Gives the list of actors to leave out next.
+function V234.solid_past(ignore,actor)
+    local k=V234.solid
+    k.past=k.past+1
+    local key=safe_address(actor)
+    if k.mine[key] and not k.ignore_failed and ignore==k.ignore then
+        local list=k.ignore
+        for i=1,#list do if safe_address(list[i])==key then return list end end
+        list[#list+1]=actor
+        if #k.pass<12 then k.pass[#k.pass+1]=actor end
+        return list
+    end
+    local t=k.tmp
+    if ignore~=t then
+        for i=#t,1,-1 do t[i]=nil end
+        for i=1,#ignore do t[i]=ignore[i] end
+    end
+    t[#t+1]=actor
+    return t
+end
+function V234.solid_sweep_raw(ax,ay,az,bx,by,bz,radius)
+    local k=V234.solid
+    local ignore=k.ignore
+    for attempt=1,4 do
+        local res,past=V234.solid_sweep_once(ax,ay,az,bx,by,bz,radius,ignore)
+        if not past then return res end
+        if attempt==4 then return nil end
+        ignore=V234.solid_past(ignore,past)
+    end
+    return nil
+end
+-- One sweep. Gives the touch (or nil), and - when the first thing met never blocks - that
+-- thing, so the sweep can be done again without it.
+function V234.solid_sweep_once(ax,ay,az,bx,by,bz,radius,ignore)
+    local k=V234.solid
+    k.sweeps=k.sweeps+1
+    -- V303: back to the engine's own result object. UEVR copies the result into it (a plain
+    -- table, V302, only gets a "result" entry, so its touch point read as nothing and the
+    -- solid world switched itself off after 30 sweeps).
+    local hit=k.hit
+    -- V327 ("use the exact ... world models, walls, shelves, furniture, everything"): the sweep
+    -- asks for the triangles that are drawn (the engine's "complex" shapes), not the simplified
+    -- shapes the game uses for walking into things. Read in the game's model files: furniture
+    -- has both - a filing cabinet is one box, a whiteboard on legs one solid block, an office
+    -- chair 26 lumps - and every model looked at has its triangles switched on for this.
+    -- shared.afvr_solid_exact=false goes back to the simplified shapes.
+    if k.ksys:SphereTraceSingle(k.pawn,uevrUtils.vector(ax,ay,az),uevrUtils.vector(bx,by,bz),radius,0,k.exact~=false,
+        ignore,0,hit,true,k.color,k.color,0.0)~=true then return nil end
+    local p,n=hit.Location,hit.Normal
+    if p==nil then error("the engine gave back no touch point") end
+    local x,y,z=tonumber(p.X),tonumber(p.Y),tonumber(p.Z)
+    -- a touch point must lie on the way that was swept; anything else is not believed
+    local reach=math.sqrt((bx-ax)^2+(by-ay)^2+(bz-az)^2)+1
+    if not x or not y or not z or math.sqrt((x-ax)^2+(y-ay)^2+(z-az)^2)>reach then
+        k.bad=(k.bad or 0)+1
+        if k.bad<=3 then log(string.format("SOLID: a touch point off the swept path was ignored | %.0f cm from the start of a %.0f cm sweep",math.sqrt(((x or 0)-ax)^2+((y or 0)-ay)^2+((z or 0)-az)^2),reach-1)) end
+        if k.bad>=30 and not k.dead then k.dead=true;log("SOLID: switched off for this session - the engine's touch points cannot be trusted") end
+        return nil
+    end
+    local actor=V234.solid_who(hit)
+    if actor~=nil then
+        local verdict=V234.solid_blocks(actor,hit)
+        if verdict==false then return nil,actor end
+        if verdict==2 then pcall(V234.solid_push,actor,hit);return nil,actor end
+    elseif not k.who_way then
+        -- until touched things can be told apart nothing is stopped (see solid_who)
+        return nil
+    end
+    local res=k.res
+    res.x,res.y,res.z=x,y,z
+    local nx,ny,nz=tonumber(n and n.X) or 0,tonumber(n and n.Y) or 0,tonumber(n and n.Z) or 0
+    if nx*nx+ny*ny+nz*nz<0.25 then
+        -- no usable surface direction: straight back along the sweep
+        local l=math.max(reach-1,1e-6)
+        nx,ny,nz=(ax-bx)/l,(ay-by)/l,(az-bz)/l
+    end
+    res.nx,res.ny,res.nz=nx,ny,nz
+    res.start=hit.bStartPenetrating==true
+    res.depth=res.start and tonumber(hit.PenetrationDepth) or nil
+    k.hits=k.hits+1
+    return res
+end
+function V234.solid_sweep(ax,ay,az,bx,by,bz,radius)
+    local ok,res=pcall(V234.solid_sweep_raw,ax,ay,az,bx,by,bz,radius)
+    if ok then return res end
+    local k=V234.solid
+    k.faults=(k.faults or 0)+1
+    if k.faults<=3 then log("SOLID: a sweep failed | "..tostring(res)) end
+    if k.faults>=30 and not k.dead then k.dead=true;log("SOLID: switched off for this session after repeated sweep failures") end
+    return nil
+end
+-- The last bone of this hand's middle (or index) finger, found once per hand model.
+function V234.solid_finger(hand,comp)
+    local k=V234.solid
+    local key=safe_address(comp)
+    local f=k.finger[hand]
+    if f and f.key==key then return f.bone end
+    f={key=key};k.finger[hand]=f
+    pcall(function()
+        local middle,index=nil,nil
+        for i=0,comp:GetNumBones()-1 do
+            local name=comp:GetBoneName(i):to_string()
+            local l=name:lower()
+            local left=(l:find("left",1,true) or l:match("_l$") or l:match("^l_") or l:match("_l_"))~=nil
+            if left==(hand==Handed.Left) then
+                if l:find("middle",1,true) then middle=name elseif l:find("index",1,true) then index=name end
+            end
+        end
+        local best=middle or index
+        if best then f.bone=uevrUtils.fname_from_string(best) end
+        log("SOLID: "..(hand==Handed.Left and "LEFT" or "RIGHT").." hand measured to | "..tostring(best or "the wrist only (no finger bone found)"))
+    end)
+    return f.bone
+end
+-- V327: the hand's own places, found once per hand model: the first bone of the middle
+-- finger (knuckle; the palm lies between it and the wrist) and, for thumb, index, middle and
+-- little finger, the last two bones (the tip lies a little beyond the last one).
+function V234.solid_points(hand,comp)
+    local k=V234.solid
+    local key=safe_address(comp)
+    local f=k.points and k.points[hand]
+    if f and f.key==key then return f end
+    f={key=key,tips={}}
+    k.points=k.points or {}
+    k.points[hand]=f
+    pcall(function()
+        local chains={}
+        for i=0,comp:GetNumBones()-1 do
+            local name=comp:GetBoneName(i):to_string()
+            local l=name:lower()
+            local left=(l:find("left",1,true) or l:match("_l$") or l:match("^l_") or l:match("_l_"))~=nil
+            if left==(hand==Handed.Left) and l:match("%d$") then
+                local finger=(l:find("thumb",1,true) and "thumb") or (l:find("index",1,true) and "index") or (l:find("middle",1,true) and "middle")
+                    or ((l:find("pinky",1,true) or l:find("little",1,true)) and "pinky") or nil
+                if finger then
+                    local c=chains[finger]
+                    if not c then c={};chains[finger]=c end
+                    c[#c+1]=name
+                end
+            end
+        end
+        local told={}
+        for _,finger in ipairs({"index","middle","pinky","thumb"}) do
+            local c=chains[finger]
+            if c and #c>=2 then
+                table.sort(c)
+                f.tips[#f.tips+1]={a=uevrUtils.fname_from_string(c[#c-1]),b=uevrUtils.fname_from_string(c[#c])}
+                told[#told+1]=c[#c]
+                if finger=="middle" then f.knuckle=uevrUtils.fname_from_string(c[1]);f.knuckle_name=c[1] end
+            end
+        end
+        log("SOLID: "..(hand==Handed.Left and "LEFT" or "RIGHT").." hand's own places | knuckle="..tostring(f.knuckle_name).." | fingertips beyond: "..(#told>0 and table.concat(told,", ") or "none found"))
+    end)
+    return f
+end
+-- Where the held weapon ends, kept in the RIGHT hand's own space (measured again now and
+-- then). sq = the hand's rotation, sx.. = the wrist as it is shown.
+function V234.solid_measure_tip(item,sq,sx,sy,sz)
+    local k=V234.solid
+    local px,py,pz,how=nil,nil,nil,"its size"
+    local head_list,head_near=nil,nil
+    if S.held_category=="ranged" then
+        -- the same muzzle the aim uses
+        ensure_muzzle_socket(item)
+        local m=component_socket_location(item,S.aim_laser_muzzle_socket)
+        if m~=nil then px,py,pz,how=m.X-sx,m.Y-sy,m.Z-sz,"its muzzle" end
+    end
+    if not px then
+        -- The far end of the item's longest side, from the model's own size (a component's
+        -- live bounds cannot be read from Lua).
+        local asset=V234.watch_mesh_asset(item)
+        if not valid(asset) then return end
+        local bounds=asset:GetBounds()
+        local o,e=bounds.Origin,bounds.BoxExtent
+        local scale=item:K2_GetComponentScale()
+        local ox,oy,oz=o.X*scale.X,o.Y*scale.Y,o.Z*scale.Z
+        local ex,ey,ez=math.abs(e.X*scale.X),math.abs(e.Y*scale.Y),math.abs(e.Z*scale.Z)
+        local lx,ly,lz=ex,0,0
+        if ey>=ex and ey>=ez then lx,ly,lz=0,ey,0 elseif ez>=ex and ez>=ey then lx,ly,lz=0,0,ez end
+        local ir=item:K2_GetComponentRotation()
+        local iq=k.arms.quat_from_rotator(ir.Pitch,ir.Yaw,ir.Roll)
+        local il=item:K2_GetComponentLocation()
+        local cx,cy,cz=k.arms.rotate(iq,ox,oy,oz)
+        cx,cy,cz=il.X+cx-sx,il.Y+cy-sy,il.Z+cz-sz -- wrist -> the item's middle
+        local hx,hy,hz=k.arms.rotate(iq,lx*0.95,ly*0.95,lz*0.95) -- middle -> one end
+        local ax,ay,az=cx+hx,cy+hy,cz+hz
+        local bx,by,bz=cx-hx,cy-hy,cz-hz
+        if ax*ax+ay*ay+az*az>=bx*bx+by*by+bz*bz then px,py,pz=ax,ay,az else px,py,pz=bx,by,bz end
+        -- V328: a wide head (sledgehammer, axe, pickaxe ...) is carried as balls too, from the
+        -- game's own model files; each is kept as wrist -> ball in the controller point's space
+        local shape=k.shapes and S.held_category=="melee" and k.shapes.find(S.held_asset) or nil
+        local plen=math.sqrt(px*px+py*py+pz*pz)
+        if shape and plen>1 then
+            local inv=k.arms.inverse(sq)
+            local big=math.max(math.abs(scale.X),math.abs(scale.Y),math.abs(scale.Z))
+            local list,far={},0
+            for i,ball in ipairs(k.shapes.balls(shape)) do
+                local gx,gy,gz=k.arms.rotate(iq,ball[1]*scale.X,ball[2]*scale.Y,ball[3]*scale.Z)
+                gx,gy,gz=il.X+gx-sx,il.Y+gy-sy,il.Z+gz-sz
+                local r=ball[4]*big
+                local along=(gx*px+gy*py+gz*pz)/plen
+                local side=math.sqrt(math.max(0,gx*gx+gy*gy+gz*gz-along*along))+r -- how far it stands out from the weapon's line
+                if side>far then far=side end
+                local jx,jy,jz=k.arms.rotate(inv,gx,gy,gz)
+                list[i]={X=jx,Y=jy,Z=jz,r=r}
+            end
+            head_list,head_near=list,math.min(40,far+3)
+        end
+    end
+    local length=math.sqrt(px*px+py*py+pz*pz)
+    if length>170 then return end
+    k.head_local,k.head_near=head_list,head_near
+    local ix,iy,iz=k.arms.rotate(k.arms.inverse(sq),px,py,pz)
+    k.tip_local={X=ix,Y=iy,Z=iz}
+    local asset=tostring(S.held_asset)
+    if k.tip_logged~=asset and (k.tip_logs or 0)<30 then
+        k.tip_logged=asset;k.tip_logs=(k.tip_logs or 0)+1
+        log(string.format("SOLID: held item end | %s | %.0f cm from the wrist | from %s%s",asset,length,how,
+            head_list and string.format(" | wide head: %d ball(s) of %.1f cm, standing out up to %.0f cm from its line",#head_list,head_list[1].r,(head_near or 3)-3) or ""))
+    end
+end
+-- wrist -> end of the weapon as the controller wants it (world), or nil.
+-- q = the controller point's rotation; wx.. = the wrist as wanted; b = what is applied now.
+function V234.solid_tip(q,wx,wy,wz,b,steady)
+    local k=V234.solid
+    local item=S.held_visual
+    if not valid(item) or S.held_owner_hand=="LEFT" or not valid(S.aim_reference_anchor)
+        or (S.held_category~="ranged" and S.held_category~="melee") then
+        k.tip_local=nil;k.tip_key=nil;k.head_local=nil
+        return nil
+    end
+    local key=safe_address(item)
+    if k.tip_key~=key or k.time>=(k.tip_next or 0) then
+        if k.tip_key~=key then k.tip_local=nil;k.head_local=nil;k.own_at=0 end
+        -- held with both hands the weapon is steered by both: measured more often
+        k.tip_key=key;k.tip_next=k.time+(steady and 0.1 or 1.0)
+        local sx,sy,sz=wx,wy,wz
+        if b then
+            local ax,ay,az=k.arms.rotate(q,b.X,b.Y,b.Z)
+            sx,sy,sz=sx+ax,sy+ay,sz+az
+        end
+        pcall(V234.solid_measure_tip,item,q,sx,sy,sz)
+    end
+    local t=k.tip_local
+    if not t then return nil end
+    local out=k.tip_out
+    out.x,out.y,out.z=k.arms.rotate(q,t.X,t.Y,t.Z)
+    -- V328: the head's balls, turned with the controller (the same tables every frame)
+    local hl=k.head_local
+    if hl then
+        local ho=k.head_out
+        for i=1,#hl do
+            local e=ho[i]
+            if not e then e={};ho[i]=e end
+            e.x,e.y,e.z=k.arms.rotate(q,hl[i].X,hl[i].Y,hl[i].Z)
+            e.r=hl[i].r
+        end
+        for i=#ho,#hl+1,-1 do ho[i]=nil end
+        out.head,out.near=ho,k.head_near
+    else
+        out.head,out.near=nil,nil
+    end
+    return out
+end
+-- V309: what a held weapon's two balls are doing, written to the log whenever it changes
+-- (at most 90 lines a session). "Held back" is how far the weapon is shown from where the
+-- real hand has it; "along the weapon" is that distance measured down its length (minus =
+-- towards the player).
+function V234.solid_trace(st,dx,dy,dz,tip)
+    local k=V234.solid
+    local off=math.sqrt(dx*dx+dy*dy+dz*dz)
+    if off>(st.tr_max or 0) then st.tr_max=off end
+    local te,me=st.tip.ev,st.mid.ev
+    if te==st.tr_te and me==st.tr_me then return end
+    st.tr_te,st.tr_me=te,me
+    if k.trace_n>=90 then return end
+    k.trace_n=k.trace_n+1
+    local L=math.sqrt(tip.x*tip.x+tip.y*tip.y+tip.z*tip.z)
+    local along=L>0 and (dx*tip.x+dy*tip.y+dz*tip.z)/L or 0
+    local t=st.tip
+    log(string.format("SOLID TRACE %d | end: %s | middle: %s | held back %.1f cm (most since the last line %.1f) | along the weapon %.1f | wanted %.1f cm behind the surface | found inside by %s | surface faces %.2f,%.2f,%.2f | weapon points %.2f,%.2f,%.2f | hand %.0f cm/s | looked past %d",
+        k.trace_n,tostring(te),tostring(me),off,st.tr_max or 0,along,tonumber(t.held and t.depth) or 0,tostring(t.sd),
+        tonumber(t.held and t.nx) or 0,tonumber(t.held and t.ny) or 0,tonumber(t.held and t.nz) or 0,
+        L>0 and tip.x/L or 0,L>0 and tip.y/L or 0,L>0 and tip.z/L or 0,st.speed or 0,k.past))
+    st.tr_max=off
+end
+-- What the controller feels: a tap on a new touch, a light buzz while dragging along.
+function V234.solid_feel(hand,st)
+    if S.settings.haptics_enabled~=true or _G.AbioticFactorVR_V38.afvr_solid_feel==false then return end
+    local k=V234.solid
+    if st.tap then
+        pcall(uevrUtils.triggerHapticVibration,hand,0,0.03+0.05*st.tap,160,st.tap)
+        k.buzz[hand]=k.time+0.12
+    elseif st.scrape and k.time>=(k.buzz[hand] or 0) then
+        k.buzz[hand]=k.time+0.09
+        pcall(uevrUtils.triggerHapticVibration,hand,0,0.02,90,math.min(0.35,0.10+(st.speed or 0)/600))
+    end
+end
+function V234.solid_hand(hand,st,dt,plx,ply,plz)
+    local k=V234.solid
+    local lib,arms=k.lib,k.arms
+    local comp,grip=S.raw_tracking_components[hand],S.raw_grip_references[hand]
+    if not valid(comp) or not valid(grip) then st.ux=nil;return end
+    local right=hand==Handed.Right
+    -- the LEFT hand on a two-handed hold rides on the RIGHT controller point (see solid_support)
+    if not right and S.v82_support_parent~=nil then st.ux=nil;lib.reset_hand(st);return end
+    if safe_address(safe_property(comp,"AttachParent"))~=safe_address(grip) then st.ux=nil;return end
+    -- The wrist as the controller wants it: the hand's saved fit is exactly where the wrist
+    -- sits under the controller point, so nothing that is shown has to be read back.
+    local gl=grip:K2_GetComponentLocation()
+    local rot=grip:K2_GetComponentRotation()
+    local q=arms.quat_from_rotator(rot.Pitch,rot.Yaw,rot.Roll)
+    local fit=V234.raw_hand_position_offset(hand)
+    local fx,fy,fz=arms.rotate(q,tonumber(fit and fit.X) or 0,tonumber(fit and fit.Y) or 0,tonumber(fit and fit.Z) or 0)
+    local wx,wy,wz=gl.X+fx,gl.Y+fy,gl.Z+fz
+    local b=k.block[hand]
+    -- the hand's own speed in the world (what a loose object is pushed with)
+    if st.pwx and dt>0 then k.vx,k.vy,k.vz=(wx-st.pwx)/dt,(wy-st.pwy)/dt,(wz-st.pwz)/dt else k.vx,k.vy,k.vz=0,0,0 end
+    st.pwx,st.pwy,st.pwz=wx,wy,wz
+    k.side=hand
+    local owx,owy,owz=wx,wy,wz -- V327: the wrist as it is at this moment (before it is taken ahead)
+    -- V330: PUNCHES. An empty hand that is moving is given as a fist (wrist -> just past the
+    -- middle knuckle, as shown) to the physical actions script, which passes it to the UE4SS
+    -- companion. One bone read, only while the hand moves; nothing while it is still.
+    do
+        local sh=_G.AbioticFactorVR_V38
+        local fists=sh.afvr_fists
+        if not fists then fists={};sh.afvr_fists=fists end
+        local side=right and "R" or "L"
+        local e=fists[side]
+        local made=false
+        if sh.afvr_punch~=false and S.held_category==nil and not valid(S.held_visual) and (st.speed or 0)>=60
+            and S.pc_overlay_active~=true and S.vr_pointer_active~=true and S.transition_active~=true then
+            local f=V234.solid_points(hand,comp)
+            if f.knuckle then
+                local m=comp:GetBoneTransformByName(f.knuckle,0).Translation
+                local sx,sy,sz=owx,owy,owz
+                if b then
+                    local ax,ay,az=arms.rotate(q,b.X,b.Y,b.Z)
+                    sx,sy,sz=sx+ax,sy+ay,sz+az
+                end
+                local kx,ky,kz=m.X-sx,m.Y-sy,m.Z-sz
+                local d2=kx*kx+ky*ky+kz*kz
+                if d2>=9 and d2<=196 then -- the knuckle is 3 to 14 cm from the wrist
+                    if not e then e={base={},tip={}};fists[side]=e end
+                    e.base.X,e.base.Y,e.base.Z=sx,sy,sz
+                    e.tip.X,e.tip.Y,e.tip.Z=m.X+kx*0.3,m.Y+ky*0.3,m.Z+kz*0.3
+                    e.at=os.clock();made=true
+                end
+            end
+        end
+        if not made and e then e.at=nil end
+    end
+    -- V301: what is read here is one frame old by the time it is drawn. While something is
+    -- near, the wrist is taken one frame ahead (at most 3 cm), so a hand pushed into a wall
+    -- does not sink in by its own speed and spring back.
+    if lib.busy(st) then
+        local ahead=math.min(dt,k.frame_dt or dt)
+        local ax,ay,az=k.vx*ahead,k.vy*ahead,k.vz*ahead
+        local al=math.sqrt(ax*ax+ay*ay+az*az)
+        if al>3 then ax,ay,az=ax*3/al,ay*3/al,az*3/al end
+        wx,wy,wz=wx+ax,wy+ay,wz+az
+    end
+    -- wrist -> middle of the hand, only while something is near (it reads a finger bone)
+    local cx,cy,cz=0,0,0
+    local pts=nil
+    if st.palm.mode~="free" then
+        -- V327: the hand's real places (see libs/abiotic_solid.lua), from its bones as they are
+        -- shown now: palm, the middle finger's knuckle and four fingertips
+        local f=V234.solid_points(hand,comp)
+        if f.knuckle then
+            local ox,oy,oz=owx,owy,owz
+            if b then
+                local ax,ay,az=arms.rotate(q,b.X,b.Y,b.Z)
+                ox,oy,oz=ox+ax,oy+ay,oz+az
+            end
+            local m=comp:GetBoneTransformByName(f.knuckle,0).Translation
+            local mx,my,mz=m.X-ox,m.Y-oy,m.Z-oz
+            if mx*mx+my*my+mz*mz<=196 then
+                cx,cy,cz=mx*0.55,my*0.55,mz*0.55
+                pts=st.pts
+                if not pts then pts={};st.pts=pts end
+                local n=1
+                local e=pts[1]
+                if not e then e={};pts[1]=e end
+                e.x,e.y,e.z,e.r=mx,my,mz,lib.KNUCKLE_R
+                for i=1,#f.tips do
+                    local t=f.tips[i]
+                    local p2=comp:GetBoneTransformByName(t.a,0).Translation
+                    local p3=comp:GetBoneTransformByName(t.b,0).Translation
+                    local tx,ty,tz=p3.X+(p3.X-p2.X)*0.8-ox,p3.Y+(p3.Y-p2.Y)*0.8-oy,p3.Z+(p3.Z-p2.Z)*0.8-oz
+                    if tx*tx+ty*ty+tz*tz<=484 then -- a fingertip is within 22 cm of the wrist
+                        n=n+1
+                        e=pts[n]
+                        if not e then e={};pts[n]=e end
+                        e.x,e.y,e.z,e.r=tx,ty,tz,lib.TIP_R
+                    end
+                end
+                for i=#pts,n+1,-1 do pts[i]=nil end
+            end
+        end
+    end
+    -- a weapon held with both hands does not turn in the one hand
+    local steady=right and (S.v82_support_parent~=nil or _G.AbioticFactorVR_V38.afvr_two_hand_melee==true)
+    local tip=right and V234.solid_tip(q,wx,wy,wz,b,steady) or nil
+    local pushes=k.pushes
+    local dx,dy,dz=lib.frame(st,wx,wy,wz,cx,cy,cz,tip,plx,ply,plz,dt,V234.solid_sweep,pts)
+    if k.pushes~=pushes and not st.tap and not st.contact then st.tap=0.25 end -- a nudge is felt too
+    if tip then V234.solid_trace(st,dx,dy,dz,tip) end
+    V234.solid_feel(hand,st)
+    -- V305: where a melee weapon met something, for the game's own attack (a fast touch is a
+    -- hit, aimed at that point). The older hand-to-tip check cannot see it any more: the
+    -- weapon now stops just short of the surface.
+    if right and st.wtouch and S.held_category=="melee" then
+        local w=st.wtouch
+        _G.AbioticFactorVR_V38.afvr_solid_touch={X=w.x,Y=w.y,Z=w.z,at=os.clock(),speed=w.speed}
+        k.touch_logs=(k.touch_logs or 0)+1
+        if k.touch_logs<=8 then log(string.format("SOLID: melee weapon met something | %.0f cm/s | passed on as the touch point",w.speed)) end
+    end
+    -- V336: where a held GUN met something (for a clink: the game's impact sound, never a hit)
+    if right and st.wtouch and S.held_category=="ranged" then
+        local w=st.wtouch
+        _G.AbioticFactorVR_V38.afvr_gun_touch={X=w.x,Y=w.y,Z=w.z,at=os.clock(),speed=w.speed}
+    end
+    -- (V307: the V300 code that turned the weapon in the hand is gone; nothing had asked
+    -- for a turn since V301. The hand is only ever moved, never turned.)
+    if dx==0 and dy==0 and dz==0 then
+        if b then k.block[hand]=nil;V234.apply_raw_hand_position_offset(hand) end
+        return
+    end
+    local lx,ly,lz=arms.rotate(arms.inverse(q),dx,dy,dz)
+    if b and math.abs(b.X-lx)<0.02 and math.abs(b.Y-ly)<0.02 and math.abs(b.Z-lz)<0.02 then return end
+    b=b or {}
+    b.X,b.Y,b.Z=lx,ly,lz
+    k.block[hand]=b
+    if not V234.apply_raw_hand_position_offset(hand) then
+        -- the hand could not be moved (it is being rebuilt): nothing is held back
+        k.block[hand]=nil
+        lib.reset_hand(st)
+        return
+    end
+    if not k.first_logged then
+        k.first_logged=true
+        log(string.format("SOLID: first stop | %s hand held back %.1f cm | sweeps so far=%d",right and "RIGHT" or "LEFT",math.sqrt(dx*dx+dy*dy+dz*dz),k.sweeps))
+    end
+end
+-- Two-handed hold: the LEFT hand was put on the weapon under the RIGHT controller point.
+-- When the weapon is held back it has to go with it (same parent, so the same offset).
+function V234.solid_support()
+    local k=V234.solid
+    local left=S.raw_tracking_components[Handed.Left]
+    if S.v82_support_parent==nil or not valid(left) then k.support=nil;return end
+    local b=k.block[Handed.Right]
+    local bx,by,bz=b and b.X or 0,b and b.Y or 0,b and b.Z or 0
+    local s=k.support
+    if not s or s.parent~=S.v82_support_parent then
+        -- just taken hold: the hand was placed on the weapon where it shows now
+        k.support={parent=S.v82_support_parent,X=bx,Y=by,Z=bz}
+        return
+    end
+    local mx,my,mz=bx-s.X,by-s.Y,bz-s.Z
+    if math.abs(mx)<0.02 and math.abs(my)<0.02 and math.abs(mz)<0.02 then return end
+    local rel=safe_property(left,"RelativeLocation")
+    if not rel then return end
+    uevrUtils.set_component_relative_location(left,{X=rel.X+mx,Y=rel.Y+my,Z=rel.Z+mz})
+    s.X,s.Y,s.Z=bx,by,bz
+end
+function V234.solid_clear()
+    local k=V234.solid
+    local any=false
+    for hand=Handed.Left,Handed.Right do
+        local was=k.block[hand]~=nil
+        k.block[hand]=nil
+        if was then any=true;pcall(V234.apply_raw_hand_position_offset,hand) end
+        local st=k.hands[hand]
+        if st then
+            k.lib.reset_hand(st)
+            st.ux=nil;st.pwx=nil;st.acc=0;st.contact=false
+        end
+    end
+    if any then pcall(V234.solid_support) end
+end
+-- V340 ("I want to actually hold the wheel"): a hand that holds the steering wheel is shown
+-- on the wheel's rim, not where the controller is. The runtime (v266) gives the place on the
+-- rim in the vehicle's own frame; here it is turned into the world with the vehicle as it
+-- stands NOW and the hand is moved there the same way a wall moves it (the offset from its
+-- controller point). Nothing is attached to anything; when the wheel is let go the hand is
+-- back on its controller. Never further than MAX cm from the real hand.
+V234.wheel_hold_max=70
+function V234.wheel_hold(k,shared)
+    local hold=shared.afvr_wheel_hold
+    local now=os.clock()
+    local vehicle=type(hold)=="table" and hold.vehicle or nil
+    local o,F,R,U=nil,nil,nil,nil
+    local any=false
+    for hand=Handed.Left,Handed.Right do
+        local t=vehicle~=nil and hold[hand==Handed.Left and "L" or "R"] or nil
+        local done=false
+        if t and now-(tonumber(t.at) or 0)<0.25 and shared.afvr_in_vehicle==true and S.controller_owned_hands==true then
+            local grip=S.raw_grip_references[hand]
+            if valid(grip) and valid(vehicle) then
+                if not o then o,F,R,U=vehicle:K2_GetActorLocation(),vehicle:GetActorForwardVector(),vehicle:GetActorRightVector(),vehicle:GetActorUpVector() end
+                local gl=grip:K2_GetComponentLocation()
+                local rot=grip:K2_GetComponentRotation()
+                local dx=o.X+F.X*t.x+R.X*t.y+U.X*t.z-gl.X
+                local dy=o.Y+F.Y*t.x+R.Y*t.y+U.Y*t.z-gl.Y
+                local dz=o.Z+F.Z*t.x+R.Z*t.y+U.Z*t.z-gl.Z
+                local l=math.sqrt(dx*dx+dy*dy+dz*dz)
+                if l>V234.wheel_hold_max then local f=V234.wheel_hold_max/l;dx,dy,dz=dx*f,dy*f,dz*f end
+                local q=k.arms.quat_from_rotator(rot.Pitch,rot.Yaw,rot.Roll)
+                local lx,ly,lz=k.arms.rotate(k.arms.inverse(q),dx,dy,dz)
+                local b=k.block[hand]
+                if not (b and b.wheel and math.abs(b.X-lx)<0.02 and math.abs(b.Y-ly)<0.02 and math.abs(b.Z-lz)<0.02) then
+                    b=b or {}
+                    b.X,b.Y,b.Z,b.wheel=lx,ly,lz,true
+                    k.block[hand]=b
+                    if not V234.apply_raw_hand_position_offset(hand) then k.block[hand]=nil end
+                end
+                done=k.block[hand]~=nil
+                if done and not k.wheel_told then
+                    k.wheel_told=true
+                    log(string.format("VEHICLE WHEEL: %s hand shown on the wheel's rim | %.0f cm from its controller",hand==Handed.Right and "RIGHT" or "LEFT",math.min(l,V234.wheel_hold_max)))
+                end
+            end
+        end
+        if done then any=true
+        elseif k.block[hand] and k.block[hand].wheel then
+            k.block[hand]=nil
+            pcall(V234.apply_raw_hand_position_offset,hand)
+        end
+    end
+    k.wheel_held=any
+end
+function V234.solid_tick(delta)
+    local k=V234.solid
+    local lib=k.lib
+    if not lib or not k.arms or k.dead then return end
+    local shared=_G.AbioticFactorVR_V38
+    delta=tonumber(delta) or 0
+    local on=shared.afvr_solid~=false and S.controller_owned_hands==true and delta>0
+        and S.transition_active~=true and S.pc_overlay_active~=true and S.vr_pointer_active~=true
+        and S.respawn_window_active~=true and shared.afvr_in_vehicle~=true and shared.afvr_menu_open~=true
+        and hands.exists()
+    if not on then
+        if k.was_on then k.was_on=false;V234.solid_clear() end
+        if shared.afvr_wheel_hold~=nil or k.wheel_held then V234.wheel_hold(k,shared) end -- V340
+        return
+    end
+    local pawn=get_local_pawn()
+    if not valid(pawn) then return end
+    local pawn_key=safe_address(pawn)
+    if k.pawn_key~=pawn_key then
+        V234.solid_clear()
+        k.pawn_key=pawn_key;k.seen={};k.seen_n=0;k.mine={};k.pass={};k.hands={};k.finger={};k.support=nil;k.authority=nil;k.pushed={};k.was_on=false;k.own_at=0
+    end
+    k.pawn=pawn
+    k.ksys=k.ksys or uevrUtils.find_default_instance("Class /Script/Engine.KismetSystemLibrary")
+    k.hit=k.hit or uevrUtils.get_reuseable_struct_object("ScriptStruct /Script/Engine.HitResult")
+    if k.pawn_class==nil then k.pawn_class=uevrUtils.get_class("Class /Script/Engine.Pawn") or false end
+    if not k.ksys or not k.hit then return end
+    -- loose objects are only pushed where this game decides where they are (single player / host)
+    if k.authority==nil then
+        k.authority=false
+        pcall(function() k.authority=pawn:HasAuthority()==true end)
+        log("SOLID: loose objects are "..(k.authority and "pushed (this game is the host)" or "left alone (another player hosts)"))
+    end
+    k.frame=k.frame+1
+    k.time=k.time+delta
+    k.frame_dt=delta
+    k.exact=shared.afvr_solid_exact~=false
+    if k.exact_told~=k.exact then
+        k.exact_told=k.exact
+        log("SOLID: hands and items are checked against "..(k.exact and "the triangles you see (exact shapes)" or "the game's simplified shapes"))
+    end
+    -- just switched on, or a new character: one second for tracking to settle (the first
+    -- V301 log had a hand "held back 51.7 cm" on its second sweep, straight after spawning)
+    if not k.was_on then k.was_on=true;k.warm=k.time+1.0 end
+    if k.time<(k.warm or 0) then return end
+    -- our own actors, looked up again now and then (hands and held items are rebuilt)
+    if k.time>=(k.own_at or 0) then
+        k.own_at=k.time+2.0
+        pcall(V234.solid_own)
+        if k.own_hits and k.own_hits>0 and not k.own_logged then
+            k.own_logged=true
+            log("SOLID: our own hand or item models answered the sweep and were passed through (the ignore list did not cover them)")
+        end
+    end
+    local plx,ply,plz=nil,nil,nil
+    for hand=Handed.Left,Handed.Right do
+        local st=k.hands[hand]
+        if not st then st=lib.hand();st.acc=0;k.hands[hand]=st end
+        st.acc=(st.acc or 0)+delta
+        -- open air: each hand on its own alternate frames; near or touching something: every frame
+        if (k.frame+hand)%2==0 or lib.busy(st) then
+            if not plx then
+                local pl=pawn:K2_GetActorLocation()
+                plx,ply,plz=pl.X,pl.Y,pl.Z
+            end
+            local dt=st.acc
+            st.acc=0
+            if dt>0.25 then st.ux=nil;st.pwx=nil;dt=0.011 end
+            V234.solid_hand(hand,st,dt,plx,ply,plz)
+        end
+    end
+    V234.solid_support()
+    if k.time>=(k.report_at or 60) then
+        k.report_at=k.time+300
+        log(string.format("SOLID: so far | sweeps=%d | touches=%d | per frame=%.2f | recognised=%s | not recognised=%d | out of date=%d | own things passed=%d | touch points not believed=%d | loose objects pushed=%d | sweep failures=%d | looked past something that never blocks=%d | own things left out for good=%d",
+            k.sweeps,k.hits,k.sweeps/math.max(1,k.frame),tostring(k.who_way~=nil),k.who_misses or 0,k.stale or 0,k.own_hits or 0,k.bad or 0,k.pushes,k.faults or 0,k.past,#k.pass))
+    end
+end
+function V234.solid_tick_safe(delta)
+    local ok,err=pcall(V234.solid_tick,delta)
+    if ok then return end
+    local k=V234.solid
+    k.errors=(k.errors or 0)+1
+    if k.errors<=3 then log("SOLID: a frame failed | "..tostring(err)) end
+    if k.errors>=20 and not k.dead then k.dead=true;pcall(V234.solid_clear);log("SOLID: switched off for this session after repeated failures") end
+end
+
 callbacks.on_pre_engine_tick(function(_engine, delta)
     local callback_started=os.clock()
     V234.profile_save_queue:tick(delta)
@@ -14123,6 +14653,7 @@ callbacks.on_pre_engine_tick(function(_engine, delta)
         local started=os.clock();V234.fire_origin:update();V234.callback_cost:add("origin",os.clock()-started)
     end
     V234.perf:time("True aim (bullets from the barrel)",V234.v214_true_aim_tick,false)
+    V234.perf:time("Solid world (hands and items stop at walls)",V234.solid_tick_safe,delta)
     if S.fit_probe_enabled and not S.fit_probe_due then
         S.fit_probe_elapsed=(S.fit_probe_elapsed or 0)+math.max(0,tonumber(delta) or 0)
         if S.fit_probe_elapsed>=0.25 then
@@ -14506,8 +15037,8 @@ callbacks.on_post_engine_tick(function(_engine, _delta)
         S.render_guard_timer = 0.0
         S.render_guard_passes = S.render_guard_passes + 1
         local repairs_before = S.render_guard_repairs
-        V234.perf:time("VR parts kept visible (guard)",enforce_local_vr_render_state)
-        V234.perf:time("Hidden HUD parts kept hidden (guard)",enforce_hidden_hud_visibility)
+        V234.perf:time("VR parts kept visible (guard)",V234.enforce_local_vr_render_state)
+        V234.perf:time("Hidden HUD parts kept hidden (guard)",V234.enforce_hidden_hud_visibility)
         if S.render_guard_repairs > repairs_before then
             S.render_guard_stable_elapsed = 0.0
             S.render_guard_interval = 0.10
@@ -14640,6 +15171,15 @@ callbacks.on_xinput_get_state(function(_retval,user_index,state)
     end
 end)
 
+-- V340: the two triggers as pedals. lt, rt: 0..255. Returns nil when neither is pulled (the
+-- stick drives), else the forward / back travel to give the game (-32767..32767). The first
+-- 8 of 255 are play; the rest is spread over the whole travel.
+function V234.pedals(lt,rt)
+    local function travel(v) v=tonumber(v) or 0;if v<=8 then return 0 end;return math.min(1,(v-8)/247) end
+    local gas,back=travel(rt),travel(lt)
+    if gas==0 and back==0 then return nil end
+    return math.floor((gas-back)*32767+0.5)
+end
 -- V256: registered last of all (this script loads last): what the game is given this poll,
 -- for the VEHICLE CHECK log line. Reads only; changes nothing.
 callbacks.on_xinput_get_state(function(_retval,_user_index,state)
@@ -14649,9 +15189,45 @@ callbacks.on_xinput_get_state(function(_retval,_user_index,state)
     -- V266: a hand on the steering wheel steers (runtime v266); the grip buttons that hold
     -- the wheel are not passed on as buttons
     local wheel=shared.afvr_wheel
+    local by_wheel=false
     if type(wheel)=="table" and os.clock()-(tonumber(wheel.at) or 0)<0.3 then
-        if wheel.x~=nil then p.sThumbLX=math.max(-32767,math.min(32767,math.floor(tonumber(wheel.x) or 0))) end -- V267: nil = only the grips are kept
+        if wheel.x~=nil then p.sThumbLX=math.max(-32767,math.min(32767,math.floor(tonumber(wheel.x) or 0)));by_wheel=true end -- V267: nil = only the grips are kept
         if (tonumber(wheel.mask) or 0)~=0 then p.wButtons=(p.wButtons or 0) & ~wheel.mask end
+    end
+    -- V325 ("Driving is really hard, it's like all movement is on the left stick. I want
+    -- turning to be on the right stick"): in a vehicle the game steers with the LEFT stick's
+    -- sideways travel, the same stick that drives forward and back. Now the RIGHT stick steers:
+    -- its sideways travel is given to the game as the left stick's, the left stick's own
+    -- sideways travel is dropped (forward / back stays on it), and the right stick no longer
+    -- turns the view (your head does that). A hand on the steering wheel still steers first.
+    if not by_wheel then p.sThumbLX=math.max(-32767,math.min(32767,math.floor(tonumber(p.sThumbRX) or 0))) end
+    p.sThumbRX=0
+    -- V340 ("I want left trigger to be reverse and right trigger to be gas when in a vehicle
+    -- and gripping. Same functionality with sticks when not gripping"): while a hand holds the
+    -- wheel the two triggers are the pedals. The game drives with the left stick's forward /
+    -- back travel, so a pulled trigger is given to it as that: RIGHT = forward, LEFT = back
+    -- (the game brakes first, then reverses), both = the difference. With no trigger pulled
+    -- the stick still drives. The game does not get the triggers themselves meanwhile. The
+    -- true triggers are read (the VR share script keeps them for every controller slot).
+    if type(wheel)=="table" and wheel.held==true and os.clock()-(tonumber(wheel.at) or 0)<0.3 then
+        local lt,rt=tonumber(p.bLeftTrigger) or 0,tonumber(p.bRightTrigger) or 0
+        local now=os.clock()
+        for _,r in pairs(shared.afvr_raw_pad or {}) do
+            if type(r)=="table" and now-(tonumber(r.at) or 0)<0.5 then
+                lt=math.max(lt,tonumber(r.bLeftTrigger) or 0);rt=math.max(rt,tonumber(r.bRightTrigger) or 0)
+            end
+        end
+        local drive=V234.pedals(lt,rt)
+        if drive then p.sThumbLY=drive end
+        p.bLeftTrigger=0;p.bRightTrigger=0
+        if drive and not V234.v340_pedals_told then
+            V234.v340_pedals_told=true
+            log(string.format("VEHICLE | hands on the wheel: the triggers are the pedals | LEFT trigger=%d RIGHT trigger=%d -> forward / back given to the game=%d",lt,rt,drive))
+        end
+    end
+    if not V234.v325_drive_told then
+        V234.v325_drive_told=true
+        log("VEHICLE | steering is on the RIGHT stick (left stick: forward / back only); a hand on the wheel steers first")
     end
     local t=shared.afvr_pad_sent or {}
     t.lx=p.sThumbLX;t.ly=p.sThumbLY;t.lt=p.bLeftTrigger;t.rt=p.bRightTrigger;t.b=p.wButtons

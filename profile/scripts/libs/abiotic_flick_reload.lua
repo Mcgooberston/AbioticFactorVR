@@ -27,8 +27,9 @@ M.OPEN_DEG=50      -- how far it must turn
 M.LOAD_CM=22       -- left palm this close to the gun puts the rounds in (V167: was 16)
 M.BREACH_DEG=40    -- V167: break-open guns (was 32: "a little too easy")
 M.THRUST_M=0.15    -- V167: ...or a quick push of the gun forward (was 11 cm)
-M.ROLL_DEG=35      -- V167: the revolver's inward snap (was 50: "way too hard")
-M.ROLL_WINDOW=0.40
+M.ROLL_DEG=44      -- the revolver's inward snap. V164: 50 ("way too hard"); V167: 35; V337: 44 ("too easy to tilt and open")
+M.ROLL_WINDOW=0.32 -- V337: 0.40 -> 0.32 s: it has to be a snap, not a slow tilt while aiming
+M.ROLL_SIDE=0.55   -- V337: and it has to END well over on its side (was 0.42 = 25 degrees; now 33)
 
 local function dot(a,b) return a.x*b.x+a.y*b.y+a.z*b.z end
 local function cross(a,b) return {x=a.y*b.z-a.z*b.y,y=a.z*b.x-a.x*b.z,z=a.x*b.y-a.y*b.x} end
@@ -60,7 +61,7 @@ function M.new(d)
     local right=cross(h.fwd,h.up)
     local side=dot(c.up,right)
     if angle(h.up,c.up)>=M.ROLL_DEG and angle(h.fwd,c.fwd)<60 then
-     if want=='roll_in' and side<-0.42 then return true end
+     if want=='roll_in' and side<-M.ROLL_SIDE then return true end
      if want=='roll_out' and side>0.42 then return true end
     end
    else
@@ -142,7 +143,6 @@ function M.new(d)
    self.loaded=false
   end
  end
- function self:is_open() return self.state=='open' end
  return self
 end
 

@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V205: what the whole mod costs, and your frame rate.
 -- This script loads first. Every other script registers its per-frame work
 -- through uevr.sdk.callbacks; here that table is stood in for by one that times
@@ -11,21 +12,16 @@
 local TAG="[AbioticFactorVR-V205-Profiler] "
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 local SHARED=_G.AbioticFactorVR_V38
 if type(SHARED)~="table" then SHARED={};_G.AbioticFactorVR_V38=SHARED end
 local real=uevr.sdk.callbacks
+local real_api=uevr.api -- V329: for the frame pacing plugin
 local clock=os.clock
 local P={rows={},order={},frames=0,sum=0,worst=0,slow90=0,slow60=0,slow45=0,next=nil,window=60,lines=0}
 SHARED.afvr_profile=P
-local function short(src)
-    src=tostring(src or "?"):gsub("\\","/")
-    local name=src:match("([^/]+)%.lua$") or src
-    name=name:gsub("^z+_",""):gsub("^abiotic_factor_vr_",""):gsub("^abiotic_","")
-    return name
-end
 local function row_for(script,what)
     local key=script..":"..what
     local r=P.rows[key]
@@ -38,8 +34,6 @@ end
 -- V251: the performance monitor (Performance page, off by default) is given every reading too
 local PERF=nil
 pcall(function() PERF=require("libs/abiotic_perf").shared() end)
-local NAMES=nil
-pcall(function() NAMES=require("libs/abiotic_perf_names") end)
 local function done(r,t0,...)
     local dt=clock()-t0
     r.n=r.n+1;r.t=r.t+dt
@@ -53,18 +47,11 @@ local proxy=setmetatable({},{__index=function(t,k)
     local what=tostring(k):gsub("^on_","")
     local f=function(fn)
         if type(fn)~="function" then return reg(fn) end
-        local info=debug and debug.getinfo and debug.getinfo(2,"S") or nil
-        local script=short(info and info.source or "?")
-        -- V251: UEVR gives scripts no file name (every row was "?"). The callback
-        -- is then named by the line its function starts on (libs/abiotic_perf_names.lua,
-        -- written by the build from these same files).
-        if script:find("?",1,true) or #script>60 then
-            local own=nil
-            pcall(function() own=debug.getinfo(fn,"S") end)
-            local known=NAMES and NAMES[what] and own and NAMES[what][own.linedefined]
-            script=known or "?"
-        end
-        local r=row_for(script,what)
+        -- V307: UEVR's Lua has no "debug" library, so a callback cannot be traced back to
+        -- its script (confirmed in the running game; every row has always been "?"). The two
+        -- attempts to name them (file name, V205; line number, V251) are gone. The parts of
+        -- the mod that matter are timed by name through libs/abiotic_perf.lua instead.
+        local r=row_for("?",what)
         return reg(function(...)
             if SHARED.afvr_profiler==false and not (PERF and PERF.on) then return fn(...) end
             return done(r,clock(),fn(...))
@@ -105,7 +92,8 @@ function P.report()
     local parts={}
     for i=1,math.min(12,#list) do
         local r=list[i]
-        parts[#parts+1]=string.format("%s=%.2f (worst %.0f)",r.key,r.t*1000/P.frames,r.max*1000)
+        -- V344: UEVR does not say which script a callback belongs to; the row is for all of them
+        parts[#parts+1]=string.format("%s=%.2f (worst %.0f)",(tostring(r.key):gsub("^%?:","all scripts, ")),r.t*1000/P.frames,r.max*1000)
     end
     local avg=P.sum/P.frames
     local line=string.format("PROFILE | fps_avg=%.0f | frame_ms avg=%.1f worst=%.0f | frames slower than 90 fps=%.0f pct, than 60=%.0f pct, than 45=%.0f pct | mod_script_ms_per_frame=%.2f (%.0f pct of the frame) | graphics_preset=%s | costliest, ms per frame: %s",
@@ -114,6 +102,40 @@ function P.report()
     for _,r in ipairs(P.order) do r.n=0;r.t=0;r.max=0 end
     P.frames=0;P.sum=0;P.worst=0;P.slow90=0;P.slow60=0;P.slow45=0
     return line
+end
+-- V329: FRAME PACING. plugins/abiotic_frames.dll reads the high-resolution counter every game
+-- tick and every presented picture (the script clock above has 1 ms steps and only sees the
+-- mod's own scripts). Once a minute its numbers are asked for and written to the log.
+local FP={asked=0,answered=0,lines=0,told=false}
+-- V333: no percent sign may ever reach the log: UEVR's log call reads the text as a format
+-- (the first line said "1603w" where "1% low" was meant).
+local function frame_pacing_line(data)
+    local v={}
+    for n in tostring(data or ""):gmatch("%d+") do v[#v+1]=tonumber(n) end
+    if #v<16 or v[2]<1 then return nil end
+    local function ms(us) return us/1000 end
+    return string.format("FRAME PACING | fps_avg=%.1f | frame_ms usual=%.2f | 1 frame in 100 is slower than %.2f ms (1 pct low = %.0f fps) | longest=%.1f ms (%.0f s ago) | hitches: over 25 ms=%d, over 50 ms=%d, over 100 ms=%d | the game's own tick ms avg=%.2f longest=%.1f | pictures presented=%d, gap ms avg=%.2f longest=%.1f, gaps over 25 ms=%d | frames=%d over %.0f s",
+        v[3]>0 and 1e6/v[3] or 0,ms(v[4]),ms(v[5]),v[5]>0 and 1e6/v[5] or 0,ms(v[6]),v[10]/1000,v[7],v[8],v[9],
+        ms(v[11]),ms(v[12]),v[13],ms(v[14]),ms(v[15]),v[16],v[2],v[1]/1000)
+end
+P.frame_pacing_line=frame_pacing_line
+pcall(function()
+    if real.on_lua_event then
+        real.on_lua_event(function(name,data)
+            if name~="AFVR329_FRAMES" then return end
+            FP.answered=FP.answered+1
+            local line=frame_pacing_line(data)
+            if line and FP.lines<240 then FP.lines=FP.lines+1;log(line) end
+        end)
+    end
+end)
+local function ask_frame_pacing()
+    if FP.asked>=2 and FP.answered==0 then
+        if not FP.told then FP.told=true;log("FRAME PACING | no answer from plugins/abiotic_frames.dll (not installed?); the PROFILE line's 1 ms numbers are all there is") end
+        return
+    end
+    FP.asked=FP.asked+1
+    pcall(function() real_api:dispatch_custom_event("AFVR329_FRAMES","") end)
 end
 -- registered on the real table: the profiler's own work is not counted
 real.on_pre_engine_tick(function(_,delta)
@@ -131,6 +153,7 @@ real.on_pre_engine_tick(function(_,delta)
         P.next=now+P.window
         local line=P.report()
         if line and P.lines<240 then P.lines=P.lines+1;log(line) end
+        ask_frame_pacing()
     end
 end)
 log("V205 ready | timing every script's per-frame work; one PROFILE line a minute")

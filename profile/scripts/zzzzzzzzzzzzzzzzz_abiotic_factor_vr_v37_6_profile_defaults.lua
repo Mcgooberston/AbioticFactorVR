@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V38.29.77 - CURRENT EXACT/TYPE RESET CHECKPOINT
 -- First launch snapshots the CURRENT live weapon editor JSON. The update package
 -- intentionally does not ship those live profile files, so user XYZ/PYR/scale
@@ -7,7 +8,7 @@
 local TAG="[AbioticFactorVR-V38.29.77-ProfileDefaults] "
 local function log(m)
     local text=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(text) end)
+    local ok=pcall(function() AFVR_LOG_INFO(text) end)
     if not ok then print(text) end
 end
 local ok_configui,configui=pcall(require,"libs/configui")

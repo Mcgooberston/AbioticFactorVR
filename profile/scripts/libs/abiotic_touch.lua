@@ -35,15 +35,5 @@ end
 -- Signed depth of point p in front of a flat panel (centre c, normal n), on
 -- the side the viewer v is on; and whether p is over the panel.
 -- right/up: the panel's axes; w/h: its size (cm).
-function M.panel_depth(p,c,n,v,right,up,w,h)
- local function dot(a,b) return a.X*b.X+a.Y*b.Y+a.Z*b.Z end
- local function sub(a,b) return {X=a.X-b.X,Y=a.Y-b.Y,Z=a.Z-b.Z} end
- local side=dot(sub(v,c),n)>=0 and 1 or -1
- local d=sub(p,c)
- local depth=dot(d,n)*side
- local u=0.5+dot(d,right)/w
- local vv=0.5-dot(d,up)/h
- return depth,(u>=0 and u<=1 and vv>=0 and vv<=1),side
-end
 
 return M

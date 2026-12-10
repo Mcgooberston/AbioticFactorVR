@@ -45,11 +45,15 @@ local body_lib=require('libs/abiotic_body_view')
 local arms_lib=require('libs/abiotic_body_arms')
 local helmet_lib=require('libs/abiotic_body_helmet')
 local watch_lib=require('libs/abiotic_tracking_watch')
+local reach_lib=require('libs/abiotic_input_reach')
 local pc_lib=require('libs/abiotic_pc_controls')
 local drawn_lib=require('libs/abiotic_body_drawn')
 local view_lib=require('libs/abiotic_pc_view')
+local watch_lib=require('libs/abiotic_watch_proxy') -- V343: the look-at-the-watch rule
+local monitor_lib=require('libs/abiotic_pc_monitor') -- V342
 local beam_lib=require('libs/abiotic_laser_beam')
 local wall_lib=require('libs/abiotic_melee_wall')
+local weapon_shapes=require('libs/abiotic_weapon_shapes') -- V328
 local keyboard_lib=require('libs/abiotic_vr_keyboard')
 local place_lib=require('libs/abiotic_wrist_place')
 local ui_place_lib=require('libs/abiotic_ui_place')
@@ -80,6 +84,7 @@ end)()
 local scope_lib=require('libs/abiotic_scope')
 M.flush_lib=require('libs/abiotic_flush_arms') -- V124
 M.live_lib=require('libs/abiotic_live_hands') -- V119 (a field: the main chunk is near its local limit)
+M.pose_lib=require('libs/abiotic_hand_pose') -- V308
 M.hands_lib=package.loaded['libs/hands']
 M.controllers_lib=package.loaded['libs/controllers']
 M.left_mount=require('libs/abiotic_left_mount') -- V130
@@ -93,6 +98,7 @@ M.MIN_FOREGRIP_CM=15      -- shorter than this is a pistol cup: hand only
 M.AXIS_CHECK_DEG=40       -- weapon-hand forward must match the game's aim (it measured 0.2-19 deg live)
 M.TWO_POINT_MAX_OFF_AXIS=12 -- two-point aim only for foregrips this close to the aim axis
 M.MAX_TURN_DEG=60         -- never turn the weapon further than this
+M.MELEE_MIN_HOLD_CM=12     -- V294: two-handed melee needs the hands at least this far apart
 local function copy_transform(t)
  if not t then return nil end
  local p,q,s=t.Translation,t.Rotation,t.Scale3D
@@ -129,7 +135,7 @@ function M.no_hood(choices,asset)
 end
 -- V100: what each reset button on the START HERE page puts back.
 M.SCOPES=true -- V101: paused; V234: back as a TEST, off unless switched on (Public Page)
-M.KEYBOARD=false -- V104: scrapped for now (the code stays; true brings it back)
+M.KEYBOARD=true -- V337: back, reworked (V104 had scrapped it): opens by the LEFT hand like the tablet, both index fingers type
 M.SPEAR=false -- V113: scrapped at the player's request (code stays)
 M.RESETS={
  {id='body',label='body, arms and suit hoods',keys={'body'}},
@@ -159,6 +165,16 @@ function M.install(d)
   d.log('START HERE: reset to defaults at this start | '..table.concat(names,', '))
  end
  data.support=data.support or {};data.point=data.point or {enabled=true,radius=7}
+ -- V294: two-handed melee on for everyone once (it had been off since V81); the switch stays yours
+ if data.support.v294~=true then data.support.v294=true;data.support.melee=true end
+ -- V341 ("two handed melee is a bit off, lets remove it for now, off by default"): switched off once for
+ -- everyone; the switch in the menu stays, so it can be tried again when it has been worked on.
+ if data.support.v341~=true then data.support.v341=true;data.support.melee=false;pcall(save) end
+ shared.afvr_windup=data.support.windup~=false
+ -- V295: use things by touching them (zzz..._v156_recoil_touch.lua)
+ shared.afvr_touch_buttons=data.touch_world~=false;shared.afvr_touch_left=data.touch_left~=false
+ shared.afvr_solid=data.solid~=false -- V299: hands and held items stop at walls and furniture
+ shared.afvr_solid_push=data.solid_push~=false -- V300: loose objects are pushed
  data.body=type(data.body)=='table' and data.body or {}
  local function save()
   local ok,err=pcall(json.dump_file,FILE,data,4)
@@ -259,7 +275,10 @@ function M.install(d)
   local mode=steady.mode
   steady.active=false;steady.mode=nil;steady.angle=nil
   local note
-  if mode=='two_point' then
+  if mode=='melee_line' then
+   steady.v0=nil;shared.afvr_two_hand_melee=false
+   note='one-handed again'
+  elseif mode=='two_point' then
    -- Engagement requires Right Controller aim, so that is what comes back.
    local ok,err=pcall(vr.set_aim_method,AIM_RIGHT)
    note='aim_method_restored='..AIM_RIGHT..(ok and '' or (' | restore_error='..tostring(err)))
@@ -272,7 +291,20 @@ function M.install(d)
  end
  local function steady_begin(c,frozen)
   if not steady.supported then return false,'this UEVR build lacks the late-frame callback' end
-  if not c.ranged then return false,'not a ranged weapon' end
+  -- V294: two-handed MELEE. The weapon is turned about your RIGHT hand so that the place your
+  -- LEFT hand took hold of stays in your LEFT hand: it lies along both hands, like a real
+  -- spear or sledgehammer. (Guns keep their own steadying below.)
+  if not c.ranged then
+   if data.support.melee_line==false then return false,'melee: hand only (follow both hands is switched off)' end
+   local mp=frozen.Translation
+   local mreach=math.sqrt(mp.X*mp.X+mp.Y*mp.Y+mp.Z*mp.Z)
+   if mreach<M.MELEE_MIN_HOLD_CM then return false,string.format('left hand only %.0f cm from the weapon hand',mreach) end
+   steady.turns=0;steady.skips=0;steady.angle=0
+   steady.v0={mp.X/mreach,mp.Y/mreach,mp.Z/mreach}
+   steady.active=true;steady.mode='melee_line'
+   shared.afvr_two_hand_melee=true
+   return true,string.format('the weapon follows both hands | hands %.0f cm apart',mreach),'melee_line'
+  end
   local p=frozen.Translation
   local reach=math.sqrt(p.X*p.X+p.Y*p.Y+p.Z*p.Z)
   if reach<M.MIN_FOREGRIP_CM then return false,string.format('foregrip only %.0f cm from the weapon hand',reach) end
@@ -304,13 +336,27 @@ function M.install(d)
   local grip=S.raw_grip_references[right]
   if not valid(grip) or not shared.isHeldWorldCurrent() then return end
   local t=grip:K2_GetComponentToWorld();local q=t.Rotation
-  local ax,ay,az=rotate(q,1,0,0)
-  local bx,by,bz=aim_forward()
+  local ax,ay,az,bx,by,bz
+  if steady.mode=='melee_line' then
+   -- from the weapon hand to the LEFT controller now, against where the held place points
+   local lg=S.raw_grip_references[left]
+   if not valid(lg) or not steady.v0 then return end
+   local lp=lg:K2_GetComponentLocation()
+   bx,by,bz=lp.X-t.Translation.X,lp.Y-t.Translation.Y,lp.Z-t.Translation.Z
+   local bn=math.sqrt(bx*bx+by*by+bz*bz)
+   if bn<M.MELEE_MIN_HOLD_CM*0.5 then steady.skips=steady.skips+1;return end
+   bx,by,bz=bx/bn,by/bn,bz/bn
+   ax,ay,az=rotate(q,steady.v0[1],steady.v0[2],steady.v0[3])
+  else
+   ax,ay,az=rotate(q,1,0,0)
+   bx,by,bz=aim_forward()
+  end
   if not bx then return end
   local angle,dot=angle_between(ax,ay,az,bx,by,bz)
   steady.angle=angle
   if angle<0.05 then return end
-  if angle>M.MAX_TURN_DEG then steady.skips=steady.skips+1;return end
+  if steady.mode~='melee_line' and angle>M.MAX_TURN_DEG then steady.skips=steady.skips+1;return end
+  if angle>179 then steady.skips=steady.skips+1;return end
   -- Shortest rotation taking the grip's forward onto the game's aim.
   local cx,cy,cz,w=ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx,1+dot
   local n=math.sqrt(cx*cx+cy*cy+cz*cz+w*w)
@@ -554,7 +600,19 @@ function M.install(d)
    local base=c.grip:K2_GetComponentLocation();local direction=d.controllers.getControllerDirection(right)
    local tip=shared.getHeldBarrelPose and shared.getHeldBarrelPose()
    local position
-   if tip and support_lib.distance(base,tip)>12 then
+   if not c.ranged then
+    -- V294 melee: take hold anywhere along the weapon - the nearest place to your LEFT hand
+    -- on the line from the weapon hand (to its tip when known, else straight ahead)
+    local ex,ey,ez
+    if tip and support_lib.distance(base,tip)>12 then ex,ey,ez=tip.X-base.X,tip.Y-base.Y,tip.Z-base.Z
+    elseif direction then ex,ey,ez=direction.X*length*2,direction.Y*length*2,direction.Z*length*2
+    else return nil end
+    local len2=ex*ex+ey*ey+ez*ez
+    local k=((c.left.X-base.X)*ex+(c.left.Y-base.Y)*ey+(c.left.Z-base.Z)*ez)/math.max(1,len2)
+    local len=math.sqrt(len2)
+    k=math.max(math.min(0.9,M.MELEE_MIN_HOLD_CM*1.3/len),math.min(0.9,k))
+    position={X=base.X+ex*k,Y=base.Y+ey*k,Z=base.Z+ez*k}
+   elseif tip and support_lib.distance(base,tip)>12 then
     position={X=base.X+(tip.X-base.X)*.55,Y=base.Y+(tip.Y-base.Y)*.55,Z=base.Z+(tip.Z-base.Z)*.55-3}
    elseif direction then position={X=base.X+direction.X*length,Y=base.Y+direction.Y*length,Z=base.Z+direction.Z*length-3}
    else return nil end
@@ -816,6 +874,13 @@ function M.install(d)
        number=tonumber(d.property(c,'CustomDepthStencilValue')) or 0
        pcall(function() twin:SetCustomDepthStencilValue(number);twin:SetRenderCustomDepth(true) end)
       end
+      -- V298: remembered for the watch below (an outline that lasts)
+      if on then
+       if not e.outline or e.outline.number~=(tonumber(d.property(c,'CustomDepthStencilValue')) or 0) then
+        e.outline={number=tonumber(d.property(c,'CustomDepthStencilValue')) or 0}
+       end
+       e.outline.until_=now+M.outline_lib.SECONDS;e.outline.poll=now+M.outline_lib.POLL
+      end
       if act.twin_off then pcall(function() twin:SetRenderCustomDepth(false) end) end
       if act.original_off then
        pcall(function() c:SetRenderCustomDepth(false) end)
@@ -828,6 +893,49 @@ function M.install(d)
      end
     end
    end
+  end
+ end
+ -- V298: "the outline when someone is using a player tracker only tracks their backpack not the
+ -- outline of the character". See libs/abiotic_other_outline.lua watch(). Runs once a second
+ -- per player, only while an outline of theirs is being looked after.
+ local function other_outline_watch(e,pawn,now)
+  local o=e.outline
+  if not o or now<(o.poll or 0) then return end
+  o.poll=now+M.outline_lib.POLL
+  if not o.seen and now>(o.until_ or 0)+1 then e.outline=nil;return end
+  other.prim_class=other.prim_class or u.get_class('Class /Script/Engine.PrimitiveComponent')
+  local skip={}
+  for _,h in pairs(e.hidden) do if valid(h.c) then skip[d.key(h.c)]=true end end
+  for _,t in pairs(e.arms.twins or {}) do if t.component and valid(t.component) then skip[d.key(t.component)]=true end end
+  local witness=false
+  pcall(function()
+   local list=pawn:K2_GetComponentsByClass(other.prim_class) or {}
+   for _,c in pairs(list) do
+    if valid(c) and not skip[d.key(c)] and d.property(c,'bRenderCustomDepth')==true
+     and (tonumber(d.property(c,'CustomDepthStencilValue')) or 0)==o.number then witness=true;break end
+   end
+  end)
+  local what=M.outline_lib.watch(o,witness,now)
+  if what=='extend' then
+   -- every copy is outlined (also one that appeared after the game switched the outline on)
+   for prop,h in pairs(e.hidden) do
+    local t=e.arms.twins and e.arms.twins[prop]
+    local twin=t and t.component
+    if valid(twin) then
+     if h.outline_twin~=d.key(twin) or d.property(twin,'bRenderCustomDepth')~=true then
+      pcall(function() twin:SetCustomDepthStencilValue(o.number);twin:SetRenderCustomDepth(true) end)
+     end
+     h.outline_twin=d.key(twin);h.outline_until=o.until_
+    end
+   end
+   if not o.said then
+    o.said=true
+    d.log('OTHER PLAYER '..e.id..' | a lasting outline (tracker): their VR body stays outlined for as long as the game outlines a part of theirs we do not hide | colour number '..tostring(o.number))
+   end
+  elseif what=='end' then
+   for _,h in pairs(e.hidden) do if h.outline_until then h.outline_until=now end end
+   d.log('OTHER PLAYER '..e.id..' | the game ended their outline: taken off their VR body')
+   e.outline=nil
   end
  end
  local function other_put_back(e,why)
@@ -895,20 +1003,48 @@ function M.install(d)
     end
     return false
    end
-   if e.abs[k]==nil then
-    local ok_a,why=pcall(function() twin:SetAbsolute(false,true,false) end)
-    e.abs[k]=ok_a
+   if e.abs[k]==false then return false end
+   -- V293: with "lighter drawing" the copy's PLACE is set in the world as well (their
+   -- character's place + the slide under their headset): one call for the whole part instead
+   -- of reading and writing its first bone (each bone call walks the whole skeleton).
+   local want=e.hold_p and 2 or 1
+   if e.abs[k]~=want then
+    local ok_a,why=pcall(function() twin:SetAbsolute(want==2,true,false) end)
+    if ok_a and want==1 then pcall(function() twin:K2_SetRelativeLocation(u.vector(0,0,0),false,V.origin_setters:hit_result(),false) end) end
+    e.abs[k]=ok_a and want or false
     if not e.abs_said then
      e.abs_said=true
-     d.log('OTHER PLAYER '..id..' | body held steady in the world (its turn no longer comes from their character) | ok='..tostring(ok_a)..(ok_a and '' or (' | '..tostring(why)..' | the older way is used')))
+     d.log('OTHER PLAYER '..id..' | body held steady in the world (its turn no longer comes from their character'..(want==2 and '; its place set in the world too' or '')..') | ok='..tostring(ok_a)..(ok_a and '' or (' | '..tostring(why)..' | the older way is used')))
     end
+    if not ok_a then return false end
    end
-   if e.abs[k]~=true then return false end
-   local ok_r=pcall(function() twin:K2_SetWorldRotation(u.rotator(0,e.hold,0),false,V.origin_setters:hit_result(),false) end)
+   local ok_r
+   if want==2 then
+    ok_r=pcall(function() twin:K2_SetWorldLocationAndRotation(u.vector(e.hold_p.X,e.hold_p.Y,e.hold_p.Z),u.rotator(0,e.hold,0),false,V.origin_setters:hit_result(),false) end)
+   else
+    ok_r=pcall(function() twin:K2_SetWorldRotation(u.rotator(0,e.hold,0),false,V.origin_setters:hit_result(),false) end)
+   end
    if not ok_r then e.abs[k]=false end
-   return ok_r
+   return ok_r,ok_r and want==2
   end
+  -- V293 (a trial, off unless switched on): one part of their copy is posed and the other
+  -- parts simply follow its bones, the way the game itself hangs clothes on a body.
+  deps.follow=function(twin,lead)
+   if lead~=nil and data.other_arms.follow~=true then return false end
+   local ok_f=pcall(function() twin:SetLeaderPoseComponent(lead,true,false) end)
+   if not ok_f then ok_f=pcall(function() twin:SetMasterPoseComponent(lead,true) end) end
+   if lead~=nil and not e.follow_said then
+    e.follow_said=true
+    d.log('OTHER PLAYER '..id..' | trial: the parts of their copy follow one posed part | ok='..tostring(ok_f))
+   end
+   return ok_f
+  end
+  deps.follow_on=function() return data.other_arms.follow==true end
   deps.body_shift=function() return e.shift end
+  -- V308: while a hand with fingers is shown on their wrist, their own fixed hand is shrunk away
+  deps.hand_hidden=function(sign) local ph=e.ph;return ph~=nil and ph.shown[sign]==true end
+  e.wrist={}
+  deps.hand_at=function(sign,p) local w=e.wrist[sign];if not w then w={};e.wrist[sign]=w end;w.X,w.Y,w.Z=p.X,p.Y,p.Z;w.fresh=true end
   deps.head_turn=function() return e.look end
   deps.head_bone=function(names) for _,n in ipairs(names) do if n=='head' then return n end end;return nil end
   deps.bone_scale3=function(twin,name) local v=twin:GetBoneTransformByName(fname(name),0).Scale3D;return {X=v.X,Y=v.Y,Z=v.Z} end
@@ -1014,6 +1150,7 @@ function M.install(d)
    -- paused after errors: their own body comes back, the markers take over
    if not e.fault_handled then
     e.fault_handled=true
+    if e.ph then pcall(M.poses.other_hide,e) end -- V308
     other_put_back(e,'arms paused after errors')
     pcall(e.arms.shutdown,e.arms)
    end
@@ -1081,8 +1218,12 @@ function M.install(d)
    if ready.Mesh and not e.checked then e.checked=now;pcall(other_own_hands,e,'as their copy appears')
    elseif e.checked and e.checked~=true and now-e.checked>=6 then e.checked=true;pcall(other_own_hands,e,'6 s later') end
   end
-  if not e.arms:active() then return false end
+  if not e.arms:active() then
+   if e.ph then pcall(M.poses.other_hide,e) end
+   return false
+  end
   pcall(other_outline,e,now)
+  if e.outline then pcall(other_outline_watch,e,pawn,now) end
   -- V197: what they hold is checked 10 times a second (the game can put it back on their own body)
   if data.other_arms.items~=false and now>=(e.items_at or 0) then
    e.items_at=now+0.1
@@ -1150,6 +1291,12 @@ function M.install(d)
     d.log(string.format('OTHER PLAYER %s | CHECK | body_slid_to_headset_avg_cm=%.0f | things_on_copy=%d | in_hands=%d | put_back_on_copy=%d | network_turn_ahead_of_drawn_body_avg_deg=%.1f | cm_from_their_controller: %s',
      e.id,(e.shift_n or 0)>0 and e.shift_sum/e.shift_n or 0,all,held,e.reattached or 0,(e.yaw_gap_n or 0)>0 and e.yaw_gap/e.yaw_gap_n or 0,#parts>0 and table.concat(parts,' ') or 'none'))
     e.shift_sum,e.shift_n=0,0;e.yaw_gap,e.yaw_gap_n=0,0
+    local ph=e.ph
+    if ph and ((ph.placed or 0)>0 or (ph.unplaced or 0)>0) then
+     d.log(string.format('OTHER PLAYER %s | POSE HANDS | set on their arm\'s wrist=%d frames | not set=%d (%s) | arm wrist from where their controller puts the hand, avg cm=%.1f',
+      e.id,ph.placed or 0,ph.unplaced or 0,tostring(ph.unplaced_why or '-'),(ph.placed or 0)>0 and ph.off/ph.placed or 0))
+     ph.placed,ph.off,ph.unplaced,ph.unplaced_why=0,0,0,nil
+    end
    end)
   end
   for side,part in pairs({[1]=pose.r,[-1]=pose.l}) do
@@ -1159,11 +1306,33 @@ function M.install(d)
    -- the wrist sits behind the palm, which is at the controller
    e.targets[side]={X=part.p.X-ax*other.BACK,Y=part.p.Y-ay*other.BACK,Z=part.p.Z-az*other.BACK}
   end
+  -- V293: where their copy stands this frame (see hold_yaw)
+  e.hold_p=nil
+  if e.hold~=nil and data.other_arms.light~=false then
+   local rl=root:K2_GetComponentLocation()
+   e.hold_p={X=rl.X+(e.shift and e.shift.X or 0),Y=rl.Y+(e.shift and e.shift.Y or 0),Z=rl.Z}
+  end
   local started=os.clock()
   local oc=shared.afvr_other_cost
   if not oc then oc={pre=0,arms=0,aim=0};shared.afvr_other_cost=oc end
   oc.pre=(oc.pre or 0)+(started-now) -- V288: see the SHARE COST log line
+  -- V308: their hand poses (their own hands have no finger bones). Before the arms, so the
+  -- arms know this frame whether their own hand is to be shrunk away.
+  if M.poses and (e.ph or shared.afvr_peer_poses) then
+   local okp,whyp=pcall(M.poses.other,e,id,pose,now)
+   if not okp then
+    e.ph=e.ph or {hands={},shown={}}
+    if not e.ph.failed then
+     e.ph.failed=true
+     d.log('OTHER PLAYER '..tostring(id)..' | hand poses off for this player after an error; their own hands are shown | '..tostring(whyp))
+    end
+    pcall(M.poses.other_hide,e)
+   end
+  end
+  -- V314: a wrist is only used in the frame the arm gave it (see other_place)
+  if e.wrist then for _,w in pairs(e.wrist) do w.fresh=false end end
   e.arms:frame(root,facing)
+  if e.ph and not e.ph.failed then pcall(M.poses.other_place,e) end
   local after_arms=os.clock()
   oc.arms=(oc.arms or 0)+(after_arms-started)
   -- V200: a flashlight in their hand shines the way their controller points.
@@ -1291,6 +1460,7 @@ function M.install(d)
   local e=other.peers[id]
   if not e then return end
   other.peers[id]=nil
+  if e.ph then pcall(M.poses.other_drop,e) end -- V308: the hands with fingers made for them
   other_put_back(e,why or 'left')
   pcall(e.arms.shutdown,e.arms)
  end
@@ -1353,6 +1523,8 @@ function M.install(d)
   set_bone_scale=function(twin,name,size) twin:SetBoneScaleByName(fname(name),u.vector(size,size,size),1) end,
   place=function(twin,x,y,z,yaw) V.origin_setters:relative(twin,{X=x,Y=y,Z=z},{Pitch=0,Yaw=yaw,Roll=0},one) end})
  local body=body_lib.new({log=d.log,valid=valid,key=d.key,property=d.property,settings=data.body,arms=arms,helmet=helmet,
+  -- V299: the watch-height slider shows the height of the outfit now worn
+  outfit_changed=function(_,lift) pcall(d.config.setValue,'afvr_v92_watch_lift',lift,true) end,
   pawn=function() return S.local_pawn end,ready=function() return shared.isHeldWorldCurrent() end,
   name=function(c) return V.component_reads:name(c) end,
   asset=function(c) return V.component_reads:asset_name(c) end,
@@ -1445,6 +1617,7 @@ function M.install(d)
  data.pointer=type(data.pointer)=='table' and data.pointer or {}
  if data.pointer.steady==nil then data.pointer.steady=true end
  data.pointer.smooth=math.max(0,math.min(1,tonumber(data.pointer.smooth) or 0.5))
+ local v104={} -- V342: the in-game PC as a giant monitor (filled further down)
  local v94={poses={},boxes=nil,boxes_at=-100,target=nil,target_at=-100,target_logs=0,pc_open=false,
   watch_elapsed=0,probes=0,probe_due=nil,trigger_down=false,ui={}}
  -- V95: which space the core reads the hidden gun's muzzle socket in.
@@ -1473,11 +1646,56 @@ function M.install(d)
     n=n+1;if n>400 then break end
     if valid(w) then
      local ok,focus=pcall(function() return w:HasKeyboardFocus()==true or w:HasFocusedDescendants()==true end)
-     if ok and focus==true then return identity(w) or class_name end
+     if ok and focus==true then v94.kb_seen={w=w,at=os.clock()};return identity(w) or class_name end -- V337: the keyboard takes it from here
     end
    end
   end
   return nil
+ end
+ -- V311: the text chat box must not hold the keyboard. On the second PC the chat box had the
+ -- keyboard 17 s after spawning ("our character could not move at the start"): while it has it
+ -- the game takes no movement, and the headset software may bring up its own keyboard, which
+ -- takes the controllers away. Twice a second the chat box (found once, then only asked) is
+ -- checked; if it has the keyboard, the keyboard goes back to the game - what the game itself
+ -- does when a menu closes.
+ v94.chat={scan_at=0,boxes={},n=0,found=0}
+ -- V312: second PC, V311 log: three more freezes with the chat box holding the keyboard and
+ -- not one caught - only the first four boxes by name were kept, and those were the game's
+ -- patterns for the box, not the one on screen. Now every chat input line that is really in
+ -- use is kept (looked for again every 10 s) and asked ten times a second. (What gave the
+ -- chat box the keyboard there was the A button bound to "open chat" in the game's own
+ -- settings; the players removed that binding. This stays as a safety net.)
+ function v94.chat_guard(now)
+  local chat=v94.chat
+  if data.chat_guard==false then return end
+  if v94.kb_shown==true then return end -- V337: the keyboard is up: the chat line may be typed in
+  if now>=chat.scan_at then
+   chat.scan_at=now+10
+   local boxes,n={},0
+   for _,w in pairs(widgets_of('Class /Script/UMG.EditableTextBox')) do
+    n=n+1;if n>600 or #boxes>=24 then break end
+    if valid(w) then
+     local name=identity(w)
+     if name and name:find('TextChatBox',1,true) and name:find('/Engine/Transient',1,true) then boxes[#boxes+1]=w end
+    end
+   end
+   chat.boxes=boxes
+   if #boxes~=chat.found then
+    chat.found=#boxes
+    d.log('CHAT BOX guard | chat input lines in use='..#boxes..' | looked at '..n..' text boxes')
+   end
+  end
+  for _,box in ipairs(chat.boxes) do
+   if valid(box) then
+    local ok,focus=pcall(function() return box:HasKeyboardFocus()==true or box:HasFocusedDescendants()==true end)
+    if ok and focus==true then
+     local done=false
+     if WidgetBlueprintLibrary then done=pcall(function() WidgetBlueprintLibrary:SetFocusToGameViewport() end) end
+     chat.n=chat.n+1
+     if chat.n<=12 then d.log(string.format('CHAT BOX had the keyboard; handed back to the game | time=%d | ok=%s | menu_pointer=%s',chat.n,tostring(done),tostring(S.vr_pointer_mode or 'inactive'))) end
+    end
+   end
+  end
  end
  local watch=watch_lib.new({log=d.log,
   poses=function()
@@ -1512,6 +1730,47 @@ function M.install(d)
    return string.format('menu_pointer=%s | pc_open=%s | held=%s | uevr_using_controllers=%s | hmd_active=%s | uevr_menu_open=%s',
     tostring(S.vr_pointer_mode or 'inactive'),tostring(S.pc_overlay_active==true),tostring(S.held_category or 'none'),using,hmd,drawing)
   end})
+ -- V307: do the buttons reach the GAME, and has the game locked its controls?
+ -- (libs/abiotic_input_reach.lua). Each key has a structure of its own: the shared one
+ -- belongs to the menu pointer's click and must never be renamed.
+ local reach=reach_lib.new({log=d.log,
+  pads=function() return shared.afvr_final_pad end,
+  ask=function(key)
+   local pc=uevr.api:get_player_controller(0)
+   if not valid(pc) then return nil end
+   local keys=v94.keys
+   if not keys then keys={};v94.keys=keys end
+   local k=keys[key]
+   if not k then
+    k=u.get_struct_object('ScriptStruct /Script/InputCore.Key',false)
+    k.KeyName=u.fname_from_string(key)
+    keys[key]=k
+   end
+   return pc:IsInputKeyDown(k)==true
+  end,
+  blocked=function()
+   if S.vr_pointer_active==true or S.pc_overlay_active==true or S.respawn_window_active==true or S.transition_active==true
+    or shared.afvr_menu_open==true or not valid(S.local_pawn) then return true end
+   local ok,on=pcall(uevr.params.functions.is_drawing_ui)
+   return ok and on==true
+  end,
+  -- asked just before the game is questioned: the game's own wheel (hotbar, emotes) is
+  -- open. A wheel is meant to have the buttons, so nothing is asked and nothing is touched.
+  busy=function()
+   local w=v94.wheel
+   return w~=nil and w.wheel_open~=nil and w.wheel_open()==true
+  end,
+  fix=function()
+   if data.input_fix==false then error('switched off in the menu (Controller tracking)') end
+   if not WidgetBlueprintLibrary then error('WidgetBlueprintLibrary unavailable') end
+   WidgetBlueprintLibrary:SetFocusToGameViewport()
+  end,
+  lock=function(name)
+   local pawn=S.local_pawn
+   if not valid(pawn) then return nil end
+   return pawn[name]==true
+  end,
+  context=function() return string.format('held=%s | menu_pointer=%s',tostring(S.held_category or 'none'),tostring(S.vr_pointer_mode or 'inactive')) end})
  -- RIGHT stick at a PC: scroll what the pointer is over, resize the screen.
  -- V96: is this widget, and everything it sits inside, switched on? A list
  -- in a PC program that is not open keeps "visible" on itself.
@@ -1615,6 +1874,9 @@ function M.install(d)
  local pc=pc_lib.new({settings=data.pc,log=d.log,save=function() save();pcall(d.config.setValue,'afvr_v94_pc_zoom',data.pc.zoom,true) end,
   scroll=scroll,
   begin=function()
+   -- V342: on the giant monitor the PC is not on UEVR's flat picture; its size is the monitor's
+   if v104.world_pc and v104.world_pc() then v94.ui.world=true;v94.ui.base=nil;v94.boxes=nil;v94.target=nil;return end
+   v94.ui.world=nil
    local current=tonumber(mod_value('UI_Size'))
    if not current or current<=0 then error('UEVR UI size could not be read') end
    v94.ui.base=current;v94.ui.zoomed=nil
@@ -1622,8 +1884,11 @@ function M.install(d)
    v94.boxes=nil;v94.target=nil
   end,
   set_zoom=function(z)
+   if v94.ui.world then return v104.set_zoom(z) end -- V342
    local base=v94.ui.base
    if not base then error('no PC session') end
+   -- V340: on the tablet the PC's size is the tablet's (both triggers); the zoom would fight it
+   if v94.pc_on_tablet and v94.pc_on_tablet() then return (v94.ui.zoomed or base)/base end
    local target=pc_lib.zoomed_size(base,z,10)
    -- V103: a menu brought nearer is smaller by the same factor.
    local shown=math.max(0.5,target*((v94.ui_scale and v94.ui_scale()) or 1))
@@ -1633,6 +1898,7 @@ function M.install(d)
    return target/base
   end,
   finish=function()
+   if v94.ui.world then v94.ui.world=nil;v94.boxes=nil;v94.target=nil;return end -- V342
    local base=v94.ui.base
    v94.boxes=nil;v94.target=nil
    if not base then return end
@@ -2002,6 +2268,8 @@ function M.install(d)
  -- V139: by default a held melee weapon never moves when it touches something
  if data.weapon.melee_wall_move==nil then data.weapon.melee_wall_move=false end
  local wall=wall_lib.new({settings=data.weapon,log=d.log,now=os.clock,
+  -- V328: a weapon with a wide head (sledgehammer, axe, pickaxe ...) brings its head's real edges
+  head=function(name) local h=weapon_shapes.find(name);return h and weapon_shapes.lines(h) or nil end,
   buzz=function(strength,time) pcall(V.pulse_haptic,right,time,160.0,strength,'melee') end,
   -- The game's own melee impact effect (sparks / dust and the surface's
   -- sound), played for you only, where the weapon touched.
@@ -2145,7 +2413,7 @@ function M.install(d)
   -- V228: where the tablet goes (nil = this menu opens as the big panel)
   tablet=function(pose,following) return v103.tab_target and v103.tab_target(pose,following) or nil end,
   -- V278: with the true-picture tablet on, the picture is out of sight while UEVR lines up
-  prepark=function() return v103.nat_on~=nil and v103.nat_on() and S.pc_overlay_active~=true and menu_view.base==nil end,
+  prepark=function() return v103.nat_on~=nil and v103.nat_on() and (S.pc_overlay_active~=true or v103.pc_tab()) and menu_view.base==nil end,
   -- Head, standing origin and view offset in UEVR's room space.
   pose=function() return v103.room_pose() end,
   -- Metres of free space straight ahead of the head (nil = nothing nearer than the menu).
@@ -2207,6 +2475,7 @@ function M.install(d)
    v146.vec=v146.vec or UEVR_Vector3f.new();v146.quat=v146.quat or UEVR_Quaternionf.new()
    vr.get_pose(vr.get_left_controller_index(),v146.vec,v146.quat)
    v146.centre={x=v146.vec.x,y=v146.vec.y,z=v146.vec.z}
+   v146.smooth=v146.drag.smooth_new();v146.smooth_at=nil -- V343
    local pose=v103.room_pose()
    v146.right,v146.up=v146.drag.axes(ui_place_lib.rotate(pose.head_rotation,{x=0,y=0,z=-1}))
   end
@@ -2216,7 +2485,11 @@ function M.install(d)
   if not r then return end
   if v146.centre then
    vr.get_pose(vr.get_left_controller_index(),v146.vec,v146.quat)
-   local x,y,on=v146.drag.stick(v146.centre,{x=v146.vec.x,y=v146.vec.y,z=v146.vec.z},v146.right,v146.up)
+   -- V343: smoothed (hand tremble no longer shakes the highlight or flips between two slots)
+   local now=os.clock()
+   local step=now-(v146.smooth_at or now);v146.smooth_at=now
+   v146.smooth=v146.smooth or v146.drag.smooth_new()
+   local x,y,on=v146.drag.smooth(v146.smooth,v146.centre,{x=v146.vec.x,y=v146.vec.y,z=v146.vec.z},v146.right,v146.up,step>0 and step or 0.011)
    -- V161: the game's own path (custom input) did not move the wheel (always the top
    -- slot), so the slot is also set directly from the hand's direction
    -- V163: the wheel's highlight follows its own input direction, which it reads
@@ -2229,7 +2502,7 @@ function M.install(d)
    if on then
     local n=0;pcall(function() n=tonumber(r.Segments) or 0 end)
     if n<=0 then pcall(function() n=#r.Children end) end
-    local want=v146.drag.slot(x,y,n,v146.clockwise~=false)
+    local want=v146.drag.slot_sticky(v146.smooth,x,y,n,v146.clockwise~=false)
     local cur=nil;pcall(function() cur=tonumber(r.Index) end)
     -- the first time the wheel lands on the opposite slot, up/down is the other way round
     if want and cur~=nil and v146.flip_y==nil and n>0 then
@@ -2276,6 +2549,7 @@ function M.install(d)
   if ok and (out.RadialOpen==true or out.result==true) then return true end
   return false
  end
+ v94.wheel=v146 -- V307: the input check asks this before it questions the game
  function v146.wheel_frame()
   -- V254: while the wheel is closed the game is asked 20 times a second (every frame cost ~5 calls)
   local now_w=os.clock()
@@ -2615,8 +2889,7 @@ function M.install(d)
   end
   if inv and v256.lines<40 and os.clock()>=v256.next then
    v256.next=os.clock()+1;v256.lines=v256.lines+1
-   local raw=nil
-   for _,r in pairs(shared.afvr_raw_pad or {}) do if type(r)=='table' and os.clock()-(r.at or 0)<0.5 then raw=r;break end end
+   local raw=M.raw_pad_all(os.clock()) -- V336: every controller slot together (see raw_pad_all)
    local sent=shared.afvr_pad_sent or {}
    local speed=nil
    pcall(function() local v=(S.v266_ride and S.v266_ride.vehicle or S.local_pawn):GetVelocity();speed=math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) end)
@@ -2636,7 +2909,26 @@ function M.install(d)
  -- none, a wheel-sized place in front of your chest, fixed to the vehicle. Full lock at
  -- LOCK_DEG of turn; let go and it runs back to the middle.
  -- The log says what was found (VEHICLE STUDY lists the vehicle's parts once per kind).
- local v266={LOCK_DEG=120,REACH_CM=34,DROP_CM=75,BACK_DEG_S=260,wheel=nil,hands={},angle=0,studied={},logs=0,next_log=0}
+ local v266={LOCK_DEG=120,REACH_CM=34,DROP_CM=75,BACK_DEG_S=260,wheel=nil,hands={},angle=0,studied={},logs=0,next_log=0,was_down={}}
+ -- V336: what the controllers do, all slots together. (The game reads a second controller slot
+ -- on some headsets - Steam's own gamepad, always at rest. The log lines took the first slot
+ -- they found and so said "stick 0, buttons 0" while the vehicle was doing 7 m/s.)
+ function M.raw_pad_all(now)
+  local out=nil
+  for _,r in pairs(shared.afvr_raw_pad or {}) do
+   if type(r)=='table' and now-(r.at or 0)<0.5 then
+    out=out or {sThumbLX=0,sThumbLY=0,sThumbRX=0,sThumbRY=0,bLeftTrigger=0,bRightTrigger=0,wButtons=0}
+    for _,k in ipairs({'sThumbLX','sThumbLY','sThumbRX','sThumbRY'}) do
+     local v=tonumber(r[k]) or 0
+     if math.abs(v)>math.abs(out[k]) then out[k]=v end
+    end
+    out.bLeftTrigger=math.max(out.bLeftTrigger,tonumber(r.bLeftTrigger) or 0)
+    out.bRightTrigger=math.max(out.bRightTrigger,tonumber(r.bRightTrigger) or 0)
+    out.wButtons=out.wButtons|(math.tointeger(tonumber(r.wButtons) or 0) or 0)
+   end
+  end
+  return out
+ end
  function v266.vec(l) return {x=l.X,y=l.Y,z=l.Z} end
  -- V267: the wheel's place, kept per kind of vehicle in the vehicle's own frame (world units):
  -- centre lx,ly,lz; the wheel's axis ax,ay,az (pointing away from the driver); radius r_cm.
@@ -2696,6 +2988,25 @@ function M.install(d)
   local z=v266.norm({x=up.x-d*x.x,y=up.y-d*x.y,z=up.z-d*x.z}) or {x=-1,y=0,z=0}
   return x,v266.cross(z,x),z
  end
+ -- V341 ("the grip placement for the wheel is about 6 inches below the actual wheel"): the place
+ -- was the wheel's BONE. Read in the game's files (SK_Vehicle_Forklift_Skeleton): that bone
+ -- stands at 36.9, 0, 114.0 in the forklift, 86 cm from the driver's eyes, and its Y axis
+ -- points straight away from them - it is the turning axis, the column. A bone only has to
+ -- lie ON that axis; where along it the rim is, the skeleton does not say. Seen in the
+ -- headset the rim is about 15 cm higher than the hands were shown, which along this column
+ -- (it climbs 0.86 cm per cm) is 17 cm further up it, towards the driver. So the wheel's place
+ -- is the bone carried that far up the column. Per kind of vehicle; data.wheel_up[class] (cm)
+ -- overrides. Other vehicles: 0 until they have been looked at (their models are needed).
+ v266.UP_COLUMN_CM={ABF_Vehicle_Forklift_C=17}
+ function v266.up_column(w,k)
+  local P=w.place
+  if not P or not w.bone then return 0 end
+  local own=type(data.wheel_up)=='table' and tonumber(data.wheel_up[w.class]) or nil
+  local up=own or v266.UP_COLUMN_CM[w.class] or 0
+  if up~=0 then P.lx,P.ly,P.lz=P.lx-P.ax*up*k,P.ly-P.ay*up*k,P.lz-P.az*up*k end
+  w.up_column=up
+  return up
+ end
  v266.RAISE_BELOW_CM=48 -- V270
  v266.SIT_BELOW_CM=38
  function v266.find(vehicle,k)
@@ -2706,7 +3017,9 @@ function M.install(d)
   local h=anchor and v266.vec(anchor:K2_GetComponentLocation()) or v266.vec(vehicle:K2_GetActorLocation())
   local hl=v266.local_of(vehicle,h)
   data.wheel_places=type(data.wheel_places)=='table' and data.wheel_places or {}
-  local saved=data.wheel_places[cls]
+  -- V332 ("real steering ... we had a fake wheel floating above the visual one"): the place is
+  -- always the game's own wheel now. No place of your own, no lifting it towards your hands.
+  local saved=nil
   if type(saved)=='table' and tonumber(saved.lx) and tonumber(saved.ax) then
    w.place={lx=saved.lx,ly=saved.ly,lz=saved.lz,ax=saved.ax,ay=saved.ay,az=saved.az,r_cm=tonumber(saved.r_cm) or 18}
    w.what='your own place (set with both grips)'
@@ -2766,7 +3079,8 @@ function M.install(d)
     -- higher (playing standing, or a tall play height), so that wheel looked far too low.
     -- When it is more than RAISE_BELOW_CM under your head it is lifted to SIT_BELOW_CM under it.
     local below=(hl.z-c.z)/k
-    if data.wheel_raise~=false and below>v266.RAISE_BELOW_CM then
+    w.below=below
+    if false then -- V332: never lifted (that put the grab place above the wheel you see)
      c.z=hl.z-v266.SIT_BELOW_CM*k
      w.raised=below-v266.SIT_BELOW_CM
      w.what=w.what..string.format(' | raised %.0f cm to your hands (it was %.0f cm under your head)',w.raised,below)
@@ -2774,16 +3088,97 @@ function M.install(d)
    else c={x=hl.x+40*k,y=hl.y,z=hl.z-32*k};w.what='a place 40 cm in front of and 32 cm below your head (squeeze both grips away from it for 1.2 s to put it between your hands)' end
    local a=w.bone_axis and v266.dir_local(vehicle,w.bone_axis) or v266.norm({x=c.x-hl.x,y=c.y-hl.y,z=c.z-hl.z}) or {x=1,y=0,z=0}
    w.place={lx=c.x,ly=c.y,lz=c.z,ax=a.x,ay=a.y,az=a.z,r_cm=w.bone and 17 or 18}
+   pcall(v266.up_column,w,k) -- V341
   end
-  d.log(string.format('VEHICLE WHEEL | %s | steering wheel = %s | radius %.0f cm',cls,tostring(w.what),w.place.r_cm))
+  d.log(string.format('VEHICLE WHEEL | %s | steering wheel = %s | radius %.0f cm | %s cm under your head',cls,tostring(w.what),w.place.r_cm,w.below and string.format('%.0f',w.below) or '?'))
   return w
+ end
+ -- V337: the two grips as the headset reports them (the SteamVR / OpenXR "Grip" action)
+ function v266.grips()
+  local l,r=false,false
+  pcall(function()
+   local vr=uevr.params.vr
+   v266.grip_handle=v266.grip_handle or vr.get_action_handle('/actions/default/in/Grip')
+   l=vr.is_action_active(v266.grip_handle,vr.get_left_joystick_source())==true
+   r=vr.is_action_active(v266.grip_handle,vr.get_right_joystick_source())==true
+  end)
+  return l,r
  end
  function v266.centre(w)
   if not valid(w.vehicle) then return nil end
   return v266.world_of(w.vehicle,{x=w.place.lx,y=w.place.ly,z=w.place.lz})
  end
+ -- V336 ("can't grip wheel at all"): the wheel's column was chosen at the moment the ride
+ -- began, from where your head was THEN - still beside the vehicle, climbing in. From there
+ -- the bone's sideways axis can look like the column, and the place to grab lay across the
+ -- cab instead of towards you. It is chosen again one second into the ride, from your seat.
+ function v266.refresh_axis(w,head)
+  if not w.bone or not valid(w.bone_comp) or not valid(w.vehicle) then return end
+  local found=v266.vec(w.bone_comp:GetSocketLocation(w.bone))
+  local r=w.bone_comp:GetSocketRotation(w.bone)
+  local toward=v266.norm({x=found.x-head.x,y=found.y-head.y,z=found.z-head.z})
+  if not toward then return end
+  local ax,ay,az=v266.rot_axes({Pitch=r.Pitch,Yaw=r.Yaw,Roll=r.Roll})
+  local col=v266.column({ax,ay,az},toward)
+  if not col then return end
+  local a=v266.dir_local(w.vehicle,col)
+  local c=v266.local_of(w.vehicle,found)
+  local P=w.place
+  local same=a.x*P.ax+a.y*P.ay+a.z*P.az
+  P.lx,P.ly,P.lz,P.ax,P.ay,P.az=c.x,c.y,c.z,a.x,a.y,a.z
+  local k=tonumber(mod_value('VR_WorldScale')) or 1
+  do -- V341: the rim is up the column from the bone
+   local ok,up=pcall(v266.up_column,w,k)
+   if ok and (tonumber(up) or 0)~=0 then d.log(string.format('VEHICLE WHEEL | %s | the wheel\'s rim is taken %.0f cm up its column from the bone (where it is seen in the headset)',tostring(w.class),up)) end
+  end
+  d.log(string.format('VEHICLE WHEEL | seen from your seat: the wheel is %.0f cm from your head (%.0f cm lower) | its column %s | grab it with a grip anywhere between the wheel and your chest',
+   math.sqrt((found.x-head.x)^2+(found.y-head.y)^2+(found.z-head.z)^2)/k,(head.z-found.z)/k,
+   same>=0.9 and 'as found when you got in' or string.format('was chosen again (it was %.0f degrees off)',math.deg(math.acos(math.max(-1,math.min(1,same)))))))
+ end
+ -- how far a point is from the line between two points (world units)
+ function v266.seg_dist(p,a,b)
+  local abx,aby,abz=b.x-a.x,b.y-a.y,b.z-a.z
+  local l2=abx*abx+aby*aby+abz*abz
+  local t=l2>1e-6 and ((p.x-a.x)*abx+(p.y-a.y)*aby+(p.z-a.z)*abz)/l2 or 0
+  t=math.max(0,math.min(1,t))
+  local x,y,z=a.x+abx*t-p.x,a.y+aby*t-p.y,a.z+abz*t-p.z
+  return math.sqrt(x*x+y*y+z*z)
+ end
+ -- V336 ("I want the body to be locked forward relative to the vehicle ... When turning, the
+ -- body doesn't follow forward. I can be facing left or right after turning the vehicle."):
+ -- the game's camera in a vehicle looks where the view was pointed, not where the vehicle
+ -- points, so every bend left you facing out of a side window. Now each frame of a ride the
+ -- view is turned by exactly what the vehicle turned (added to the game's own view direction
+ -- - the same thing UEVR's snap turn and the right stick do). Your head still looks around
+ -- freely. Off: data.vehicle_follow=false or shared.afvr_vehicle_follow=false.
+ function v266.follow()
+  local ride=S.v266_ride
+  if not ride or not valid(ride.vehicle) or data.vehicle_follow==false or shared.afvr_vehicle_follow==false then v266.fol=nil;return end
+  local yaw=tonumber(ride.vehicle:K2_GetActorRotation().Yaw)
+  if not yaw then return end
+  local f=v266.fol
+  if not f or f.ride~=ride then
+   v266.fol={ride=ride,yaw=yaw,carry=0,total=0,told=0}
+   d.log('VEHICLE VIEW | your view turns with the vehicle: you keep facing its front through every bend (your head still looks around)')
+   return
+  end
+  local dl=v266.wrap(yaw-f.yaw);f.yaw=yaw
+  if dl~=dl or math.abs(dl)>40 then return end -- the vehicle was put somewhere else: not a turn
+  f.carry=f.carry+dl
+  if math.abs(f.carry)<0.02 then return end
+  local pc=uevr.api:get_player_controller(0)
+  if not valid(pc) then return end
+  local r=pc:GetControlRotation()
+  pc:SetControlRotation(u.rotator(r.Pitch,r.Yaw+f.carry,r.Roll))
+  f.total=f.total+math.abs(f.carry);f.carry=0
+  if f.told<3 and f.total>=90*(f.told+1) then
+   f.told=f.told+1
+   d.log(string.format('VEHICLE VIEW | turned with the vehicle so far: %.0f degrees',f.total))
+  end
+ end
  -- the wheel you see: our own parts, fastened to the vehicle; turns with the wheel's angle
  v266.RIM_PARTS=18
+ v266.SIDES={{'LEFT','L'},{'RIGHT','R'}}
  function v266.part(tag,r,g,b)
   local c=u.createStaticMeshComponent('StaticMesh /Engine/BasicShapes/Cylinder.Cylinder',{visible=true,collisionEnabled=false,tag=tag})
   if not valid(c) then return nil end
@@ -2897,6 +3292,23 @@ function M.install(d)
   return math.deg(math.atan(b,a))
  end
  function v266.wrap(deg) deg=(deg+180)%360-180;return deg end
+ -- V340 ("grip works now, I want to actually hold the wheel"): the place on the wheel's rim at
+ -- an angle round the column, in the vehicle's own frame. The angle is counted exactly as
+ -- v266.hand_angle counts it (0 = the rim's top as the driver sees it), so a hand that takes
+ -- the wheel at 40 degrees is shown on the rim at 40 degrees. k: world units per cm.
+ function v266.rim_local(place,deg,k)
+  local ax,_,az=v266.axes(place)
+  local nx,ny,nz=-ax.x,-ax.y,-ax.z -- towards the driver
+  local ud=az.x*nx+az.y*ny+az.z*nz
+  local e1x,e1y,e1z=az.x-ud*nx,az.y-ud*ny,az.z-ud*nz
+  local el=math.sqrt(e1x*e1x+e1y*e1y+e1z*e1z)
+  if el<1e-4 then return nil end
+  e1x,e1y,e1z=e1x/el,e1y/el,e1z/el
+  local e2x,e2y,e2z=ny*e1z-nz*e1y,nz*e1x-nx*e1z,nx*e1y-ny*e1x
+  local r=(tonumber(place.r_cm) or 17)*(k or 1)
+  local c,sn=math.cos(math.rad(deg))*r,math.sin(math.rad(deg))*r
+  return {x=place.lx+e1x*c+e2x*sn,y=place.ly+e1y*c+e2y*sn,z=place.lz+e1z*c+e2z*sn}
+ end
  -- V266: "Cant turn on watch ... wasnt visible. It was triggering, I can see the hand animation."
  -- Nothing in the 2026-11-23 log says why. So: whenever the game says you are looking at the
  -- watch (IsViewingWristwatch), 0.6 s later the log gets one line with what each watch part
@@ -2981,17 +3393,80 @@ function M.install(d)
  end
  function v266.watch_frame(now)
   if now<(v266.watch_next or 0) then return end
-  v266.watch_next=now+0.2
+  v266.watch_next=now+0.1
   local pawn=S.local_pawn
   if not valid(pawn) or S.transition_active==true then return end
   local viewing=peek(pawn,'IsViewingWristwatch')==true
   local proxy=V.watch_proxy
+  -- V335 ("turn on watch when I look at it"): the face comes on when you LOOK at the watch -
+  -- it is within 75 cm, where a watch is read (V343: up to 28 degrees to the side, 18 above to 52
+  -- below the middle of your view; V335 wanted it within 21 degrees of the middle, which a watch
+  -- held up to be read almost never is) and its face is turned towards you (not seen edge-on, as
+  -- when the hand holds a gun's front grip) - for a third of a second. It goes off 0.8 s after you look away. Only with
+  -- the watch face set to "Native game toggle"; "Always ON / OFF" stay as chosen.
+  -- Off: data.watch_look=false.
+  do
+   local seen=false
+   local p=proxy and proxy.current or nil
+   if data.watch_look~=false and shared.afvr_watch_look~=false and p and valid(p.face) and (proxy.mode=='native' or v266.gaze_on or v266.watch_forced) then
+    pcall(function()
+     local anchor=ensure_head_anchor()
+     local hl=anchor:K2_GetComponentLocation()
+     local wl=p.face:K2_GetComponentLocation()
+     local k=tonumber(mod_value('VR_WorldScale')) or 1
+     local dx,dy,dz=wl.X-hl.X,wl.Y-hl.Y,wl.Z-hl.Z
+     local far=math.sqrt(dx*dx+dy*dy+dz*dz)
+     if far>1 and far/k<=watch_lib.LOOK.far_cm then
+      -- V343: the rule is in libs/abiotic_watch_proxy.lua (a watch is read with the eyes turned down)
+      local ok,_,side,up,square=watch_lib.looked_at(dx,dy,dz,anchor:GetForwardVector(),anchor:GetRightVector(),anchor:GetUpVector(),p.face:GetForwardVector(),v266.gaze_on)
+      seen=ok==true
+      v266.gaze_far=far/k
+      -- held up close and turned to you, yet not counted: said in the log (first 4 times), with the angles
+      local K=watch_lib.LOOK.keep
+      if not seen and not v266.gaze_on and far/k<=40 and side<=K.side and up<=K.up and up>=-K.down then
+       v266.gaze_near=v266.gaze_near or now
+       if now-v266.gaze_near>=1.5 and (v266.gaze_miss_logs or 0)<4 then
+        v266.gaze_miss_logs=(v266.gaze_miss_logs or 0)+1;v266.gaze_near=now+30
+        d.log(string.format('WATCH LOOK: the watch is held up %.0f cm away but is not counted as looked at | %.0f deg to the side, %.0f deg %s the middle of your view | its face turned to you %.2f (needs %.2f)',far/k,side,math.abs(up),up<0 and 'below' or 'above',square,watch_lib.LOOK.square))
+       end
+      else v266.gaze_near=nil end
+     else v266.gaze_near=nil end
+    end)
+   end
+   if seen then
+    v266.gaze_lost=nil
+    v266.gaze_since=v266.gaze_since or now
+    if not v266.gaze_on and now-v266.gaze_since>=0.3 then
+     v266.gaze_on=true
+     shared.afvr_watch_force=true
+     pcall(function() proxy:set_face_mode('on') end)
+     v266.gaze_times=(v266.gaze_times or 0)+1
+     if v266.gaze_times<=6 then d.log(string.format('WATCH LOOK: on (you looked at it, %.0f cm away) | times=%d',v266.gaze_far or 0,v266.gaze_times)) end
+    end
+   else
+    v266.gaze_since=nil
+    if v266.gaze_on then
+     v266.gaze_lost=v266.gaze_lost or now
+     if now-v266.gaze_lost>=0.8 then
+      v266.gaze_on=false;v266.gaze_lost=nil
+      if not v266.watch_forced then
+       shared.afvr_watch_force=false
+       pcall(function() proxy:set_face_mode('native') end)
+      end
+      if (v266.gaze_times or 0)<=6 then d.log('WATCH LOOK: off (you looked away)') end
+     end
+    end
+   end
+  end
   if viewing~=v266.viewing then
    v266.viewing=viewing
    v266.watch_at=viewing and now+0.6 or nil
    if not viewing and v266.watch_forced and proxy then
-    v266.watch_forced=false;shared.afvr_watch_force=false
-    pcall(function() proxy:set_face_mode('native') end)
+    v266.watch_forced=false
+    if not v266.gaze_on then -- V335: still looked at: it stays on
+     shared.afvr_watch_force=false
+     pcall(function() proxy:set_face_mode('native') end)
+    end
    end
   end
   if not (viewing and v266.watch_at and now>=v266.watch_at) then return end
@@ -3009,7 +3484,7 @@ function M.install(d)
     ..' | shown body: '..v266.flags(p and p.body)..' | shown face: '..v266.flags(p and p.face)
     ..' | game body: '..v266.flags(S.watch)..' | game face: '..v266.flags(S.watch_widget))
   end
-  if p and not open and proxy.mode=='native' and data.watch_force~=false then
+  if p and not open and (proxy.mode=='native' or v266.gaze_on) and data.watch_force~=false then
    v266.watch_forced=true;shared.afvr_watch_force=true
    pcall(function() proxy:set_face_mode('on') end)
    v266.watch_forces=(v266.watch_forces or 0)+1
@@ -3019,7 +3494,7 @@ function M.install(d)
  function v266.release_all(why)
   if v266.wheel or next(v266.hands) or v266.vis then
    v266.drop_visual()
-   v266.wheel=nil;v266.hands={};v266.angle=0;v266.placing=nil;shared.afvr_wheel=nil
+   v266.wheel=nil;v266.hands={};v266.angle=0;v266.placing=nil;shared.afvr_wheel=nil;shared.afvr_wheel_hold=nil
   end
  end
  -- V267: put the wheel between your hands. Both grips held for PLACE_S with neither hand at
@@ -3086,8 +3561,7 @@ function M.install(d)
   if not ride or not valid(ride.vehicle) then dv.ride=nil;return end
   if dv.ride~=ride then dv.ride=ride;dv.lines=0;dv.last=nil;dv.first_done=false end
   if dv.lines>=120 or now<dv.next then return end
-  local raw=nil
-  for _,r in pairs(shared.afvr_raw_pad or {}) do if type(r)=='table' and now-(r.at or 0)<0.5 then raw=r;break end end
+  local raw=M.raw_pad_all(now)
   local using=raw and (math.abs(tonumber(raw.sThumbLX) or 0)>6000 or math.abs(tonumber(raw.sThumbLY) or 0)>6000 or (tonumber(raw.bLeftTrigger) or 0)>30 or (tonumber(raw.bRightTrigger) or 0)>30)
   if using then dv.quiet_until=now+3 end
   if dv.first_done and now>dv.quiet_until then return end
@@ -3117,19 +3591,22 @@ function M.install(d)
  end
  function v266.frame(dt)
   local ride=S.v266_ride
-  if not ride or data.wheel==false or not valid(ride.vehicle) then v266.release_all();return end
+  if not ride or data.wheel_real==false or shared.afvr_real_wheel==false or not valid(ride.vehicle) then v266.release_all();return end
   local now=os.clock()
   local k=tonumber(mod_value('VR_WorldScale')) or 1
   if not v266.wheel or v266.wheel.vehicle~=ride.vehicle then
    v266.release_all()
    v266.wheel=v266.find(ride.vehicle,k)
-   pcall(v266.build_visual,v266.wheel,k)
+   -- V332: nothing is drawn and the game's own wheel is never hidden
   end
   local w=v266.wheel
-  local centre=v266.centre(w)
   local anchor=ensure_head_anchor()
-  if not centre or not anchor then return end
+  if not anchor then return end
   local head=v266.vec(anchor:K2_GetComponentLocation())
+  if not w.seated and now-(tonumber(ride.at) or 0)>=1.0 then w.seated=true;pcall(v266.refresh_axis,w,head) end
+  local centre=v266.centre(w)
+  if not centre then return end
+  local chest={x=head.x,y=head.y,z=head.z-25*k}
   local ax,_,az=v266.axes(w.place)
   local axis=v266.world_of(w.vehicle,ax,true)
   local up=v266.world_of(w.vehicle,az,true)
@@ -3137,6 +3614,16 @@ function M.install(d)
   local reach=math.max(22,w.place.r_cm+14)
   local buttons=0
   for _,r in pairs(shared.afvr_raw_pad or {}) do if type(r)=='table' and now-(r.at or 0)<0.5 then buttons=buttons|(tonumber(r.wButtons) or 0) end end
+  -- V337 ("still no grabbing the wheel"): the grips were read from the gamepad the game sees.
+  -- In the 2026-12-09 session the RIGHT grip was squeezed eight times in the vehicle (the
+  -- holsters, which ask the headset itself, logged each one) and not one of them showed
+  -- there; the left one showed once and was lost again at once. The grips are now asked of
+  -- the headset, the same way the holsters ask.
+  do
+   local gl,gr=v266.grips()
+   if gl then buttons=buttons|0x0100 end
+   if gr then buttons=buttons|0x0200 end
+  end
   local mask,held,sum=0,0,0
   local pos,near={}, {}
   local both=(buttons&0x0100)~=0 and (buttons&0x0200)~=0
@@ -3147,28 +3634,55 @@ function M.install(d)
     local p=v266.vec(c:K2_GetComponentLocation())
     pos[side.name]=p
     local far=math.sqrt((p.x-centre.x)^2+(p.y-centre.y)^2+(p.z-centre.z)^2)/k
-    near[side.name]=far<=reach
+    -- V332: the wheel sits where the SEATED body's hands are; standing up in the room your hands
+    -- are above it. A hand counts as "at the wheel" anywhere on the wheel's own column: within
+    -- reach of the column's line, from a little behind the wheel to 70 cm up the column
+    -- towards you. The angle round the column is the same wherever on it the hand is.
+    local vx,vy,vz=p.x-centre.x,p.y-centre.y,p.z-centre.z
+    local up_col=-(vx*axis.x+vy*axis.y+vz*axis.z)/k -- cm towards the driver, along the column
+    local side_cm=math.sqrt(math.max(0,far*far-up_col*up_col))
+    -- V336: and anywhere within 30 cm of the straight line from the wheel to your chest, or
+    -- within 38 cm of the wheel itself - whatever the column was taken to be
+    local line_cm=v266.seg_dist(p,centre,chest)/k
+    -- V337: 30 -> 45 cm (the one squeeze the log caught was a hand held where a real wheel
+    -- would be, 33 cm from that line)
+    local at_wheel=(side_cm<=reach and up_col>=-12 and up_col<=70) or line_cm<=45 or far<=45
+    local still_on=(side_cm<=v266.DROP_CM and up_col>=-25 and up_col<=95) or line_cm<=90
+    near[side.name]=at_wheel
     -- V267: a grip at the wheel is never the game's (no radial menu, nothing else)
-    if far<=reach or st then mask=mask|side.bit end
+    if at_wheel or st then mask=mask|side.bit end
     local down=(buttons&side.bit)~=0
     local a=v266.hand_angle(p,centre,eye,up)
-    if st and (not down or far>v266.DROP_CM or not a) then
+    if st and (not down or not still_on or not a) then
      v266.hands[side.name]=nil;st=nil
      pcall(V.pulse_haptic,side.hand,0.02,120.0,0.4,'menu')
-    elseif not st and down and a and far<=reach and not v266.placing then
-     st={last=a};v266.hands[side.name]=st
+    elseif not st and down and a and at_wheel and not v266.placing then
+     st={last=a,rim0=a,w0=v266.angle};v266.hands[side.name]=st -- V340: where on the rim it was taken
      v266.grabs=(v266.grabs or 0)+1
      pcall(V.pulse_haptic,side.hand,0.04,190.0,0.8,'menu')
-     if v266.grabs<=8 then d.log(string.format('VEHICLE WHEEL: %s hand on the wheel (%.0f cm from its middle) | times=%d',side.name,far,v266.grabs)) end
+     if v266.grabs<=8 then d.log(string.format('VEHICLE WHEEL: %s hand on the wheel | %.0f cm from the column, %.0f cm up it from the wheel | times=%d',side.name,side_cm,up_col,v266.grabs)) end
+    elseif not st and down and not v266.was_down[side.name] and (v266.miss_logs or 0)<12 then
+     -- V336: a grip squeezed that took nothing: the numbers, so the next log says why
+     v266.miss_logs=(v266.miss_logs or 0)+1
+     d.log(string.format('VEHICLE WHEEL: %s grip squeezed, wheel not taken | the hand is %.0f cm from the wheel, %.0f cm from the line wheel-to-chest, %.0f cm from the column and %.0f cm up it | angle=%s | (it is taken within 45 cm of that line)',
+      side.name,far,line_cm,side_cm,up_col,tostring(a and string.format('%.0f',a))))
     end
+    v266.was_down[side.name]=down
     if st then
      sum=sum+v266.wrap(a-st.last);st.last=a
      held=held+1
     end
-   elseif st then v266.hands[side.name]=nil end
+   else
+    if st then v266.hands[side.name]=nil end
+    if (buttons&side.bit)~=0 and not v266.was_down[side.name] and (v266.nohand_logs or 0)<4 then
+     v266.nohand_logs=(v266.nohand_logs or 0)+1
+     d.log('VEHICLE WHEEL: '..side.name..' grip squeezed, but that hand\'s controller has no place in the game just now (nothing can be taken)')
+    end
+    v266.was_down[side.name]=(buttons&side.bit)~=0
+   end
   end
   -- both grips away from the wheel: placing it between the hands
-  if both and held==0 and pos.LEFT and pos.RIGHT and not near.LEFT and not near.RIGHT then
+  if false and both and held==0 and pos.LEFT and pos.RIGHT and not near.LEFT and not near.RIGHT then -- V332: no placing
    mask=mask|0x0300
    if not v266.placing then v266.placing={at=now,ticks=0} end
    local e=now-v266.placing.at
@@ -3201,9 +3715,33 @@ function M.install(d)
   end
   pcall(v266.turn_visual)
   if held>0 or v266.angle~=0 or mask~=0 then
-   shared.afvr_wheel={x=(held>0 or v266.angle~=0) and v266.angle/v266.LOCK_DEG*32767 or nil,mask=mask,at=now}
+   -- V340: held = a hand is on the wheel (then the triggers are gas and reverse, hands script)
+   shared.afvr_wheel={x=(held>0 or v266.angle~=0) and v266.angle/v266.LOCK_DEG*32767 or nil,mask=mask,at=now,held=held>0}
   else
    shared.afvr_wheel=nil
+  end
+  -- V340: a hand that holds the wheel is SHOWN on its rim, where it took it, and goes round
+  -- with the wheel. The place is given in the vehicle's own frame; the hands script puts the
+  -- hand there with the vehicle as it stands at that moment (a place in the world would be a
+  -- frame old, and at speed the hand would trail behind the wheel).
+  if held>0 then
+   local hold=shared.afvr_wheel_hold
+   if type(hold)~='table' or hold.vehicle~=w.vehicle then hold={vehicle=w.vehicle};shared.afvr_wheel_hold=hold end
+   for _,key in ipairs(v266.SIDES) do
+    local st=v266.hands[key[1]]
+    local e=nil
+    if st and st.rim0 then
+     local l=v266.rim_local(w.place,st.rim0+(v266.angle-st.w0),k)
+     if l then e=hold[key[2]] or {};e.x,e.y,e.z,e.at=l.x,l.y,l.z,now end
+    end
+    hold[key[2]]=e
+   end
+   if not v266.hold_told then
+    v266.hold_told=true
+    d.log('VEHICLE WHEEL: a hand that holds the wheel is shown on its rim and goes round with it; while held, RIGHT trigger = gas, LEFT trigger = reverse')
+   end
+  elseif shared.afvr_wheel_hold~=nil then
+   shared.afvr_wheel_hold=nil
   end
   local yaw=nil;pcall(function() yaw=ride.vehicle:K2_GetActorRotation().Yaw end)
   if held>0 and now>=v266.next_log and v266.logs<30 and yaw and v266.yaw_was then
@@ -3926,7 +4464,10 @@ function M.install(d)
   end
   return M.live_lib.new({now=os.clock,log=d.log,
    enabled=function() return data.live_hands.enabled~=false end,
-   busy_right=function() return (tonumber(V.grip_pose_settle_remaining) or 0)>0 end,
+   -- V321: also while the core is still taking the game's grip for a newly held item (up to
+   -- 1.5 s). Copying started before that, remembered the fingers of the item held BEFORE (or an
+   -- open hand) as "how they were", and put those back on the new item when the animation ended.
+   busy_right=function() return (tonumber(V.grip_pose_settle_remaining) or 0)>0 or (tonumber(V.authored_finger_retry_remaining) or 0)>0 end,
    state=function()
     local fp=S.fp_arms
     if not valid(fp) then return nil end
@@ -3984,7 +4525,9 @@ function M.install(d)
     local pt=hand:GetBoneTransformByName(parent,0)
     hand:SetBoneRotationByName(bone,km:TransformRotation(pt,u.rotator(r.Pitch,r.Yaw,r.Roll)),0)
     return true
-   end})
+   end,
+   -- V324: a pulled trigger finger is let go before "how the fingers were" is read
+   before_capture=function(side) if side=='right' and M.trigger then M.trigger.drop(true,true) end end})
  end)()
  v120.live=live
  -- ---- V124: flush wrists (a full copy of the game's arms, bent onto the VR hands) --
@@ -4117,6 +4660,8 @@ function M.install(d)
  end
  if d.mouse and d.mouse.setPlaneProvider then
   d.mouse.setPlaneProvider(function(aspect)
+   local monitor=v104.panel and v104.panel() or nil -- V342: the giant monitor at a PC
+   if monitor then return monitor end
    local tilt=v103.tilt_panel and v103.tilt_panel() or nil -- V230
    if tilt then return tilt end
    local panel=ui_place:panel(aspect) or hud:panel(aspect)
@@ -4575,6 +5120,19 @@ function M.install(d)
  -- and the inventory keeps the keyboard the normal way (the V230-V276 "screen went dead").
  v103.nat={}
  function v103.nat_on() local T=data.tablet;return T.on==true and T.true_picture~=false end
+ -- V340 ("I want pc functionality on the tablet"): an in-game PC's screen is the same flat
+ -- picture the inventory is (the hands script moves the PC's own screen onto it), so it can go
+ -- on the true-picture tablet too: at the LEFT hand, carried with the LEFT trigger, resized
+ -- with both. Two differences from the inventory:
+ --  * it stands upright (no lean). The lean is made by pitching the game's view, and at a PC
+ --    the game's view is held still on purpose (the PC view lock); nothing here touches it.
+ --  * the PC's own zoom (scroll) is not used while it is on the tablet - resize the tablet.
+ -- LEFT hand down when the PC opens: the big screen in front of you, as before.
+ -- V341: "PC on tablet is a bad idea": off. It is only used when data.tablet.pc is set to true by hand.
+ function v103.pc_tab() return S.pc_overlay_active==true and data.tablet.pc==true and v103.nat_on() end
+ -- what the tablet is for right now: the inventory, or a PC
+ function v103.tab_menu() return v103.pc_tab() or v103.inv_open() end
+ v94.pc_on_tablet=function() return v103.nat.up==true and v103.nat.pc==true end
  function v103.nat_decoupled()
   local n=v103.nat
   local now=os.clock()
@@ -4653,7 +5211,7 @@ function M.install(d)
   if not anchor then return nil end
   local cm=100*(tonumber(mod_value('VR_WorldScale')) or 1)
   local aspect=v103.tab_aspect()
-  local lean_ok=v103.nat_decoupled()
+  local lean_ok=v103.nat_decoupled() and not v103.pc_tab() -- V340: a PC stands upright
   if not following then
    -- the LEFT hand must be held up and tracked, as for the other tablets (else: the big menu)
    if not lib.hand_ok(v103.left_hand(),pose.head) then return nil end
@@ -4670,6 +5228,11 @@ function M.install(d)
    v103.tab.opened=now
    n.dirty=true
    n.opens=(n.opens or 0)+1
+   n.pc=v103.pc_tab()
+   if n.pc then
+    n.pc_opens=(n.pc_opens or 0)+1
+    if n.pc_opens<=6 then d.log('TABLET (true picture): an in-game PC is on the tablet (upright; LEFT trigger carries it, both triggers resize it) | times='..n.pc_opens) end
+   end
   else
    n.frames=(n.frames or 0)+1
    -- the inventory was closed and opened again within the quarter second the menu takes to count as closed
@@ -4788,12 +5351,12 @@ function M.install(d)
   local T=data.tablet
   local z=v103.tilt
   if T.on~=true then z.active=false;return nil end
-  if S.pc_overlay_active==true or menu_view.base~=nil or S.respawn_window_active==true then z.active=false;return nil end
-  -- V262: only the inventory goes on a tablet. Every other menu opens as the big floating
+  if (S.pc_overlay_active==true and not v103.pc_tab()) or menu_view.base~=nil or S.respawn_window_active==true then z.active=false;return nil end
+  -- V262: only the inventory goes on a tablet (V340: and an in-game PC). Every other menu opens as the big floating
   -- menu, as it did before the tablets ("Menu huds shouldnt be tablet only inventory").
   -- data.tablet.others=true (HUD & Menus) = other menus on the upright tablet as in V228-V261.
   local n=v103.nat
-  if T.others~=true and not v103.inv_open() then
+  if T.others~=true and not v103.tab_menu() then
    z.active=false
    -- V278: the inventory has gone: its picture leaves the tablet at once (for the quarter
    -- second until the menu counts as closed, the HUD used to be shown on the tablet)
@@ -4804,7 +5367,7 @@ function M.install(d)
    return nil
   end
   -- V278: the true-picture tablet (the inventory only)
-  if v103.nat_on() and v103.inv_open() and (not following or n.up) then
+  if v103.nat_on() and v103.tab_menu() and (not following or n.up) then
    local okn,out=pcall(v103.nat_target,pose,following)
    if not okn then
     n.errors=(n.errors or 0)+1
@@ -4813,8 +5376,9 @@ function M.install(d)
    end
    if out or following then return out end
    n.up=false
+   if v103.pc_tab() then z.active=false;return nil end -- V340: LEFT hand down: the big PC screen, as before
   end
-  if n.up and not v103.inv_open() then n.up=false end
+  if n.up and not v103.tab_menu() then n.up=false end
   local t=v103.tab
   t.vec=t.vec or UEVR_Vector3f.new();t.quat=t.quat or UEVR_Quaternionf.new()
   vr.get_pose(vr.get_left_controller_index(),t.vec,t.quat)
@@ -5572,6 +6136,7 @@ function M.install(d)
   local z=v103.tilt
   -- V278: the true-picture tablet is carried the same way
   if data.tablet.grab==false or not (z.active or (v103.nat.up==true and not v103.nat.closing)) then return false end
+  if v103.kb_near==true or v103.kb_carry==true then return false end -- V337: the LEFT hand is on the keyboard: the trigger is the keyboard's
   -- a left-handed menu pointer clicks with the LEFT trigger: then the tablet stays on the hand
   local pointer_left=false
   pcall(function() pointer_left=S.settings.vr_pointer_hand==1 end)
@@ -5639,7 +6204,9 @@ function M.install(d)
     end
     z.size=nil
     save()
-    pcall(config.setValue,'afvr_v230_tilt_width',data.tablet.tilt_width_cm)
+    -- V307: was "config.setValue" - no such name here, so every resize ended in an error
+    -- (logged as "trigger step failed"): no buzz, and the menu slider kept the old size.
+    pcall(function() d.config.setValue('afvr_v230_tilt_width',data.tablet.tilt_width_cm,true) end)
     pcall(V.pulse_haptic,right,0.02,140.0,0.5,'menu')
     d.log(string.format('TILT TABLET: resized to %.0f cm wide (kept)',data.tablet.tilt_width_cm))
     -- it stays where it is; the LEFT trigger still held carries it on from here
@@ -5688,12 +6255,300 @@ function M.install(d)
   local function D(v) return {X=v.x,Y=v.y,Z=v.z} end
   return {world=true,center={X=f.c.x*cm,Y=f.c.y*cm,Z=f.c.z*cm},away=D(f.away),right=D(f.right),up=D(f.up),half_width=f.half_w*cm,half_height=f.half_h*cm}
  end
+ -- ---- V342: an in-game PC as a giant monitor where the real one stands ---------------------
+ -- See libs/abiotic_pc_monitor.lua. The core leaves the PC's screen on its monitor
+ -- (S.pc_overlay_world). Here the monitor's screen part is made big in place, your view is
+ -- kept on your own eyes, and the game's own screen pointer (the character's WidgetInteraction
+ -- part, which the game aims with the mouse) is aimed at the spot the menu pointer is on - so
+ -- hover, click, drag, typing and scrolling are the game's own. Anything that does not work
+ -- out -> the floating screen of V341 for the rest of the session (v104.fail), said in the log.
+ -- Cost: one property read a frame while the switch is on; with a PC open, the pointer part
+ -- and the dot are placed once a frame and three things are checked five times a second.
+ function v104.wanted() return data.pc.monitor~=false and v104.failed~=true end
+ function v104.world_pc() return S.pc_overlay_active==true and S.pc_overlay_world==true end
+ function v104.panel() local m=v104.m;return m and m.stage=='on' and m.panel or nil end
+ shared.afvr_pc_monitor=v104.wanted()
+ -- asked by the core at the moment it takes a PC: only a terminal the game says you are using
+ -- At a terminal? The game's flag, or its screen pointer being switched on (the game does that on
+ -- your own PC the moment you sit down; the flag comes from the host and can be a moment later).
+ function v104.at_terminal(pawn)
+  if not valid(pawn) then return false end
+  if peek(pawn,'IsUsingTerminal')==true then return true end
+  local wi=peek(pawn,'WidgetInteraction')
+  return valid(wi) and peek(wi,'bIsActive')==true
+ end
+ shared.afvr_pc_monitor_ok=function() return v104.wanted() and v104.at_terminal(S.local_pawn) end
+ function v104.vec(v) return {X=tonumber(v.X) or 0,Y=tonumber(v.Y) or 0,Z=tonumber(v.Z) or 0} end
+ function v104.rot(r) return {Pitch=tonumber(r.Pitch) or 0,Yaw=tonumber(r.Yaw) or 0,Roll=tonumber(r.Roll) or 0} end
+ function v104.key_lmb()
+  if not v104.key then
+   local k=u.get_struct_object('ScriptStruct /Script/InputCore.Key',false)
+   k.KeyName=u.fname_from_string('LeftMouseButton')
+   v104.key=k
+  end
+  return v104.key
+ end
+ function v104.game_lib()
+  if not valid(v104.lib) then v104.lib=u.find_default_instance('Class /Script/AbioticFactor.AbioticFunctionLibrary') end
+  return v104.lib
+ end
+ -- The game moves your view to a camera in front of the monitor (SetViewTargetWithBlend, 0.1 s).
+ -- It is put back on your own eyes at once and kept there while the PC is in use.
+ function v104.hold_view(pawn,now)
+  local z=v104.view
+  if now<(z.next or 0) then return z.ok==true end
+  local pcx=uevr.api:get_player_controller(0)
+  if pcx==nil then return false end
+  local target=nil
+  pcall(function() target=pcx:GetViewTarget() end)
+  if valid(target) and identity(target)==identity(pawn) then
+   z.ok=true;z.next=(now-z.since>1.0) and now+0.25 or 0
+   return true
+  end
+  z.ok=false;z.sets=(z.sets or 0)+1
+  local ok,err=pcall(function() pcx:SetViewTargetWithBlend(pawn,0.0,0,0.0,false) end)
+  if not ok and not z.err then z.err=tostring(err) end
+  return false
+ end
+ -- the real screen as it stands: middle, facing, size
+ function v104.read_screen(comp)
+  local piv=peek(comp,'Pivot')
+  if piv and (math.abs((tonumber(piv.X) or 0.5)-0.5)>0.01 or math.abs((tonumber(piv.Y) or 0.5)-0.5)>0.01) then return nil,'its screen is not centred on its part' end
+  local ds=nil
+  pcall(function() ds=comp:GetCurrentDrawSize() end)
+  if ds==nil or (tonumber(ds.X) or 0)<8 then ds=comp.DrawSize end
+  local sc=comp:K2_GetComponentScale()
+  return {c=v104.vec(comp:K2_GetComponentLocation()),n=v104.vec(comp:GetForwardVector()),up=v104.vec(comp:GetUpVector()),
+   w=(tonumber(ds.X) or 0)*math.abs(tonumber(sc.Y) or 0),h=(tonumber(ds.Y) or 0)*math.abs(tonumber(sc.Z) or 0)}
+ end
+ -- the screen part made big (or resized) from what was read when the PC opened
+ function v104.apply(m)
+  -- V343: the kind of terminal (database terminals stand lower and are drawn darker); read again on
+  -- every resize so the two sliders act at once
+  m.kind=monitor_lib.kind(m.class,data.pc)
+  local f,why=monitor_lib.frame(m.screen,m.head,v104.zoom or 1,m.kind.drop_cm)
+  if not f then return false,why end
+  V.origin_setters:world(m.comp,f.c,monitor_lib.rotation(m.rot,f.turn_deg))
+  V.origin_setters:scale(m.comp,{X=m.rel.s.X*f.k,Y=m.rel.s.Y*f.k,Z=m.rel.s.Z*f.k})
+  m.f=f;m.panel=monitor_lib.panel(f)
+  m.dot_rot=wall_lib.rotator(f.n,{X=-f.right.X,Y=-f.right.Y,Z=-f.right.Z},f.up)
+  m.dot_on=false
+  v104.tint(m)
+  return true
+ end
+ -- V343: the screen's own picture drawn darker for this kind of terminal (the part's tint; what it
+ -- was is put back when the PC closes)
+ function v104.tint(m)
+  local b=m.kind and m.kind.bright or 1
+  if m.tint_set==b or (b>=0.999 and not m.tint_was) then return end
+  local ok=pcall(function()
+   if not m.tint_was then local t=m.comp.TintColorAndOpacity;m.tint_was={R=tonumber(t.R) or 1,G=tonumber(t.G) or 1,B=tonumber(t.B) or 1,A=tonumber(t.A) or 1} end
+   local w=m.tint_was
+   m.comp:SetTintColorAndOpacity(u.color_from_rgba(w.R*b,w.G*b,w.B*b,w.A))
+  end)
+  m.tint_set=b
+  if not ok then m.tint_failed=true end
+ end
+ function v104.place(m,anchor)
+  local screen,why=v104.read_screen(m.comp)
+  if not screen then return false,why end
+  m.screen=screen
+  m.rot=v104.rot(m.comp:K2_GetComponentRotation())
+  m.rel={l=v104.vec(m.comp.RelativeLocation),r=v104.rot(m.comp.RelativeRotation),s=v104.vec(m.comp.RelativeScale3D)}
+  m.class='?'
+  pcall(function() m.class=m.comp:GetOwner():get_class():get_fname():to_string() end)
+  m.head=anchor and v104.vec(anchor:K2_GetComponentLocation()) or nil
+  local ok,why2=v104.apply(m)
+  if not ok then return false,why2 end
+  local at=v104.vec(m.comp:K2_GetComponentLocation())
+  if math.abs(at.X-m.f.c.X)+math.abs(at.Y-m.f.c.Y)+math.abs(at.Z-m.f.c.Z)>1.5 then return false,'the monitor\'s screen could not be moved' end
+  -- the game's own screen pointer: from "follows the mouse" to "points where it is put" (0 = World)
+  m.wi_src=tonumber(peek(m.wi,'InteractionSource'))
+  m.wi_rel={l=v104.vec(m.wi.RelativeLocation),r=v104.rot(m.wi.RelativeRotation),s=v104.vec(m.wi.RelativeScale3D)}
+  m.wi.InteractionSource=0
+  m.wi_changed=true
+  local src=tonumber(peek(m.wi,'InteractionSource'))
+  if src~=nil and src~=0 then return false,'the game\'s screen pointer could not be switched over' end
+  m.stage='on';m.on_at=os.clock()
+  local f,h=m.f,m.head
+  d.log(string.format('PC MONITOR on | %s (%s terminal) | real screen %.0f x %.0f cm -> %.0f x %.0f cm (x%.2f) | turned %.0f deg toward you | %.0f cm in front of the real one | %s | lowered by up to %.0f cm | drawn at brightness %.2f%s | game pointer mode was %s | view put back %d times',
+   tostring(m.class),m.kind.name,screen.w,screen.h,f.width,f.height,f.k,f.turn_deg,f.pull,
+   h and string.format('%.0f cm from your eyes, middle %.0f cm %s them (by itself it would be %.0f cm %s)',(h.X-f.c.X)*f.n.X+(h.Y-f.c.Y)*f.n.Y+(h.Z-f.c.Z)*f.n.Z,math.abs(h.Z-f.c.Z),h.Z>=f.c.Z and 'below' or 'above',math.abs(h.Z-f.own_z),h.Z>=f.own_z and 'below' or 'above') or 'no head place (not turned or lifted)',
+   m.kind.drop_cm,m.kind.bright,m.tint_failed and ' (could NOT be set)' or '',
+   tostring(m.wi_src),v104.view and v104.view.sets or 0))
+  return true
+ end
+ -- the dot where you point (the mouse arrow is on the flat picture, which is out of sight here)
+ function v104.dot_at(m,p)
+  if not valid(v104.dot) then
+   if not p or os.clock()<(v104.dot_retry or 0) then return end
+   v104.dot_retry=os.clock()+5
+   local c=hb_cube('AbioticVR_V342_PcDot',0.55,1.0,0.6)
+   if not valid(c) then return end
+   v104.dot=c;m.dot_on=false
+  end
+  if not p then
+   if m.dot_on~=nil then m.dot_on=nil;v104.dot:SetVisibility(false,false) end
+   return
+  end
+  local f=m.f
+  V.origin_setters:world(v104.dot,{X=p.X+f.n.X*0.3,Y=p.Y+f.n.Y*0.3,Z=p.Z+f.n.Z*0.3},m.dot_rot)
+  if m.dot_on~=true then
+   m.dot_on=true
+   local size=math.max(0.6,f.width/100)
+   V.origin_setters:scale(v104.dot,{X=0.002,Y=size/100,Z=size/100})
+   v104.dot:SetVisibility(true,false)
+  end
+ end
+ function v104.set_zoom(z)
+  v104.zoom=z
+  local m=v104.m
+  if m and m.stage=='on' then v104.apply(m) end
+  return z
+ end
+ function v104.close(why)
+  local m=v104.m
+  if not m then return end
+  v104.m=nil
+  if m.click.down and valid(m.wi) then pcall(function() m.wi:ReleasePointerKey(v104.key_lmb()) end) end
+  local back='not moved'
+  if m.rel and valid(m.comp) and identity(m.comp)==m.comp_id then
+   back=pcall(function() V.origin_setters:relative(m.comp,m.rel.l,m.rel.r,m.rel.s) end) and 'put back' or 'NOT put back'
+  elseif m.rel then back='gone' end
+  if m.tint_was and valid(m.comp) and identity(m.comp)==m.comp_id then
+   pcall(function() local w=m.tint_was;m.comp:SetTintColorAndOpacity(u.color_from_rgba(w.R,w.G,w.B,w.A)) end)
+  end
+  if m.wi_changed and valid(m.wi) then
+   pcall(function() m.wi.InteractionSource=m.wi_src or 1 end)
+   pcall(function() V.origin_setters:relative(m.wi,m.wi_rel.l,m.wi_rel.r,m.wi_rel.s) end)
+  end
+  if valid(v104.dot) then pcall(function() v104.dot:SetVisibility(false,false) end) end
+  if m.parked then pcall(v103.quad_park,false) end
+  if (v104.logs or 0)<24 then
+   v104.logs=(v104.logs or 0)+1
+   d.log(string.format('PC MONITOR off | reason=%s | stage=%s | open_for=%.1f s | real screen %s | game pointer on the screen in %d of %d checks (could not be read %d) | clicks=%d (not pressed %d, typing cursor not passed on %d) | flat picture hidden again %d times',
+    tostring(why),tostring(m.stage),os.clock()-m.at,back,m.watch.hits,m.checks or 0,m.watch.unknown,m.presses or 0,m.press_fails or 0,m.focus_fails or 0,m.reparks or 0))
+  end
+ end
+ -- the level went away with everything in it
+ function v104.forget()
+  local m=v104.m
+  v104.m=nil;v104.view=nil;v104.dot=nil
+  if m and m.parked then pcall(v103.quad_park,false) end
+ end
+ function v104.fail(why)
+  v104.failed=true;shared.afvr_pc_monitor=false
+  d.log('PC MONITOR: given up for this session ('..tostring(why)..'); PCs are the floating screen, as before V342')
+  v104.close('given up')
+  pcall(function() d.config.setLabel('afvr_v342_pc_monitor_status','Giant monitor: NOT used this session ('..tostring(why)..'); PCs are the floating screen') end)
+  if v104.world_pc() then
+   -- the same PC goes on as the floating screen: its size and aim logic start again from UEVR's own values
+   if v94.pc_open then v94.pc_open=false;pcall(pc.closed,pc,'giant monitor given up');pcall(pc_view.closed,pc_view,'giant monitor given up') end
+   pcall(V.pc_overlay_to_classic,why)
+  end
+ end
+ function v104.step()
+  local now=os.clock()
+  local pawn=S.local_pawn
+  -- (1) at a terminal: your view stays on your own eyes
+  local using=v104.wanted() and v104.at_terminal(pawn)
+  if using then
+   local z=v104.view
+   if not z then
+    z={since=now};v104.view=z
+    -- the core looks for the PC at once (it otherwise waits for its next look, up to half a second)
+    S.pc_use_arm_until=now+4.0;S.vr_pointer_world_next_scan=0.0
+   end
+   if not z.seeded and now-z.since<1.0 and not valid(S.vr_pointer_world_target) then
+    local term=peek(pawn,'CurrentTerminal')
+    local comp=valid(term) and peek(term,'OperatingSystemWidget') or nil
+    if valid(comp) then z.seeded=true;S.vr_pointer_world_target=comp end
+   end
+   v104.hold_view(pawn,now)
+  elseif v104.view then
+   local z=v104.view;v104.view=nil
+   if (v104.view_logs or 0)<8 then
+    v104.view_logs=(v104.view_logs or 0)+1
+    d.log(string.format('PC MONITOR: your view was kept on your own eyes for %.1f s | put back %d times%s',now-z.since,z.sets or 0,z.err and (' | error='..z.err) or ''))
+   end
+  end
+  -- (2) the PC itself
+  local m=v104.m
+  if not v104.world_pc() then
+   if m then v104.close('PC closed') end
+   return
+  end
+  if not m then
+   local comp=S.pc_overlay_component
+   if not valid(comp) then return end
+   local wi=valid(pawn) and peek(pawn,'WidgetInteraction') or nil
+   if not valid(wi) then return v104.fail('the game\'s screen pointer was not found on your character') end
+   m={comp=comp,comp_id=identity(comp),wi=wi,at=now,stage='view',view_frames=0,next_check=0,checks=0,
+    watch=monitor_lib.watch_new(),click=monitor_lib.click_new()}
+   v104.m=m
+  end
+  if not valid(m.comp) or not valid(m.wi) then return v104.close('the PC went away') end
+  if m.stage=='view' then
+   -- UEVR's flat picture goes out of sight once the HUD has let go of it (it would stand in front)
+   if not m.parked and not hud.active then v103.quad_park(true);m.parked=true end
+   local view_ok=(not using) or (v104.view~=nil and v104.view.ok==true)
+   m.view_frames=view_ok and m.view_frames+1 or 0
+   local anchor=ensure_head_anchor()
+   if (m.view_frames>=3 and anchor) or now-m.at>1.0 then
+    if not view_ok then return v104.fail('your view could not be kept where you stand'..((v104.view and v104.view.err) and (' ('..v104.view.err..')') or '')) end
+    local ok,why=v104.place(m,anchor)
+    if not ok then return v104.fail(why) end
+   end
+   return
+  end
+  -- (3) every frame: the game's pointer on the spot the menu pointer is on
+  local st=d.mouse.getStatus()
+  local uu,vv=st.last_u,st.last_v
+  if st.updates~=m.updates then m.updates=st.updates;m.moved_at=now end
+  local live=uu~=nil and vv~=nil and now-(m.moved_at or -10)<0.5
+  if live then
+   local p=monitor_lib.point(m.f,uu,vv)
+   local o,r=monitor_lib.aim(m.f,p,2.0)
+   V.origin_setters:world(m.wi,o,r)
+   v104.dot_at(m,p)
+  else v104.dot_at(m,nil) end
+  -- the click (see the library: the game presses too, the two never add up)
+  local act=monitor_lib.click_step(m.click,S.vr_pointer_was_select_down==true)
+  if act=='press' then
+   m.presses=(m.presses or 0)+1
+   if not pcall(function() m.wi:PressPointerKey(v104.key_lmb()) end) then m.press_fails=(m.press_fails or 0)+1 end
+   -- as the game does after its own press: the typing cursor goes to the field that was clicked
+   if not pcall(function() v104.game_lib():UpdateWidgetInteractionKeyboardFocus(m.wi) end) then m.focus_fails=(m.focus_fails or 0)+1 end
+  elseif act=='release' then
+   pcall(function() m.wi:ReleasePointerKey(v104.key_lmb()) end)
+   -- once more after the click is over: the mouse click the mod also sends (it lands on the flat
+   -- picture's window) can take the typing cursor away from the field that was just clicked
+   pcall(function() v104.game_lib():UpdateWidgetInteractionKeyboardFocus(m.wi) end)
+  end
+  if now>=m.next_check then
+   m.next_check=now+0.2;m.checks=m.checks+1
+   local hover=nil
+   local ok,c=pcall(function() return m.wi:GetHoveredWidgetComponent() end)
+   if ok then hover=valid(c) end
+   if hover and not m.hover_logged then m.hover_logged=true;d.log(string.format('PC MONITOR: the game\'s pointer is on the screen | %.1f s after it came up',now-m.on_at)) end
+   if monitor_lib.watch_step(m.watch,0.2,live and monitor_lib.on_screen(uu,vv),hover)=='fail' then
+    return v104.fail('the game\'s screen pointer never reached the screen')
+   end
+   if not m.parked then
+    if not hud.active then v103.quad_park(true);m.parked=true end
+   elseif (tonumber(mod_value('UI_Size')) or 0)>0.05 then
+    pcall(vr.set_mod_value,'UI_Size','0.020000');pcall(vr.set_mod_value,'UI_Y_Offset','-10.000000');m.reparks=(m.reparks or 0)+1
+   end
+  end
+ end
+ -- ---- end of V342 giant monitor ----------------------------------------------------------
  local function ui_place_frame()
   -- V110: the main menu stands in the room as well, once the view has been recentred.
   local main_menu=menu_view.base~=nil and not v103.mm_wait
   -- V117: the main menu has no player body, so the core counts it as "between
   -- worlds" (transition); that used to stop it from being placed at all.
-  local menu=((S.vr_pointer_active==true or S.pc_overlay_active==true) and S.transition_active~=true) or main_menu
+  -- V342: a PC on the giant monitor is in the world; there is no menu picture to place for it
+  local menu=((S.vr_pointer_active==true or S.pc_overlay_active==true) and S.transition_active~=true and not v104.world_pc()) or main_menu
   local now=os.clock()
   if menu then v103.since=now end
   -- V107: the HUD goes back to the player's own layout before a menu is placed, and comes back after.
@@ -5744,7 +6599,7 @@ function M.install(d)
  end
  -- ---- V102: a keyboard you poke with your fingers ---------------------------
  data.keyboard=type(data.keyboard)=='table' and data.keyboard or {}
- local v102={panel=nil,panel_id=nil,bars={},ups={},field=nil,field_id=nil,poll=0,size={X=100,Y=100,Z=1}}
+ local v102={panel=nil,panel_id=nil,bars={},ups={},field=nil,field_id=nil,poll=0,size={X=100,Y=100,Z=1},tips={},tips_out={},hands_out={},FAR={X=0,Y=0,Z=-1e6},SIDES={'right','left'}}
  local function kb_alive(c,id) return valid(c) and identity(c)==id end
  local function kb_bar(tag,r,g,b)
   local c=u.createStaticMeshComponent('StaticMesh /Engine/BasicShapes/Cube.Cube',{visible=false,collisionEnabled=false,tag=tag})
@@ -5770,19 +6625,94 @@ function M.install(d)
   V.origin_setters:scale(bar.c,{X=(k.w*keyboard_lib.WIDTH*sz-1.0)/100,Y=tall/100,Z=0.1/100})
   bar.c:SetVisibility(true,false)
  end
- local function kb_text_field()
-  for _,class_name in ipairs({'Class /Script/UMG.EditableTextBox','Class /Script/UMG.EditableText',
-   'Class /Script/UMG.MultiLineEditableTextBox','Class /Script/UMG.MultiLineEditableText'}) do
-   local n=0
-   for _,w in pairs(widgets_of(class_name)) do
-    n=n+1;if n>400 then break end
-    if valid(w) then
-     local ok,focus=pcall(function() return w:HasKeyboardFocus()==true or w:HasFocusedDescendants()==true end)
-     if ok and focus==true then return w end
+ v102.CLASSES={'Class /Script/UMG.EditableTextBox','Class /Script/UMG.MultiLineEditableTextBox','Class /Script/UMG.EditableText','Class /Script/UMG.MultiLineEditableText'}
+ -- only: look at one kind of text field (V337: one kind per look, so a look stays small)
+ local function kb_text_field(only)
+  for i,class_name in ipairs(v102.CLASSES) do
+   if only==nil or only==i then
+    local n=0
+    for _,w in pairs(widgets_of(class_name)) do
+     n=n+1;if n>400 then break end
+     if valid(w) then
+      local ok,focus=pcall(function() return w:HasKeyboardFocus()==true or w:HasFocusedDescendants()==true end)
+      if ok and focus==true then return w end
+     end
     end
    end
   end
  end
+ -- V337: the index fingertip of one of OUR hands: the last index-finger bone, carried on 2 cm to the end of the finger
+ function v102.tip(side)
+  local hand=M.poses and M.poses.hand and M.poses.hand(side) or nil
+  if not hand then return nil end
+  local key=tostring(d.key(hand))..side
+  local b=v102.tips[key]
+  if b==nil then
+   b=false
+   local mark,mark_end=side=='right' and 'r_' or 'l_',side=='right' and '_r' or '_l'
+   local last,prev=nil,nil
+   for i=0,hand:GetNumBones()-1 do
+    local name=hand:GetBoneName(i);local text=name:to_string():lower()
+    if text:find('index',1,true) and (text:sub(1,2)==mark or text:sub(-2)==mark_end or text:find(mark_end..'_',1,true) or text:find(side,1,true)) then prev=last;last={name=name,text=text} end
+   end
+   if last then b={tip=last.name,before=prev and prev.name or nil};d.log('KEYBOARD fingertip | '..side..' hand | bone='..last.text) end
+   v102.tips[key]=b
+  end
+  if not b then return nil end
+  local p=hand:GetSocketLocation(b.tip)
+  local x,y,z=p.X,p.Y,p.Z
+  if b.before then
+   local q=hand:GetSocketLocation(b.before)
+   local dx,dy,dz=x-q.X,y-q.Y,z-q.Z;local n=math.sqrt(dx*dx+dy*dy+dz*dz)
+   if n>0.2 then x,y,z=x+dx/n*2,y+dy/n*2,z+dz/n*2 end
+  end
+  return {X=x,Y=y,Z=z}
+ end
+  -- V102: the index knuckle of each VR hand, carried on along the hand.
+ function v102.old_tips()
+   local out={}
+   for i,side in ipairs({1,-1}) do
+    local hand=S.raw_tracking_components[side>0 and right or left]
+    local done=false
+    if valid(hand) then
+     pcall(function()
+      local bones=knuckles(hand,side);local hf=hand_frame(side)
+      if bones and hf then
+       local k=hand:GetBoneTransformByName(bones.index or bones.middle,0).Translation
+       out[i]={X=k.X+hf.f.X*9,Y=k.Y+hf.f.Y*9,Z=k.Z+hf.f.Z*9};done=true
+      end
+     end)
+    end
+    if not done then
+     local grip=S.raw_grip_references[side>0 and right or left]
+     if valid(grip) then local g=grip:K2_GetComponentLocation();out[i]={X=g.X,Y=g.Y,Z=g.Z} else out[i]={X=0,Y=0,Z=-1e6} end
+    end
+   end
+   return out
+  end
+ -- V342 ("the in game pc blocks the keyboard ... make the keyboard the priority texture above all"):
+ -- UEVR's flat menu picture is drawn over everything in the world, so a keyboard in the world can
+ -- never be in front of it. At a PC the screen is in the world now (giant monitor). For any other
+ -- flat picture the keyboard is not opened where the picture would cover it: true when the middle
+ -- or the top edge of keyboard frame f, seen from your eyes, is on the flat picture.
+ function v102.flat_cover(f)
+  if v104.world_pc() or v103.quad_parked==true then return false end
+  local st=d.mouse.getStatus and d.mouse.getStatus() or nil
+  local aspect=(st and tonumber(st.viewport_x) and tonumber(st.viewport_y) and st.viewport_y>1) and st.viewport_x/st.viewport_y or 16/9
+  local panel=ui_place:panel(aspect)
+  local anchor=panel and ensure_head_anchor() or nil
+  if not anchor then return false end
+  local h,fw,rt,up=anchor:K2_GetComponentLocation(),anchor:GetForwardVector(),anchor:GetRightVector(),anchor:GetUpVector()
+  local cm=100*(tonumber(mod_value('VR_WorldScale')) or 1)
+  for _,at in ipairs(v102.COVER_POINTS) do
+   local p=keyboard_lib.to_world(at[1],at[2],f,0)
+   local dx,dy,dz=p.X-h.X,p.Y-h.Y,p.Z-h.Z
+   -- head space: x right, y up, -z forward
+   if ui_place_lib.covers(panel,{x=(dx*rt.X+dy*rt.Y+dz*rt.Z)/cm,y=(dx*up.X+dy*up.Y+dz*up.Z)/cm,z=-(dx*fw.X+dy*fw.Y+dz*fw.Z)/cm}) then return true end
+  end
+  return false
+ end
+ v102.COVER_POINTS={{0.5,0.5},{0.5,0.0},{0.0,0.0},{1.0,0.0}}
  local keyboard=keyboard_lib.new({settings=data.keyboard,log=d.log,now=os.clock,
   ensure=function()
    if kb_alive(v102.panel,v102.panel_id) then return true end
@@ -5802,7 +6732,7 @@ function M.install(d)
    end
    if not picture then error('the game could not load the keyboard picture; tried: '..table.concat(places,' ; ')) end
    local c,used=nil,nil
-   for _,mesh in ipairs({'StaticMesh /Engine/BasicShapes/Cube.Cube','StaticMesh /Engine/BasicShapes/Plane.Plane'}) do
+   for _,mesh in ipairs({'StaticMesh /Engine/BasicShapes/Plane.Plane','StaticMesh /Engine/BasicShapes/Cube.Cube'}) do
     pcall(u.getLoadedAsset,mesh)
     local ok,made=pcall(u.createStaticMeshComponent,mesh,{visible=false,collisionEnabled=false,tag='AbioticVR_V102_Keyboard'})
     if ok and valid(made) then c,used=made,mesh;break end
@@ -5813,17 +6743,32 @@ function M.install(d)
    pcall(V.v89_mark_local_only,c)
    pcall(function() c:SetCollisionEnabled(0,false) end);pcall(function() c:SetGenerateOverlapEvents(false) end)
    pcall(function() c:SetCastShadow(false) end);pcall(function() c:SetComponentTickEnabled(false) end)
-   local base=u.find_required_object('Material /Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial')
-   if not valid(base) then error('no material for the keyboard (engine emissive material)') end
-   local material=c:CreateDynamicMaterialInstance(0,base,'AbioticVR_V102_KeyboardMaterial')
+   -- V337: drawn with the engine's "screen in the world" material, the one the tablet's screen uses
+   -- (the V102 material had no place for a picture: the panel was a plain glowing board)
+   local base,base_name=nil,nil
+   for _,name in ipairs({'MaterialInstanceConstant /Engine/EngineMaterials/Widget3DPassThrough_Opaque.Widget3DPassThrough_Opaque',
+    'Material /Engine/EngineMaterials/Widget3DPassThrough.Widget3DPassThrough',
+    'MaterialInstanceConstant /Engine/EngineMaterials/Widget3DPassThrough_Translucent.Widget3DPassThrough_Translucent'}) do
+    local m=nil
+    pcall(function() m=u.find_required_object(name) end)
+    if valid(m) then base,base_name=m,name;break end
+   end
+   if not valid(base) then error('no screen material for the keyboard') end
+   local material=c:CreateDynamicMaterialInstance(0,base,'AbioticVR_V337_KeyboardMaterial')
    if not valid(material) then error('no material instance for the keyboard') end
-   material:SetTextureParameterValue('LinearColor',picture)
+   material:SetTextureParameterValue(u.fname_from_string('SlateUI'),picture)
+   pcall(function() material:SetScalarParameterValue(u.fname_from_string('OpacityFromTexture'),0.0) end)
+   pcall(function() material:SetVectorParameterValue(u.fname_from_string('BackColor'),u.color_from_rgba(0.02,0.02,0.03,1.0)) end)
+   pcall(function() material:SetVectorParameterValue(u.fname_from_string('TintColorAndOpacity'),u.color_from_rgba(1,1,1,1.0)) end)
+   pcall(function() c:SetTranslucentSortPriority(7) end)
+   v102.material_name=base_name
    v102.panel=c;v102.panel_id=identity(c)
    v102.bars={hover=kb_bar('AbioticVR_V102_KeyboardHover',0.2,3.0,6.0),shift=kb_bar('AbioticVR_V102_KeyboardShift',6.0,3.0,0.2)}
-   d.log(string.format('KEYBOARD made | shape=%s | shape_size_cm=%.0f,%.0f,%.0f | picture=%s',tostring(used),v102.size.X,v102.size.Y,v102.size.Z,path))
+   d.log(string.format('KEYBOARD made | shape=%s | shape_size_cm=%.0f,%.0f,%.0f | drawn_with=%s | picture=%s',tostring(used),v102.size.X,v102.size.Y,v102.size.Z,tostring(v102.material_name),path))
    return true
   end,
   show=function(on)
+   if on and v102.opened and (v102.open_logs or 0)<12 then v102.open_logs=(v102.open_logs or 0)+1;d.log('KEYBOARD place | opened '..tostring(v102.opened)) end
    if kb_alive(v102.panel,v102.panel_id) then v102.panel:SetVisibility(on,false) end
    if not on then for _,bar in pairs(v102.bars) do if bar and kb_alive(bar.c,bar.id) then bar.c:SetVisibility(false,false) end end end
   end,
@@ -5848,25 +6793,70 @@ function M.install(d)
    -- a cube is made 0.3 cm thick; a plane has no thickness to set
    V.origin_setters:scale(v102.panel,{X=w/v102.size.X,Y=(s.mirror==true and -1 or 1)*h/v102.size.Y,Z=v102.size.Z>2 and 0.3/v102.size.Z or 1})
   end,
-  -- Index fingertips: the index knuckle of each VR hand, carried on along the hand.
+  -- V337: it opens beside the LEFT hand, facing you (under the tablet when the tablet is up), and stays there in the room.
+  frame_open=function(s)
+   local anchor=ensure_head_anchor()
+   local grip=S.raw_grip_references[left]
+   if not anchor or not valid(grip) then return nil end
+   local h,g=anchor:K2_GetComponentLocation(),grip:K2_GetComponentLocation()
+   local head={X=h.X,Y=h.Y,Z=h.Z}
+   local z=v103.tilt
+   local tf=z and (z.active or (v103.nat and v103.nat.up==true and not v103.nat.closing)) and (z.frame or z.placed) or nil
+   if tf and tf.c and tf.up and tf.half_h then
+    local f=nil
+    pcall(function()
+     local cm=100*(tonumber(mod_value('VR_WorldScale')) or 1)
+     local edge={X=(tf.c.x-tf.up.x*tf.half_h)*cm,Y=(tf.c.y-tf.up.y*tf.half_h)*cm,Z=(tf.c.z-tf.up.z*tf.half_h)*cm}
+     local dx,dy=head.X-edge.X,head.Y-edge.Y;local n=math.sqrt(dx*dx+dy*dy)
+     if n<5 then return end
+     local t=math.rad(s.tilt);local half=keyboard_lib.HEIGHT*s.size/2
+     local back=half*math.cos(t)+3
+     f=keyboard_lib.frame_facing({X=edge.X+dx/n*back,Y=edge.Y+dy/n*back,Z=edge.Z-half*math.sin(t)-3},head,s.tilt,s.size,nil)
+    end)
+    if f then v102.opened='under the tablet';return f end
+   end
+   v102.opened='beside the LEFT hand'
+   local f=keyboard_lib.frame_at_hand({X=g.X,Y=g.Y,Z=g.Z},head,s)
+   -- V342: not where the flat menu picture would be drawn over it: in front of you, below the picture
+   local okc,covered=pcall(function() return f~=nil and v102.flat_cover(f) end)
+   if okc and covered then
+    local fw=anchor:GetForwardVector()
+    for _,extra in ipairs({0,10,20,30,40}) do
+     local t=keyboard_lib.frame_for(head,{X=fw.X,Y=fw.Y,Z=fw.Z},{tilt=s.tilt,distance=s.distance,drop=s.drop+extra,size=s.size})
+     if t and not v102.flat_cover(t) then v102.opened='in front of you, below the flat menu picture (beside the hand the picture would be drawn over it)';return t end
+    end
+    v102.opened='beside the LEFT hand (the flat menu picture is drawn over it; no free place below it)'
+   end
+   return f
+  end,
+  -- both hands, the head and the two triggers (for carrying and resizing)
+  hands=function()
+   local out,now=v102.hands_out,os.clock()
+   out.left,out.right,out.head=nil,nil,nil
+   local lg,rg=S.raw_grip_references[left],S.raw_grip_references[right]
+   if valid(lg) then local p=lg:K2_GetComponentLocation();out.left={X=p.X,Y=p.Y,Z=p.Z} end
+   if valid(rg) then local p=rg:K2_GetComponentLocation();out.right={X=p.X,Y=p.Y,Z=p.Z} end
+   local anchor=ensure_head_anchor()
+   if anchor then local p=anchor:K2_GetComponentLocation();out.head={X=p.X,Y=p.Y,Z=p.Z} end
+   out.lt=(now-(v103.lt_at or -10)<=0.25) and v103.lt_value or 0
+   out.rt=(now-(v103.rt_at or -10)<=0.25) and v103.rt_value or 0
+   return out
+  end,
+  save=function() save() end,
+  -- V337: BOTH index fingertips of our own hands (1 = right, 2 = left). A hand whose finger bones
+  -- are not found falls back to the V102 way below.
   fingertips=function()
-   local out={}
-   for i,side in ipairs({1,-1}) do
-    local hand=S.raw_tracking_components[side>0 and right or left]
-    local done=false
-    if valid(hand) then
-     pcall(function()
-      local bones=knuckles(hand,side);local hf=hand_frame(side)
-      if bones and hf then
-       local k=hand:GetBoneTransformByName(bones.index or bones.middle,0).Translation
-       out[i]={X=k.X+hf.f.X*9,Y=k.Y+hf.f.Y*9,Z=k.Z+hf.f.Z*9};done=true
-      end
-     end)
+   local out=v102.tips_out
+   local old=nil
+   for i,side in ipairs(v102.SIDES) do
+    local p=nil
+    pcall(function() p=v102.tip(side) end)
+    if not p and side=='right' and type(shared.afvrRightFingertip)=='function' then
+     local ok,q=pcall(shared.afvrRightFingertip)
+     if ok and q then p={X=q.X,Y=q.Y,Z=q.Z} end
     end
-    if not done then
-     local grip=S.raw_grip_references[side>0 and right or left]
-     if valid(grip) then local g=grip:K2_GetComponentLocation();out[i]={X=g.X,Y=g.Y,Z=g.Z} else out[i]={X=0,Y=0,Z=-1e6} end
-    end
+    if not p then old=old or v102.old_tips();p=old[i] end
+    out[i]=p or v102.FAR
    end
    return out
   end,
@@ -5882,6 +6872,8 @@ function M.install(d)
    local w=v102.field
    if not (valid(w) and identity(w)==v102.field_id) then v102.field=nil;return 'none' end
    if w:HasKeyboardFocus()==true or w:HasFocusedDescendants()==true then return 'ok' end
+   if (v102.refocus_bad or 0)>=2 then return 'not given back' end
+   v102.refocus_at=os.clock()
    w:SetKeyboardFocus()
    return 'refocused'
   end,
@@ -5891,24 +6883,64 @@ function M.install(d)
    v102.ups[#v102.ups+1]={pattern=pattern,at=os.clock()+0.05}
   end})
  local function keyboard_frame(dt)
+  local now=os.clock()
   -- keys that are down come up again
-  if #v102.ups>0 and os.clock()>=v102.ups[1].at then
+  if #v102.ups>0 and now>=v102.ups[1].at then
    local up=table.remove(v102.ups,1)
    pcall(function() uevr.api:dispatch_custom_event('KeyUp',up.pattern) end)
   end
-  -- remember which text field has the typing cursor (looked for twice a second while the keyboard is up)
-  if keyboard.shown then
+  local menu_up=S.vr_pointer_active==true or S.pc_overlay_active==true
+  -- V337: a text field got the typing cursor while a menu is open: the keyboard comes up by itself.
+  -- (1) the tracking watch saw one at the moment the headset took focus
+  local seen=v94.kb_seen
+  if seen then
+   v94.kb_seen=nil
+   if now-seen.at<=1.0 and valid(seen.w) then
+    if now-(v102.refocus_at or -10)<=1.5 then
+     -- our own "give the cursor back" made the headset take focus: twice and it is not done again
+     v102.refocus_bad=(v102.refocus_bad or 0)+1
+     if v102.refocus_bad==2 then d.log('KEYBOARD: giving a text field the cursor back makes the headset take focus; not done any more (keys are sent as they are)') end
+    end
+    v102.field=seen.w;v102.field_id=identity(seen.w)
+    if menu_up then keyboard:set_auto(true) end
+   end
+  end
+  -- (2) looked for four times a second while a menu is open or the keyboard is up, one kind of text field per look
+  if menu_up or keyboard.shown then
    v102.poll=v102.poll+(dt or 0)
-   if v102.poll>=0.5 then
-    v102.poll=0
-    local ok,w=pcall(kb_text_field)
-    if ok and w and identity(w)~=v102.field_id then
-     v102.field=w;v102.field_id=identity(w)
-     d.log('KEYBOARD text field | '..tostring(v102.field_id))
+   if v102.poll>=0.25 then
+    v102.poll=0;v102.poll_class=(v102.poll_class or 0)%#v102.CLASSES+1
+    local ok,w=pcall(kb_text_field,v102.poll_class)
+    if ok and w then
+     if identity(w)~=v102.field_id then
+      v102.field=w;v102.field_id=identity(w)
+      d.log('KEYBOARD text field | '..tostring(v102.field_id))
+     end
+     if menu_up then keyboard:set_auto(true) end
     end
    end
   end
+  if v102.menu_was and not menu_up then keyboard:set_auto(false);v102.field=nil;v102.field_id=nil end
+  v102.menu_was=menu_up
+  -- by hand: RIGHT index fingertip held on the LEFT hand (looked at ten times a second while it is away)
+  if keyboard.shown or now>=(v102.gesture_at or 0) then
+   v102.gesture_at=now+0.1
+   local tip,lp=nil,nil
+   pcall(function() tip=v102.tip('right') end)
+   local lg=S.raw_grip_references[left]
+   if valid(lg) then local p=lg:K2_GetComponentLocation();lp={X=p.X,Y=p.Y,Z=p.Z} end
+   local lt=(now-(v103.lt_at or -10)<=0.25) and v103.lt_value or 0
+   local rt=(now-(v103.rt_at or -10)<=0.25) and v103.rt_value or 0
+   local busy=(tostring(S.held_category or 'none')~='none' and not menu_up) or shared.afvr_in_vehicle==true or S.transition_active==true
+    or S.respawn_window_active==true or lt>0.3 or rt>0.3
+   keyboard:gesture_step(tip,lp,busy,now)
+  end
   keyboard:frame(dt)
+  -- what the rest of the mod needs to know
+  v94.kb_shown=keyboard.shown==true
+  v103.kb_near=keyboard.shown==true and keyboard.near==true
+  v103.kb_carry=keyboard.shown==true and keyboard.carry~=nil
+  v103.kb_stretch=keyboard.shown==true and keyboard.stretch~=nil
  end
  -- ---- V102: place a wrist HUD part by hand -------------------------------------
  local function wrist_part(kind)
@@ -6004,20 +7036,6 @@ function M.install(d)
   d.log(string.format('SPEAR AIM set | weapon=%s | turned_deg=%.0f | far_end_forward=%s | kept for this spear',asset:match('([^%./]+)$') or asset,angle or 0,tostring(flip==1)))
  end
  -- Read only: is the game's own copy of the held item being drawn as well?
- local function double_probe(dt)
-  v108.probe=v108.probe+(dt or 0)
-  if v108.probe<1.0 or v108.probe_logged>=12 then return end
-  v108.probe=0
-  local src,proxy=S.held_component,S.held_visual
-  if not valid(src) or not valid(proxy) or src==proxy then return end
-  local drawn=false
-  pcall(function() drawn=src:WasRecentlyRendered(0.3)==true end)
-  if not drawn then return end
-  v108.probe_logged=v108.probe_logged+1
-  local function flag(name) return tostring(peek(src,name)) end
-  d.log(string.format('HELD DOUBLE | the game\'s own copy is being drawn next to the mod\'s | asset=%s | crouching=%s | visible=%s | hidden_in_game=%s | owner_no_see=%s | main_pass=%s',
-   tostring(S.held_asset):match('([^%./]+)$') or '?',tostring(pawn_flag and pawn_flag('bIsCrouched')),flag('bVisible'),flag('bHiddenInGame'),flag('bOwnerNoSee'),flag('bRenderInMainPass')))
- end
  -- ---- V98: working scopes -----------------------------------------------------
  data.scope=type(data.scope)=='table' and data.scope or {}
  -- V234: scopes come back switched OFF (they were on by default when paused in V101); the Public Page switch turns them on
@@ -6532,11 +7550,12 @@ function M.install(d)
   S.v92_watch_extra=nil
   -- V94: the PC is gone with the level; the player's UI size comes back.
   if v94.pc_open then v94.pc_open=false;pcall(pc.closed,pc,'level change');pcall(pc_view.closed,pc_view,'level change') end
+  pcall(v104.forget) -- V342
   v103.menu=false;pcall(ui_place.closed,ui_place,'level change')
   if v103.tab then v103.tab.shown=false;v103.tab.parts={};v103.tab.point=nil;v103.tab.up=false;v103.tab.last=nil;v103.tab.left=nil end
   if v103.tilt then local z=v103.tilt;z.taking=false;if v103.quad_parked then pcall(v103.quad_park,false) end;z.box=nil;z.rt=nil;z.rt_id=nil;z.inv_id=nil;z.box_id=nil;z.mid=nil;z.back_mid=nil;z.back_tex=nil;z.back_dark=nil;z.frame=nil;z.placed=nil;z.grab_rel=nil;z.active=false;z.checked=nil;z.asking=nil;z.retry=nil;z.retain=nil;z.watch=nil;z.before=nil;z.escape=nil;z.bases=nil;z.shown_id=nil;z.kind=nil;z.glass_made=nil;local L=v103.lin;if L then L.rt=nil;L.rt_id=nil;L.src_id=nil;L.gamma_set=nil;L.fails=0;L.off=nil end end
   pcall(wrist_place.forget,wrist_place)
-  pcall(keyboard.forget,keyboard);v102.panel=nil;v102.bars={};v102.field=nil;v102.field_id=nil;v102.ups={}
+  pcall(keyboard.forget,keyboard);v102.panel=nil;v102.bars={};v102.field=nil;v102.field_id=nil;v102.ups={};v102.tips={};v94.kb_shown=false;v103.kb_near=false;v103.kb_carry=false;v103.kb_stretch=false
   pcall(wall.forget,wall);wall.last_w=nil;v101.key=nil;v101.ignore={}
   pcall(beam.forget,beam);v97.fix=nil;v97.laser.weapon=nil;v97.laser.asset=nil;v97.laser.effects={};v97.beam_material=nil;v97.colour_logged=nil;hand_bones={}
   pcall(scope.forget,scope)
@@ -6573,6 +7592,608 @@ function M.install(d)
   local a,b,c,e=pcall(fn,...)
   P:add(name,os.clock()-t0)
   return a,b,c,e
+ end
+ -- ---- V308: hand poses on EMPTY hands, shown to other players (libs/abiotic_hand_pose.lua) ----
+ -- Open palm, relaxed, point, thumbs up, fist - picked from what the controller senses.
+ -- Everything hangs off M.poses: this function is close to Lua's limit of 200 names.
+ if data.hand_poses==nil then data.hand_poses=true end
+ M.poses={lib=M.pose_lib,sides={},handles={},writes=0,changes=0,logged=0,rel={},others_made=0,other_writes=0,
+  SIDES={'left','right'},SIGNS={[1]='right',[-1]='left'},inp={left={},right={}}}
+ shared.afvr_my_poses={l=0,r=0}
+ -- one of UEVR's on/off controller signals for one hand: true / false, nil = cannot be read
+ function M.poses.act(name,source)
+  local P=M.poses
+  local h=P.handles[name]
+  if h==nil then
+   -- UEVR's names are tried as written and in small letters (as the core does for the A
+   -- button); the spelling that is first seen ON is the one used from then on
+   h={}
+   pcall(function() h.a=vr.get_action_handle('/actions/default/in/'..name) end)
+   pcall(function() h.b=vr.get_action_handle('/actions/default/in/'..string.lower(name)) end)
+   if h.a==0 then h.a=nil end -- 0 = UEVR does not know a signal of that name
+   if h.b==0 then h.b=nil end
+   P.handles[name]=h
+  end
+  if h.use~=nil then
+   local ok,on=pcall(vr.is_action_active,h.use,source)
+   if not ok then return nil end
+   return on==true
+  end
+  local known=false
+  if h.a~=nil then
+   local ok,on=pcall(vr.is_action_active,h.a,source)
+   if ok then known=true;if on==true then h.use=h.a;return true end end
+  end
+  if h.b~=nil then
+   local ok,on=pcall(vr.is_action_active,h.b,source)
+   if ok then known=true;if on==true then h.use=h.b;return true end end
+  end
+  if not known then return nil end
+  return false
+ end
+ -- are this hand's controllers the Quest / Frame kind, through OpenXR? Only then do the
+ -- touch signals mean "thumb on a control" and "finger on the trigger" (the binding file
+ -- _interaction_profiles_oculus_touch_controller.json in the profile folder sets that up).
+ function M.poses.touch_layout(side)
+  local P=M.poses
+  local ib=shared.afvr_index
+  local text=type(ib)=='table' and ib.last or nil
+  if text~=P.layout_text or P.layout==nil then
+   P.layout_text=text;P.layout={}
+   -- V310: on both test PCs the controller kind could not be read at all ("none OpenXR
+   -- functions missing"), so the touch signals were never even looked at. Now only Valve
+   -- Index controllers are left out (their touch signals are the trackpad); everywhere
+   -- else a signal is believed once it has been seen to work (the picker's own check).
+   P.layout.right,P.layout.left=true,true
+   if type(text)=='string' and text:match('^(%S+)')=='openxr' then
+    P.layout.right=text:match(' R (%S+)')~='/interaction_profiles/valve/index_controller'
+    P.layout.left=text:match(' L (%S+)')~='/interaction_profiles/valve/index_controller'
+   end
+  end
+  return P.layout~=nil and P.layout[side]==true
+ end
+ -- what the controllers sense, both hands (30 times a second)
+ function M.poses.sense()
+  local P=M.poses
+  local now=os.clock()
+  local lt,rt,buttons=0,0,0
+  local raw=shared.afvr_raw_pad
+  if type(raw)=='table' then
+   for _,r in pairs(raw) do
+    if type(r)=='table' and now-(tonumber(r.at) or 0)<0.3 then
+     lt=math.max(lt,tonumber(r.bLeftTrigger) or 0);rt=math.max(rt,tonumber(r.bRightTrigger) or 0)
+     buttons=buttons|(math.tointeger(tonumber(r.wButtons) or 0) or 0)
+    end
+   end
+  end
+  local ls,rs=vr.get_left_joystick_source(),vr.get_right_joystick_source()
+  local L,R=P.inp.left,P.inp.right
+  L.grip=P.act('Grip',ls)==true;R.grip=P.act('Grip',rs)==true
+  L.trig=lt/255;R.trig=rt/255
+  L.thumb_pressed=(buttons&0xC040)~=0 -- X, Y, left stick click
+  R.thumb_pressed=(buttons&0x3080)~=0 -- A, B, right stick click
+  L.index_touch,L.thumb_touch,R.index_touch,R.thumb_touch=nil,nil,nil,nil
+  if P.touch_layout('left') then
+   L.index_touch=P.act('BButtonTouchLeft',ls)
+   -- V309: UEVR's own spelling is "Thumbrest..." (small r, read in its source); V308 asked
+   -- for "ThumbRest...", which UEVR does not know, so a thumb on the rest was never seen
+   local a,t=P.act('AButtonTouchLeft',ls),P.act('ThumbrestTouchLeft',ls)
+   if a~=nil or t~=nil then L.thumb_touch=(a==true or t==true) end
+  end
+  if P.touch_layout('right') then
+   -- V314: one signal for the trigger touch of BOTH hands only ever worked for one of them
+   -- (Quest PC: left yes, right never; Steam Frame PC: right yes, left never - the hand that
+   -- "stuck in a thumbs up"). Each hand has its own signal now: left = BButtonTouchLeft,
+   -- right = BButtonTouchRight. (The old shared one is still read for the right hand so a
+   -- controller layout from before V314 keeps working.) The right thumb is AButtonTouchRight
+   -- and the thumb rest.
+   local i1,i2=P.act('BButtonTouchRight',rs),P.act('BButtonTouchLeft',rs)
+   if i1~=nil or i2~=nil then R.index_touch=(i1==true or i2==true) end
+   local a,t=P.act('AButtonTouchRight',rs),P.act('ThumbrestTouchRight',rs)
+   if a~=nil or t~=nil then R.thumb_touch=(a==true or t==true) end
+  end
+ end
+ function M.poses.hand(side)
+  local h=nil
+  pcall(function() h=M.hands_lib.getHandComponent(side=='left' and left or right,'Arms') end)
+  if h==nil or not valid(h) or h.GetNumBones==nil or h.SetBoneRotationByName==nil then return nil end
+  return h
+ end
+ -- is this hand holding nothing at all, and is nobody else posing its fingers?
+ function M.poses.empty(side)
+  if S.transition_active==true or flush.active then return false end
+  local ls=live.sides and live.sides[side]
+  if ls and (ls.active or (tonumber(ls.weight) or 0)>0) then return false end
+  if side=='right' then
+   return tostring(S.held_category or 'none')=='none' and not valid(S.held_visual) and (tonumber(V.grip_pose_settle_remaining) or 0)<=0
+  end
+  return support.active==nil and shared.afvr_support_active~=true and shared.afvr_left_grip_saved==nil
+   and shared.afvr_two_hand_melee~=true and v120.game_out~=true and v120.up~=true
+ end
+ -- V311: a menu is open and what the RIGHT hand holds has been put out of sight for it
+ -- (V228): the hand is free to point. The item's grip is set again when the menu closes.
+ function M.poses.lowered()
+  if V.v228_lowered==nil or S.vr_pointer_active~=true then return false end
+  if S.transition_active==true or flush.active or (tonumber(V.grip_pose_settle_remaining) or 0)>0 then return false end
+  local ls=live.sides and live.sides.right
+  return not (ls and (ls.active or (tonumber(ls.weight) or 0)>0))
+ end
+ -- a hand seen for the first time: its finger bones, and which way each finger curls
+ function M.poses.build(st,side,hand)
+  local P=M.poses
+  -- The core notes every finger's rest angle the first time it poses a hand, and judges every
+  -- grip it copies from the game against those notes. That has to happen before anything here
+  -- curls a finger. V311: for the RIGHT hand too - on a fresh hand (new level, respawn) the
+  -- poses curled the empty hand first, the core then noted a curled hand as "at rest" and held
+  -- items got wrong finger grips ("the hand gripping animation is all messed up").
+  local function note_rest(h)
+   local fields,neutral={},V.grip_pose_local_neutral
+   for k,v in pairs(V) do if shared_grip_field(k) then fields[k]=v end end
+   pcall(V.apply_grip_pose_to_resolved_hand,h,'open','V308_pose',side)
+   neutral=neutral or V.grip_pose_local_neutral
+   local created={}
+   for k in pairs(V) do if shared_grip_field(k) and fields[k]==nil then created[#created+1]=k end end
+   for _,k in ipairs(created) do V[k]=nil end
+   for k,v in pairs(fields) do V[k]=v end
+   if V.grip_pose_local_neutral==nil then V.grip_pose_local_neutral=neutral end
+  end
+  note_rest(hand)
+  if side=='right' and type(V.get_authoritative_right_hand)=='function' then
+   local ok,core_hand=pcall(V.get_authoritative_right_hand)
+   if ok and core_hand~=nil and core_hand~=hand and valid(core_hand) then note_rest(core_hand) end
+  end
+  local list,names,parents={},{},{}
+  local want_right=side=='right'
+  local function entry(b,n,parent)
+   local t=hand:GetBoneTransformByName(b,1)
+   local p,q=t.Translation,t.Rotation
+   list[#list+1]={name=n,parent=parent,p={X=p.X,Y=p.Y,Z=p.Z},q={X=q.X,Y=q.Y,Z=q.Z,W=q.W}}
+   names[n]=b
+  end
+  for i=0,(tonumber(hand:GetNumBones()) or 0)-1 do
+   local b=hand:GetBoneName(i)
+   local n=b:to_string()
+   if V._is_finger_bone_name(n) and (V._is_right_bone_name(n)==true)==want_right then
+    local pb=hand:GetParentBone(b)
+    local pn=pb:to_string()
+    entry(b,n,pn)
+    parents[pn]=pb
+   end
+  end
+  for pn,pb in pairs(parents) do if not names[pn] then entry(pb,pn,'') end end
+  local model,why=P.lib.model(list,side)
+  if not model then error(tostring(why)) end
+  -- every bone of the hand as it is now (empty, at rest): what a copy for another player's
+  -- wrist is made from later, whatever this hand is doing by then
+  local snapshot={}
+  for i=0,(tonumber(hand:GetNumBones()) or 0)-1 do
+   local b=hand:GetBoneName(i)
+   snapshot[#snapshot+1]={name=b,text=b:to_string(),pose=copy_transform(hand:GetBoneTransformByName(b,1))}
+  end
+  st.model=model;st.names=names;st.snapshot=snapshot
+  pcall(P.measure,side,hand)
+  d.log(string.format('HAND POSES | %s hand ready | finger_bones=%d | palm side agrees with: the fingers\' own bend=%s, the thumb=%s | controller_seat_measured=%s',
+   side,model.count,tostring(model.bend_agrees),tostring(model.thumb_agrees),tostring(P.rel[side]~=nil)))
+ end
+ -- where my own hand sits on its controller (other players' hands are seated the same way);
+ -- not while a wall is holding the hand back
+ function M.poses.measure(side,hand)
+  local hid=side=='left' and left or right
+  if V.solid and V.solid.block and V.solid.block[hid] then return end
+  local c=M.controllers_lib.getController(hid,true)
+  if not valid(c) then return end
+  local cr,cp=c:K2_GetComponentRotation(),c:K2_GetComponentLocation()
+  local hr,hl,hs=hand:K2_GetComponentRotation(),hand:K2_GetComponentLocation(),hand:K2_GetComponentScale()
+  local ic=arms_lib.inverse(arms_lib.quat_from_rotator(cr.Pitch,cr.Yaw,cr.Roll))
+  local x,y,z=arms_lib.rotate(ic,hl.X-cp.X,hl.Y-cp.Y,hl.Z-cp.Z)
+  if x~=x or math.abs(x)+math.abs(y)+math.abs(z)>60 then return end -- not a hand on its controller
+  -- V325 ("the host's left hand is still floating and not connected to the body"): how the hand
+  -- PART sits on the controller (above) is the same for both hands and differs between our two
+  -- PCs (a quarter turn about another axis); the rest of each hand's fit is in its bones. A copy
+  -- on another PC has that PC's bones, so the part's seat alone turned it the wrong way. What is
+  -- sent now as well is where the hand's own BONE (the one the fingers hang from) sits on the
+  -- controller; the other PC puts its copy's hand bone exactly there.
+  local bone=nil
+  local st=M.poses.sides[side]
+  if st and st.model and st.names and st.names[st.model.hand] then
+   pcall(function()
+    local t=hand:GetBoneTransformByName(st.names[st.model.hand],0)
+    local r,l=t.Rotation,t.Translation
+    local bx,by,bz=arms_lib.rotate(ic,l.X-cp.X,l.Y-cp.Y,l.Z-cp.Z)
+    if bx==bx and math.abs(bx)+math.abs(by)+math.abs(bz)<60 then
+     bone={q=arms_lib.multiply(ic,{X=r.X,Y=r.Y,Z=r.Z,W=r.W}),p={X=bx,Y=by,Z=bz}}
+    end
+   end)
+  end
+  M.poses.rel[side]={q=arms_lib.multiply(ic,arms_lib.quat_from_rotator(hr.Pitch,hr.Yaw,hr.Roll)),p={X=x,Y=y,Z=z},s={X=hs.X,Y=hs.Y,Z=hs.Z},bone=bone}
+  -- V317: other players are sent this seat (see M.poses.other): how MY hand sits on MY controller
+  local seat=shared.afvr_my_seat
+  if not seat then seat={};shared.afvr_my_seat=seat end
+  seat[side]=M.poses.rel[side]
+ end
+ -- one pass: every finger bone of one hand set for these curls (parents before children)
+ function M.poses.write(hand,model,names,cur,out)
+  local r=hand:GetBoneTransformByName(names[model.hand],1).Rotation
+  local solved=M.poses.lib.solve(model,cur,{X=r.X,Y=r.Y,Z=r.Z,W=r.W},out)
+  for i=1,#solved do
+   local s=solved[i]
+   hand:SetBoneRotationByName(names[s.name],flush.rot(s.q),1)
+  end
+ end
+ function M.poses.rest(st)
+  local c=st.cur
+  c.thumb,c.index,c.middle,c.ring,c.pinky=0,0,0,0,0
+ end
+ -- switched off: empty hands go back to their rest pose
+ function M.poses.stop()
+  local P=M.poses
+  for _,side in ipairs(P.SIDES) do
+   local st=P.sides[side]
+   if st and st.model and st.was_empty and valid(st.hand) then
+    P.rest(st)
+    pcall(P.write,st.hand,st.model,st.names,st.cur,st.out)
+   end
+   if st then st.pose=0;st.was_empty=false end
+  end
+  shared.afvr_my_poses.l=0;shared.afvr_my_poses.r=0
+ end
+ function M.poses.frame(dt)
+  local P=M.poses
+  if data.hand_poses==false then
+   if P.on then P.on=false;P.stop() end
+   return
+  end
+  P.on=true
+  dt=math.max(0,math.min(0.1,tonumber(dt) or 0))
+  local now=os.clock()
+  local poll=now>=(P.poll_at or 0)
+  if poll then
+   P.poll_dt=math.min(0.2,now-(P.poll_last or now));P.poll_last=now;P.poll_at=now+0.033
+   P.sense()
+  end
+  for _,side in ipairs(P.SIDES) do
+   local st=P.sides[side]
+   if not st then st={picker=P.lib.picker(),cur={thumb=0,index=0,middle=0,ring=0,pinky=0},pose=0,out={},errors=0};P.sides[side]=st end
+   if poll then
+    local hand=P.hand(side)
+    local key=hand and d.key(hand) or nil
+    if key~=st.key then st.key=key;st.model=nil;st.names=nil;st.snapshot=nil;st.failed=nil;st.was_empty=false;st.errors=0;P.rest(st) end
+    st.hand=hand
+    local lowered=hand~=nil and side=='right' and P.lowered()
+    local empty=hand~=nil and (lowered or P.empty(side))
+    if empty and lowered then st.lowered=true end
+    -- (a hand is only worked out while it is truly empty and at rest, never around a hidden item)
+    if empty and not lowered and not st.model and not st.failed then
+     local ok,why=pcall(P.build,st,side,hand)
+     if not ok or not st.model then
+      st.failed=true;st.model=nil
+      d.log('HAND POSES | '..side..' hand: could not be worked out, poses off for this hand | '..tostring(why))
+     end
+    end
+    if empty and st.model then
+     if not st.was_empty then st.force=true;st.assert_at=now+3 end -- whoever posed the fingers has just let go
+     local inp=P.inp[side]
+     local pose=st.picker:update(inp,P.poll_dt)
+     -- V311: a menu is open (tablet inventory, any menu the RIGHT hand points at): the empty
+     -- right hand points, whatever the fingers rest on
+     if side=='right' and (S.vr_pointer_active==true or S.pc_overlay_active==true) then pose=P.lib.POINT end
+     -- V337: the keyboard is up: BOTH empty hands point, so either index finger can type
+     -- (a hand whose trigger is being pulled - carrying or resizing it - keeps its own pose)
+     if v94.kb_shown==true and (tonumber(inp.trig) or 0)<0.3 then pose=P.lib.POINT end
+     if pose~=st.pose then
+      st.pose=pose;P.changes=P.changes+1
+      if P.logged<24 then
+       P.logged=P.logged+1
+       d.log(string.format('HAND POSES | %s hand | %s | grip=%s trigger=%.2f finger_on_trigger=%s thumb_down=%s thumb_button=%s',side,P.lib.NAMES[pose],
+        tostring(inp.grip),inp.trig or 0,tostring(inp.index_touch),tostring(inp.thumb_touch),tostring(inp.thumb_pressed)))
+      end
+     end
+     -- every few seconds the pose is set again (cheap) and the controller seat re-measured
+     if now>=(st.assert_at or 0) then st.assert_at=now+3;st.force=true;if not lowered then pcall(P.measure,side,hand) end end
+     st.was_empty=true
+    else
+     if st.was_empty then
+      P.rest(st) -- whoever holds the hand now poses it; start from rest next time
+      if st.lowered and side=='right' and tostring(S.held_category or 'none')~='none' and valid(S.held_visual) then
+       -- the menu closed and the item is back: its own grip, exactly as before the menu
+       V.grip_fallback_applied=nil
+       pcall(V.apply_one_hand_grip_pose,tostring(shared.current_grip_pose or V.grip_pose_last or 'tool'))
+       P.regrips=(P.regrips or 0)+1
+      end
+     end
+     st.lowered=false
+     st.was_empty=false;st.pose=0
+     if st.picker and st.picker.learn and P.inp[side] then st.picker:learn(P.inp[side],P.poll_dt) end -- V316
+    end
+    -- the signals are reported once they are trusted (or given up on)
+    local ti,tt=st.picker.index.state,st.picker.thumb.state
+    if ti~=st.said_index or tt~=st.said_thumb then
+     st.said_index,st.said_thumb=ti,tt
+     d.log(string.format('HAND POSES | %s hand | touch signals: finger_on_trigger=%s thumb=%s | controller_layout_with_touch=%s',side,ti,tt,tostring(P.touch_layout(side))))
+    end
+   end
+   if st.was_empty and st.pose>0 and st.model then
+    local moving=P.lib.ease(st.cur,st.pose,dt)
+    if moving or st.force then
+     st.force=false
+     local ok,why=pcall(P.write,st.hand,st.model,st.names,st.cur,st.out)
+     if ok then P.writes=P.writes+1
+     else
+      st.errors=st.errors+1
+      if st.errors>=5 then st.failed=true;st.model=nil;st.was_empty=false;d.log('HAND POSES | '..side..' hand: fingers could not be set, poses off for this hand | '..tostring(why)) end
+     end
+    end
+   end
+  end
+  local mp=shared.afvr_my_poses
+  mp.l=P.sides.left and P.sides.left.was_empty and P.sides.left.pose or 0
+  mp.r=P.sides.right and P.sides.right.was_empty and P.sides.right.pose or 0
+ end
+ -- ---- V324: the trigger finger ----------------------------------------------------------
+ -- "I could add a trigger-finger squeeze of our own" - "yes". The game's own firing animation
+ -- moves the fingers on some guns (SMG, sniper rifle) and not at all on others (the Gatekeeper
+ -- assault rifle: 0 degrees in the V322 log). Now, on every gun, the RIGHT index finger curls
+ -- with the trigger - as far as the trigger is pulled, on top of the grip or of the game's
+ -- animation. Nothing is asked of the game while the trigger is not touched.
+ M.trigger={t=0,applied=0,errors=0,logged=0,cache={},out={}}
+ function M.trigger.busy() return (tonumber(V.grip_pose_settle_remaining) or 0)>0 or (tonumber(V.authored_finger_retry_remaining) or 0)>0 end
+ -- let the finger go. back=true: put it back the way it was first (the hand keeps this item).
+ -- keep=true: the pull itself is remembered (the game's animation is about to take the fingers;
+ -- the finger pulls again on top of it in the same frame, so nothing is seen of this)
+ function M.trigger.drop(back,keep)
+  local T=M.trigger
+  if back and T.base and T.applied>0 and valid(T.hand) then
+   for j=1,#T.base do pcall(function() T.hand:SetBoneRotationByName(T.bones[j],flush.rot(T.base[j]),1) end) end
+  end
+  T.base,T.hand,T.bones,T.n,T.key=nil,nil,nil,nil,nil
+  T.applied=0
+  if not keep then T.t=0 end
+ end
+ -- the index (and middle) finger's bones of this hand, knuckle first
+ function M.trigger.fingers(hand)
+  local T=M.trigger
+  local key=tostring(hand)
+  if T.cache[key]~=nil then return T.cache[key] end
+  local found={index={},middle={}}
+  for i=0,(tonumber(hand:GetNumBones()) or 0)-1 do
+   local b=hand:GetBoneName(i)
+   local n=b:to_string()
+   if V._is_finger_bone_name(n) and V._is_right_bone_name(n) then
+    local f=M.poses.lib.finger_of(n)
+    if found[f] then found[f][#found[f]+1]={bone=b,name=n} end
+   end
+  end
+  for _,list in pairs(found) do table.sort(list,function(a,b) return a.name<b.name end) end
+  local ok=#found.index>=3
+  T.cache[key]=ok and found or false
+  return T.cache[key]
+ end
+ function M.trigger.read(hand,list)
+  local q,p={},{}
+  for j=1,3 do
+   local t=hand:GetBoneTransformByName(list[j].bone,1)
+   local r,l=t.Rotation,t.Translation
+   q[j]={X=r.X,Y=r.Y,Z=r.Z,W=r.W};p[j]={X=l.X,Y=l.Y,Z=l.Z}
+  end
+  return q,p
+ end
+ function M.trigger.frame(dt)
+  local T=M.trigger
+  local wrote=live.wrote_right==true
+  live.wrote_right=nil
+  local key=tostring(S.held_asset or 'none')
+  if T.key and (T.key~=key or T.busy()) then T.drop(false) end -- the core is posing this hand: its turn
+  local want=0
+  if S.held_category=='ranged' and T.skip~=key and not T.busy()
+    and not (v103.menu==true or v94.pc_open==true or S.vr_pointer_active==true) then
+   want=math.max(0,math.min(1,tonumber(M.poses.inp.right.trig) or 0))
+   if want<0.02 then want=0 end
+  end
+  if want<=0 and not T.base then return end -- trigger not touched: nothing to do
+  dt=math.max(0,math.min(0.1,tonumber(dt) or 0))
+  if not T.base then
+   local hand=nil
+   pcall(function() hand=M.hands_lib.getHandComponent(right,'Arms') end)
+   if hand==nil or hand.SetBoneRotationByName==nil then pcall(function() hand=V.get_authoritative_right_hand() end) end
+   if hand==nil or hand.GetNumBones==nil or hand.SetBoneRotationByName==nil then return end
+   local f=T.fingers(hand)
+   if not f then T.skip=key;return end
+   local q,p=T.read(hand,f.index)
+   local n,from=M.poses.lib.hinge(p[1],p[2],p[3]),'the index finger\'s own bend'
+   if not n and #f.middle>=3 then
+    local _,mp=T.read(hand,f.middle)
+    n,from=M.poses.lib.hinge(mp[1],mp[2],mp[3]),'the middle finger\'s bend (the index finger is straight)'
+   end
+   if not n then
+    T.skip=key
+    if T.logged<12 then T.logged=T.logged+1;d.log('TRIGGER FINGER | '..(key:match('([^%./]+)$') or key)..' | not moved: the fingers are too straight to tell which way they curl') end
+    return
+   end
+   T.hand,T.base,T.n,T.key=hand,q,n,key
+   T.bones={f.index[1].bone,f.index[2].bone,f.index[3].bone}
+   T.applied,T.again=0,os.clock()
+   if T.logged<12 and T.told~=key then
+    T.logged=T.logged+1;T.told=key
+    d.log('TRIGGER FINGER | '..(key:match('([^%./]+)$') or key)..' | the index finger follows the trigger | curl direction from '..from)
+   end
+  elseif wrote then
+   -- the game's animation (or its end) has just set the fingers: that is what is pulled from now
+   if not valid(T.hand) then T.drop(false);return end
+   T.base=T.read(T.hand,M.trigger.fingers(T.hand).index)
+   T.applied=0
+  end
+  local step=dt*M.poses.lib.TRIGGER_SPEED
+  if T.t<want then T.t=math.min(want,T.t+step) else T.t=math.max(want,T.t-step) end
+  local now=os.clock()
+  -- written when the pull changes, after the animation wrote, and four times a second while
+  -- it is held (so a grip written over it in between does not leave the finger open)
+  if math.abs(T.t-T.applied)>0.004 or wrote or (T.t>0 and now-T.again>=0.25) then
+   if not valid(T.hand) then T.drop(false);return end
+   local out=M.poses.lib.pull(T.base,T.n,T.t,T.out)
+   for j=1,#out do T.hand:SetBoneRotationByName(T.bones[j],flush.rot(out[j]),1) end
+   T.applied,T.again=T.t,now
+   T.writes=(T.writes or 0)+1
+  end
+  if want<=0 and T.t<=0 then T.drop(false) end -- back where it was: done until the next pull
+ end
+ function M.poses.report_line()
+  local P=M.poses
+  local function s(side) local st=P.sides[side];return st and P.lib.NAMES[st.pose or 0] or 'none' end
+  local function t(side,which) local st=P.sides[side];return st and st.picker[which].state or 'unknown' end
+  return string.format('HAND POSES | left=%s right=%s | changes=%d | finger_passes=%d | finger_on_trigger signal: left=%s right=%s | thumb signal: left=%s right=%s | hands made for other players=%d (finger_passes=%d)',
+   s('left'),s('right'),P.changes,P.writes,t('left','index'),t('right','index'),t('left','thumb'),t('right','thumb'),P.others_made,P.other_writes)
+ end
+ -- ---- other players. Their bodies have no finger bones, so a copy of the mod's own VR
+ -- hand is put on each of their wrists while that hand is empty, seated on their
+ -- controller the way mine is on mine, and their own fixed hand is shrunk away.
+ function M.poses.other_make(side,mine)
+  local c=u.createPoseableMeshFromSkeletalMesh(mine.hand,{useDefaultPose=true,showDebug=false,tag='AbioticVR_OtherHand'})
+  if not valid(c) then error('the hand copy could not be made') end
+  -- every bone as my own hand had it at rest (parents come before children in the list)
+  local names={}
+  for _,b in ipairs(mine.snapshot) do
+   c:SetBoneTransformByName(b.name,typed(b.pose),1)
+   names[b.text]=b.name
+  end
+  local rel=M.poses.rel[side]
+  pcall(function() c:SetAbsolute(true,true,true) end)
+  c:SetWorldScale3D(u.vector(rel.s.X,rel.s.Y,rel.s.Z))
+  pcall(function() c:SetCastShadow(false) end)
+  pcall(function() c.BoundsScale=16.0 end)
+  pcall(function() c:SetCollisionEnabled(0,false) end)
+  c:SetVisibility(false,false)
+  -- V310: where the copy's own wrist is inside it, so it can be set exactly on their arm's wrist
+  local wl,bq=nil,nil
+  local hand_bone=mine.model and mine.model.hand
+  for _,b in ipairs(mine.snapshot) do
+   if b.text==hand_bone then
+    local t=b.pose.Translation;wl={X=t.X*rel.s.X,Y=t.Y*rel.s.Y,Z=t.Z*rel.s.Z}
+    -- V325: and how that bone is turned inside the copy
+    pcall(function() local r=b.pose.Rotation;bq={X=r.X,Y=r.Y,Z=r.Z,W=r.W} end)
+    break
+   end
+  end
+  return {c=c,names=names,cur={thumb=0,index=0,middle=0,ring=0,pinky=0},out={},shown=false,at=os.clock(),wl=wl,bq=bq}
+ end
+ function M.poses.other_hide(e)
+  local ph=e.ph
+  if not ph then return end
+  for sign,side in pairs(M.poses.SIGNS) do
+   local h=ph.hands[side]
+   if h and h.shown then h.shown=false;if valid(h.c) then pcall(function() h.c:SetVisibility(false,false) end) end end
+   ph.shown[sign]=false
+  end
+ end
+ function M.poses.other_drop(e)
+  local ph=e.ph;e.ph=nil
+  if not ph then return end
+  for _,h in pairs(ph.hands) do if valid(h.c) then pcall(function() u.detachAndDestroyComponent(h.c,true,true) end) end end
+ end
+ -- every frame for a player whose arms are shown. pose = their controllers in the world.
+ function M.poses.other(e,id,pose,now)
+  local P=M.poses
+  local peers=shared.afvr_peer_poses
+  local peer=peers and peers[id]
+  local ph=e.ph
+  local fresh=data.hand_poses~=false and peer~=nil and now-(tonumber(peer.at) or -10)<3.5 and not (ph and ph.failed)
+  if not ph then
+   if not fresh then return end
+   ph={hands={},shown={}};e.ph=ph
+  end
+  for sign,side in pairs(P.SIGNS) do
+   local want=fresh and (side=='left' and peer.l or peer.r) or 0
+   local part=side=='left' and pose.l or pose.r
+   local cq=e.rot[sign]
+   local h=ph.hands[side]
+   local shown=false
+   if want>0 and part and cq then
+    local mine=P.sides[side]
+    local rel=P.rel[side]
+    -- V317 ("host hands look broken for non host ... rotates very weird"): a hand shown on
+    -- another player's controller was seated the way MY hand sits on MY controller. That is
+    -- only right when both players' hands are calibrated alike on the same kind of controller
+    -- (Steam Frame vs Quest, own hand calibration vs the defaults: they are not). Each player
+    -- now sends how their own hand sits on their own controller, and that seat is used for
+    -- their hand: it then stands exactly as it does on their own screen.
+    local seat=peer and peer.seat and peer.seat[side]
+    if seat and rel then rel={q=seat.q,p=seat.p,s=rel.s} end
+    if not h and rel and mine and mine.model and mine.snapshot and valid(mine.hand) then
+     h=P.other_make(side,mine)
+     ph.hands[side]=h;P.others_made=P.others_made+1
+     d.log('OTHER PLAYER '..tostring(id)..' | '..side..' hand: a hand with fingers is now on their wrist (poses) | made='..P.others_made)
+    end
+    if h and rel and valid(h.c) then
+     local mine_model=mine and mine.model or h.model
+     if mine_model then
+      h.model=mine_model
+      local px,py,pz
+      local bseat=peer.bone and peer.bone[side]
+      if bseat and h.bq and h.wl and h.bq.W then
+       -- V325: the copy's hand bone goes where THEIR hand bone is on THEIR controller
+       local tq=arms_lib.multiply(cq,bseat.q)
+       local tx,ty,tz=arms_lib.rotate(cq,bseat.p.X,bseat.p.Y,bseat.p.Z)
+       h.q=arms_lib.multiply(tq,arms_lib.inverse(h.bq))
+       local wx,wy,wz=arms_lib.rotate(h.q,h.wl.X,h.wl.Y,h.wl.Z)
+       px,py,pz=part.p.X+tx-wx,part.p.Y+ty-wy,part.p.Z+tz-wz
+       if not h.bone_told then
+        h.bone_told=true
+        d.log('OTHER PLAYER '..tostring(id)..' | '..side..' hand: stands as it does on their own screen (their hand bone on their controller)')
+       end
+      else
+       local x,y,z=arms_lib.rotate(cq,rel.p.X,rel.p.Y,rel.p.Z)
+       h.q=arms_lib.multiply(cq,rel.q)
+       px,py,pz=part.p.X+x,part.p.Y+y,part.p.Z+z
+      end
+      h.c:K2_SetWorldLocationAndRotation(u.vector(px,py,pz),flush.rot(h.q),false,V.origin_setters:hit_result(),false)
+      local cp=h.cp;if not cp then cp={};h.cp=cp end
+      cp.X,cp.Y,cp.Z=px,py,pz
+      if not h.shown then h.shown=true;h.force=true;h.c:SetVisibility(true,false) end
+      local moving=P.lib.ease(h.cur,want,math.max(0,math.min(0.1,now-h.at)))
+      h.at=now
+      if moving or h.force then h.force=false;P.write(h.c,mine_model,h.names,h.cur,h.out);P.other_writes=P.other_writes+1 end
+      shown=true
+     end
+    end
+   end
+   if not shown and h and h.shown then
+    h.shown=false;h.at=now
+    if valid(h.c) then h.c:SetVisibility(false,false) end
+   end
+   ph.shown[sign]=shown
+  end
+ end
+ -- V310 ("they are not connected to the body they kinda float around near the wrists"):
+ -- after their arms are solved, each shown hand is moved so that its own wrist lies exactly
+ -- on the wrist of their arm (until now it sat where MY hand sits on MY controller).
+ function M.poses.other_place(e)
+  local ph=e.ph
+  if not ph or not e.wrist then return end
+  for sign,side in pairs(M.poses.SIGNS) do
+   local h=ph.hands[side]
+   local w=e.wrist[sign]
+   -- V314 ("hands are extremely far from the wrist on non host"): the hand is only moved onto
+   -- the arm's wrist when the arm gave that wrist THIS frame and it is within 25 cm of where
+   -- their controller puts the hand. On the PC that joined, the arm wrist was up to 1.5 m
+   -- from the controller for seconds at a time (an arm that was not solved that frame left
+   -- an old wrist behind, and the hand stayed pinned there). Otherwise the hand stays where
+   -- their controller is.
+   local x,y,z,off=0,0,0,nil
+   if h and h.shown and h.wl and h.q and h.cp and w and w.X and valid(h.c) then
+    x,y,z=arms_lib.rotate(h.q,h.wl.X,h.wl.Y,h.wl.Z)
+    off=math.sqrt((h.cp.X+x-w.X)^2+(h.cp.Y+y-w.Y)^2+(h.cp.Z+z-w.Z)^2)
+   end
+   if off and w.fresh==true and off<=25 then
+    h.c:K2_SetWorldLocation(u.vector(w.X-x,w.Y-y,w.Z-z),false,V.origin_setters:hit_result(),false)
+    ph.placed=(ph.placed or 0)+1
+    ph.off=(ph.off or 0)+off
+   elseif off then
+    ph.unplaced=(ph.unplaced or 0)+1
+    ph.unplaced_why=(w.fresh~=true and 'their arm was not worked out that frame') or string.format('their arm ends %.0f cm from their controller',off)
+   elseif h and h.shown then
+    ph.unplaced=(ph.unplaced or 0)+1
+    ph.unplaced_why=(not h.wl and 'no wrist bone in the hand copy') or (not (w and w.X) and 'their arm gave no wrist this frame') or 'hand copy gone'
+   end
+  end
  end
  d.callbacks.on_pre_engine_tick(function()
   redirect:frame_begin()
@@ -6617,7 +8238,19 @@ function M.install(d)
  local start_rows,start_handlers={},{}
  -- V251: controls that are no longer shown (their saved values stay in the settings file)
  local RETIRED={afvr_v184_pawn_fast=true,afvr_v221_gfx_test=true,afvr_v221_gfx_test_text=true,afvr_v185_markers=true,afvr_v181_selftest=true,
-  afvr_v230_flip_x=true,afvr_v230_flip_y=true,afvr_v242_colour_status=true,afvr_v152_wrist_reset=true}
+  afvr_v230_flip_x=true,afvr_v230_flip_y=true,afvr_v242_colour_status=true,afvr_v152_wrist_reset=true,
+  -- V319: "There is a ton of options for features I always want enabled ... remove options to
+  -- turn them off". These are always on now; their switches are gone.
+  afvr_v299_solid=true,afvr_v300_solid_push=true,afvr_v308_hand_poses=true,afvr_v295_touch_world=true,afvr_v295_touch_left=true,
+  afvr_v199_pointer=true,afvr_v228_menu_lower=true,afvr_v266_vehicle_keep=true,afvr_v260_feel_ticks=true,afvr_v181_share=true,
+  afvr_v125_manual_reload=true,afvr_v279_bow_reload=true,afvr_v311_chat_guard=true,afvr_v251_p_reload=true,afvr_v251_p_share=true}
+ do -- ... and whatever a settings file says, they are on
+  for _,k in ipairs({'solid','solid_push','hand_poses','touch_world','touch_left','menu_pointer','menu_lower','vehicle_keep','feel_ticks',
+   'vr_share','manual_reload','bow_reload','chat_guard','input_fix'}) do data[k]=true end
+  shared.afvr_solid,shared.afvr_solid_push,shared.afvr_touch_buttons,shared.afvr_touch_left=true,true,true,true
+  shared.afvr_menu_pointer,shared.afvr_menu_lower,shared.afvr_vehicle_keep,shared.afvr_vr_share=true,true,true,true
+  shared.afvr_manual_reload,shared.afvr_bow_reload=true,true
+ end
  local function start_add(row,handler)
   if row.id and RETIRED[row.id] then return end
   start_rows[#start_rows+1]=row;if handler then start_handlers[row.id]=handler end
@@ -6663,6 +8296,43 @@ function M.install(d)
   pcall(config.setLabel,'afvr_v178_reset_status','Done. Wrist HUD and settings are back now. Restart the game to finish (HUD, hotbar wheel, body and weapon fits).')
   d.log('RESET EVERYTHING: wrist HUD + '..n..' settings now; mod areas and weapon fits at the next start')
  end
+ -- V296: FIRST-TIME SETUP - four questions, first thing on the page (libs/abiotic_setup.lua).
+ -- Each answer presses a control that already exists further down; nothing new is switched.
+ do
+  local okS,setup_lib=pcall(require,'libs/abiotic_setup')
+  if okS and type(setup_lib)=='table' then
+   data.setup=setup_lib.state(data.setup)
+   local function show()
+    local text,la,lb=setup_lib.view(data.setup)
+    pcall(config.setLabel,'afvr_v296_setup_text',text)
+    pcall(config.setLabel,'afvr_v296_setup_a',la or setup_lib.AGAIN)
+    pcall(config.setLabel,'afvr_v296_setup_b',lb or ' ')
+   end
+   local function press(which)
+    if data.setup.done then
+     if which=='a' then data.setup=setup_lib.restart();save();show();d.log('SETUP: started again') end
+     return
+    end
+    local key=setup_lib.STEPS[data.setup.step].key
+    local st,sets,acts=setup_lib.answer(data.setup,which)
+    data.setup=st
+    for _,pair in ipairs(sets) do pcall(config.setValue,pair[1],pair[2]) end
+    for _,act in ipairs(acts) do
+     if act=='recentre' then pcall(vr.recenter_view)
+     elseif act=='standing' then pcall(function() posture:set_standing() end) end
+    end
+    save();show()
+    d.log('SETUP: '..tostring(key)..' = '..which..(st.done and ' | setup finished' or ''))
+   end
+   local text,la,lb=setup_lib.view(data.setup)
+   start_add({widgetType='text',id='afvr_v296_setup_head',label='=== FIRST-TIME SETUP ==='})
+   start_add({widgetType='text',id='afvr_v296_setup_text',label=text})
+   start_add({widgetType='button',id='afvr_v296_setup_a',label=la or setup_lib.AGAIN,size={520,40}},function() press('a') end)
+   start_add({widgetType='button',id='afvr_v296_setup_b',label=lb or ' ',size={520,40}},function() press('b') end)
+   start_add({widgetType='text',label=' '})
+   if not data.setup.done then d.log('SETUP: first-time setup is waiting at step '..data.setup.step..' (UEVR menu > Start Here)') end
+  else d.log('SETUP: not loaded: '..tostring(setup_lib)) end
+ end
  start_add({widgetType='button',id='afvr_v178_reset_everything',label='Reset everything to the working setup',size={440,36}},reset_everything)
  start_add({widgetType='text',id='afvr_v178_reset_status',label='If anything feels wrong, press this twice, then restart the game.'})
  -- V111: the page for everyone. The few things every player needs are at the
@@ -6674,6 +8344,21 @@ function M.install(d)
   function(v) pcall(vr.set_mod_value,'VR_SnapTurn',v==true and 'true' or 'false') end)
  start_add({widgetType='checkbox',id='afvr_v107_seated',label='I am playing seated (the view stays as standing; crouch-by-crouching is off)',initialValue=data.posture.seated==true},function(v) data.posture.seated=v==true;save() end)
  start_add({widgetType='button',id='afvr_v107_standing',label='Set my standing height (stand up straight, then press)'},function() posture:set_standing() end)
+ -- V297: one size choice for everything you hold (asked: "a bigger held items option ...
+ -- 1.25x / 1.5x / 2x size for all items and weapons. Default should be 1 as normal").
+ -- The core multiplies each item's own size by shared.afvr_item_size.
+ do
+  local SIZES={1.0,1.25,1.5,2.0}
+  local pick=math.max(1,math.min(#SIZES,math.floor(tonumber(data.item_size) or 1)))
+  shared.afvr_item_size=SIZES[pick]
+  start_add({widgetType='combo',id='afvr_v297_item_size',label='Size of everything you hold (weapons and items)',selections={'Normal (1x)','1.25x','1.5x','2x'},initialValue=pick,width=220},function(v)
+   local i=math.max(1,math.min(#SIZES,math.floor(tonumber(v) or 1)))
+   if data.item_size==i and shared.afvr_item_size==SIZES[i] then return end
+   data.item_size=i;shared.afvr_item_size=SIZES[i];save()
+   if type(shared.afvrReapplyHeld)=='function' then pcall(shared.afvrReapplyHeld) end
+   d.log('ITEM SIZE: everything you hold is drawn at '..tostring(SIZES[i])..'x')
+  end)
+ end
  -- V199: controllers and how menus are used (Valve Index players asked for a way
  -- to use menus without the laser pointer)
  shared.afvr_menu_pointer=data.menu_pointer~=false
@@ -6722,7 +8407,7 @@ function M.install(d)
   elseif bad>0 then text=string.format('%d of %d commands could not be sent - see the log.',bad,good+bad)
   else text=string.format('Sent %d commands. If the picture did not change, press the test button below.',good) end
   pcall(config.setLabel,'afvr_v205_gfx_status',text)
-  if good+bad>0 and M.gfx.logs<12 then M.gfx.logs=M.gfx.logs+1;d.log(string.format('GRAPHICS choice %d, render size %d%% (%s) | sent=%d | failed=%d | as console commands, nothing read back',choice,data.render_percent,why,good,bad)) end
+  if good+bad>0 and M.gfx.logs<12 then M.gfx.logs=M.gfx.logs+1;d.log(string.format('GRAPHICS choice %d, render size %d pct (%s) | sent=%d | failed=%d | as console commands, nothing read back',choice,data.render_percent,why,good,bad)) end
  end
  function M.gfx.frame()
   local now=os.clock()
@@ -6807,11 +8492,16 @@ function M.install(d)
  start_add(section('afvr_v251_sec_features','FEATURES YOU CAN SWITCH OFF TO SAVE FRAME TIME'))
  start_add({widgetType='text',label="Each box really stops that feature's work (it does not just hide it), and takes effect at once. Turn the monitor below on to see what each costs on your PC."})
  start_add({widgetType='text',label='--- Physical interactions ---'})
+ start_add({widgetType='checkbox',id='afvr_v299_solid',label='Solid world: your hands and the weapon you hold stop at walls, doors and furniture, and you feel the touch (people and creatures never stop them)',initialValue=data.solid~=false},function(v) data.solid=v==true;shared.afvr_solid=data.solid;save() end)
+ start_add({widgetType='checkbox',id='afvr_v300_solid_push',label='Solid world: loose objects are pushed by your hands and weapon (only when you host or play alone)',initialValue=data.solid_push~=false},function(v) data.solid_push=v==true;shared.afvr_solid_push=data.solid_push;save() end)
+ start_add({widgetType='checkbox',id='afvr_v308_hand_poses',label='Hand poses on empty hands: open, relaxed, point, thumbs up, fist - from how you hold the controller; other players see them',initialValue=data.hand_poses~=false},function(v) data.hand_poses=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v295_touch_world',label='Use things by touching them with an index finger (buttons, levers, doors, containers, pickups)',initialValue=data.touch_world~=false},function(v) data.touch_world=v==true;shared.afvr_touch_buttons=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v295_touch_left',label='... with the LEFT hand too',initialValue=data.touch_left~=false},function(v) data.touch_left=v==true;shared.afvr_touch_left=v==true;save() end)
  perf_mirror('afvr_v251_p_wall','Melee weapons stop at walls, and a fast touch is a hit','afvr_v101_wall',data.weapon.melee_wall~=false)
  perf_mirror('afvr_v251_p_shield','Shield: block by holding it up','afvr_v120_shield',data.shield.block~=false)
  perf_mirror('afvr_v251_p_shield_shape','Shield: blocks only where it really covers you (shape check; off = left hand in front)','afvr_v203_shield_physical',data.shield.physical~=false)
  perf_mirror('afvr_v251_p_reload','Manual reload (magazine in your hand)','afvr_v125_manual_reload',data.manual_reload~=false)
- if M.KEYBOARD then perf_mirror('afvr_v251_p_kb','Poke keyboard at in-game PCs','afvr_v102_kb',data.keyboard.enabled~=false) end
+ if M.KEYBOARD then perf_mirror('afvr_v251_p_kb','Keyboard comes up by itself when you can type','afvr_v102_kb',data.keyboard.enabled~=false) end
  start_add({widgetType='text',label='--- Hands, body and weapons ---'})
  perf_mirror('afvr_v251_p_live','Hands play the game\'s animations (reload, use, punch)','afvr_v119_live_hands',data.live_hands.enabled~=false)
  perf_mirror('afvr_v251_p_body','Show my body, arms and suit','afvr_v100_body',data.body.enabled==true)
@@ -6954,6 +8644,8 @@ function M.install(d)
  start_add({widgetType='checkbox',id='afvr_v185_other_arms',label='Show their real arms and hands following their controllers',initialValue=data.other_arms.on~=false},function(v) data.other_arms.on=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v185_other_items',label='Keep what they hold in their VR hand',initialValue=data.other_arms.items~=false},function(v) data.other_arms.items=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v186_other_face',label='Turn their body the way they really face',initialValue=data.other_arms.face~=false},function(v) data.other_arms.face=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v293_other_light',label='Lighter drawing of other players (fewer engine calls each frame)',initialValue=data.other_arms.light~=false},function(v) data.other_arms.light=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v293_other_follow',label='TRIAL: their body parts follow one posed part (much lighter; turn OFF if part of their body freezes or is missing)',initialValue=data.other_arms.follow==true},function(v) data.other_arms.follow=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v289_other_steady',label='Hold their body steady (it does not swing or shake with their aiming hand)',initialValue=data.other_arms.steady~=false},function(v) data.other_arms.steady=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v186_other_head',label='Their head follows their headset',initialValue=data.other_arms.head~=false},function(v) data.other_arms.head=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v210_other_guns',label='Their guns point where their controllers point',initialValue=data.other_arms.aim_guns~=false},function(v) data.other_arms.aim_guns=v==true;save() end)
@@ -7032,10 +8724,12 @@ function M.install(d)
  -- V264: the gravity gloves (V179) were removed at the player's request. The switch is held
  -- off so a gravity-gloves script left over from an older install does nothing either.
  shared.afvr_gravity_grab=false
- -- V209: the Alyx-style item grab (V203) and hand feel (V208) were removed at the player's request.
- shared.afvr_hand_grab=false;shared.afvr_hand_feel=false
+ -- V209: the hand feel (V208) was removed at the player's request; a script left over from an
+ -- older install does nothing. (V331: taking items in your hand, V203, is back.)
+ shared.afvr_hand_feel=false
  start_add({widgetType='checkbox',id='afvr_v256_shield_arm',label='Show the shield on your left arm (off: not shown; blocking still works)',initialValue=data.shield.left_hand~=false},function(v) data.shield.left_hand=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v120_shield',label='Block with your shield by holding it up (no button)',initialValue=data.shield.block~=false},function(v) data.shield.block=v==true;save();if not data.shield.block then v120.up=false end end)
+ start_add({widgetType='checkbox',id='afvr_v311_chat_guard',label='Text chat box may not take the keyboard (it froze movement and the controllers)',initialValue=data.chat_guard~=false},function(v) data.chat_guard=v==true;save() end)
  start_add({widgetType='checkbox',id='afvr_v204_shield_always',label='Always show the worn shield on your arm (the game hides it with two-handed weapons)',initialValue=data.shield.always_show~=false},function(v) data.shield.always_show=v==true;save();if v120.copy then v120.copy.shown=nil end end)
  start_add({widgetType='checkbox',id='afvr_v203_shield_physical',label='Shield blocks only where it really covers you (off = left hand in front)',initialValue=data.shield.physical~=false},function(v) data.shield.physical=v==true;save();v120.up=false;v120.g.st={} end)
  start_add({widgetType='checkbox',id='afvr_v107_throw',label='Throw strength from your arm swing',initialValue=data.feel.throw~=false},function(v) data.feel.throw=v==true;save() end)
@@ -7156,19 +8850,81 @@ function M.install(d)
   end)
  start_add(section_end())
  start_add(section('afvr_v111_sec_wrist','WRIST HUD'))
- start_add({widgetType='combo',id='afvr_v102_place_part',label='Wrist HUD part to move',selections=place_lib.labels(),initialValue=1,width=220})
+ -- V318: "For huds I want to be able to adjust xyz for all of them": one X/Y/Z row for the
+ -- part picked here (hotbar, body diagram, cold/hot, ammo, notifications, recipe, quest, buffs,
+ -- pinned recipes, chat, subtitles). It writes the part's own position setting, and keeps
+ -- its own copy so the place is put back at every start.
+ function v94.wrist_kind()
+  local part=place_lib.PARTS[math.floor(tonumber(config.getValue('afvr_v102_place_part')) or 1)]
+  if not part then return nil end
+  return part[1],(WRIST_IDS[part[1]] or ('afjb_v22_'..part[1])),part[2]
+ end
+ function v94.wrist_xyz_show()
+  local kind,_,label=v94.wrist_kind()
+  local c=kind and wrist_part(kind)
+  local l=c and peek(c,'RelativeLocation')
+  if not l then config.setLabel('afvr_v318_part_xyz_status',tostring(label or 'That part')..' is not on a wrist right now (hold what makes it show)');return end
+  v94.wrist_xyz_quiet=true
+  pcall(config.setValue,'afvr_v318_part_xyz',{l.X,l.Y,l.Z})
+  v94.wrist_xyz_quiet=false
+  config.setLabel('afvr_v318_part_xyz_status',string.format('%s is at %.1f, %.1f, %.1f',tostring(label),l.X,l.Y,l.Z))
+ end
+ function v94.wrist_xyz_set(v)
+  if v94.wrist_xyz_quiet then return end
+  local x,y,z=nil,nil,nil
+  if type(v)=='table' then x,y,z=v[1] or v.X or v.x,v[2] or v.Y or v.y,v[3] or v.Z or v.z
+  else pcall(function() x,y,z=v.X or v.x,v.Y or v.y,v.Z or v.z end) end
+  x,y,z=tonumber(x),tonumber(y),tonumber(z)
+  local kind,prefix,label=v94.wrist_kind()
+  if not (x and y and z and kind) then return end
+  if not pcall(config.setValue,prefix..'_location',{x,y,z}) then return end
+  data.wrist_xyz=data.wrist_xyz or {}
+  data.wrist_xyz[kind]={x,y,z}
+  save()
+  config.setLabel('afvr_v318_part_xyz_status',string.format('%s moved to %.1f, %.1f, %.1f (kept)',tostring(label),x,y,z))
+ end
+ -- at the start of a session: the places set with the row above, once each part is there
+ function v94.wrist_xyz_restore(now)
+  if type(data.wrist_xyz)~='table' or now<(v94.wrist_xyz_at or 0) then return end
+  v94.wrist_xyz_at=now+2
+  v94.wrist_xyz_done=v94.wrist_xyz_done or {}
+  for kind,p in pairs(data.wrist_xyz) do
+   if not v94.wrist_xyz_done[kind] and type(p)=='table' and wrist_part(kind) then
+    v94.wrist_xyz_done[kind]=true
+    local prefix=WRIST_IDS[kind] or ('afjb_v22_'..kind)
+    local ok=pcall(config.setValue,prefix..'_location',{tonumber(p[1]) or 0,tonumber(p[2]) or 0,tonumber(p[3]) or 0})
+    d.log(string.format('WRIST HUD | %s put at your own place %.1f, %.1f, %.1f | ok=%s',tostring(kind),tonumber(p[1]) or 0,tonumber(p[2]) or 0,tonumber(p[3]) or 0,tostring(ok)))
+   end
+  end
+ end
+ start_add({widgetType='combo',id='afvr_v102_place_part',label='Wrist HUD part to move',selections=place_lib.labels(),initialValue=1,width=220},function() v94.wrist_xyz_show() end)
+ start_add({widgetType='drag_float3',id='afvr_v318_part_xyz',label='Its position: Forward/Back [X] | Right/Left [Y] | Up/Down [Z]',speed=0.1,range={-80.0,80.0},initialValue={0.0,0.0,0.0},width=300},function(v) v94.wrist_xyz_set(v) end)
+ start_add({widgetType='button',id='afvr_v318_part_xyz_read',label='Show where the picked part is now'},function() v94.wrist_xyz_show() end)
+ start_add({widgetType='text',id='afvr_v318_part_xyz_status',label='Pick a part, press "Show where it is", then drag X / Y / Z'})
  start_add({widgetType='button',id='afvr_v102_place_grab',label='Grab it (it copies your RIGHT hand; hold both hands still to drop)'},function() wrist_place:grab(config.getValue('afvr_v102_place_part')) end)
  start_add({widgetType='button',id='afvr_v152_wrist_reset2',label='Reset the WRIST HUD to the working position'},function() v152_wrist_reset() end)
  start_add({widgetType='text',id='afvr_v102_place_status',label='Nothing grabbed'})
  start_add(section_end())
  if M.KEYBOARD then
-  start_add(section('afvr_v251_sec_kb','KEYBOARD AT IN-GAME PCs'))
-  start_add(start_toggle('afvr_v102_kb','Keyboard at in-game PCs (poke the keys with a fingertip)','afvr_v102_kb_on',data.keyboard.enabled~=false))
-  start_add({widgetType='button',id='afvr_v102_kb_toggle',label='Show / hide the keyboard now (anywhere)'},function() keyboard:toggle() end)
-  start_add({widgetType='button',id='afvr_v102_kb_here',label='Bring the keyboard to me'},function() pcall(keyboard.place,keyboard) end)
+  start_add(section('afvr_v251_sec_kb','KEYBOARD'))
+  start_add({widgetType='text',label='Type with either index fingertip. Show / put away: hold your RIGHT index fingertip on your LEFT hand for half a second. Carry: LEFT trigger with the left hand on it. Size: RIGHT trigger as well, pull the hands apart.'})
+  start_add(start_toggle('afvr_v102_kb','Keyboard comes up by itself when a text field is selected','afvr_v102_kb_on',data.keyboard.enabled~=false))
+  start_add({widgetType='button',id='afvr_v102_kb_toggle',label='Show / put away the keyboard now'},function() keyboard:toggle() end)
+  start_add({widgetType='button',id='afvr_v102_kb_here',label='Bring the keyboard to my LEFT hand'},function() pcall(keyboard.place,keyboard) end)
   start_add(section_end())
  end
  start_add(section('afvr_v111_sec_reset','IF SOMETHING BREAKS'))
+ -- V344: a short log and fewer tabs for a public build (libs/abiotic_build.lua). An install from
+ -- before V344 has neither switch stored: it keeps the full log and every tab.
+ do
+  local okb,build=pcall(require,'libs/abiotic_build')
+  if okb and type(build)=='table' and build.switches then
+   start_add({widgetType='checkbox',id='afvr_v344_detailed_log',label='Detailed log (for a bug report: tick it, play until it happens again, send log.txt)',initialValue=build.switches.detailed==true},
+    function(v) if (v==true)~=(build.switches.detailed==true) or not build.switches.file then build.switches.file=true;pcall(build.set_detailed,v==true) end end)
+   start_add({widgetType='checkbox',id='afvr_v344_show_advanced',label='Show the Advanced and Dev only tabs (fine tuning; from the next game start)',initialValue=build.switches.advanced==true},
+    function(v) if (v==true)~=(build.switches.advanced==true) then pcall(build.set_advanced,v==true) end end)
+  end
+ end
  -- V184 / V251: the lighter held-item check is now the "Background checks" choice on the Performance tab
  -- V188: pause button by holding the left stick click (controllers without a menu button)
  shared.afvr_menu_hold=data.menu_hold~=false
@@ -7192,7 +8948,9 @@ function M.install(d)
   {widgetType='checkbox',id='afvr_v82_support_steady',label='LEFT hand steadies the gun',initialValue=data.support.stabilise~=false},
   {widgetType='slider_float',id='afvr_v83_steady_speed',label='Aim speed while steadied (lower = steadier, heavier)',range={3,15},initialValue=steady_speed()},
   {widgetType='checkbox',id='afvr_v83_two_point',label='Experimental: aim along both hands (in-line foregrips only)',initialValue=data.support.two_point==true},
-  {widgetType='checkbox',id='afvr_v81_support_melee',label='Also support two-hand melee (spear, hammer, sword, axe)',initialValue=data.support.melee==true},
+  {widgetType='checkbox',id='afvr_v81_support_melee',label='Two-handed melee: take hold of a spear, hammer, sword or axe with your LEFT hand too',initialValue=data.support.melee==true},
+  {widgetType='checkbox',id='afvr_v294_melee_line',label='Two-handed melee: the weapon follows BOTH hands (off = the LEFT hand only rests on it)',initialValue=data.support.melee_line~=false},
+  {widgetType='checkbox',id='afvr_v294_windup',label='Two-handed melee: raise the weapon above your head to wind up a POWER attack, then swing',initialValue=data.support.windup~=false},
   {widgetType='slider_float',id='afvr_v80_radius',label='Support engagement distance (cm)',range={4,14},initialValue=data.support.radius},
   section_end(),
   section('afvr_v93_sec_grip_move','MOVE WHERE THE LEFT HAND HOLDS'),
@@ -7210,6 +8968,10 @@ function M.install(d)
   section_end(),
   section('afvr_v94_sec_pc','IN-GAME PC'),
   {widgetType='text',label='At a PC the RIGHT stick is free: up / down scrolls the list under the pointer, a firm push left / right makes the screen smaller / bigger.'},
+  {widgetType='checkbox',id='afvr_v342_pc_monitor',label='Giant monitor at the PC: the screen stands where the real one is and you stay where you are (off = the floating screen)',initialValue=data.pc.monitor~=false},
+  {widgetType='text',id='afvr_v342_pc_monitor_status',label='Giant monitor: '..(data.pc.monitor~=false and 'on (its size is the PC screen size below; RIGHT stick left / right changes it)' or 'off')},
+  {widgetType='slider_float',id='afvr_v343_pc_db_drop',label='Database terminals: giant monitor lower by (cm)',range={0,monitor_lib.DROP_MAX_CM},initialValue=monitor_lib.kind('ComputerTerminal_Database_C',data.pc).drop_cm},
+  {widgetType='slider_float',id='afvr_v343_pc_db_bright',label='Database terminals: screen brightness (1 = as the game draws it)',range={monitor_lib.BRIGHT_MIN,1},initialValue=monitor_lib.kind('ComputerTerminal_Database_C',data.pc).bright},
   {widgetType='checkbox',id='afvr_v94_pc_zoom_on',label='Bigger screen while a PC is open (your normal menu size comes back when it closes)',initialValue=data.pc.zoom_enabled~=false},
   {widgetType='slider_float',id='afvr_v94_pc_zoom',label='PC screen size (1 = same as other menus)',range={pc_lib.ZOOM_MIN,pc_lib.ZOOM_MAX},initialValue=data.pc.zoom},
   {widgetType='checkbox',id='afvr_v94_pc_scroll',label='RIGHT stick up / down scrolls',initialValue=data.pc.scroll~=false},
@@ -7220,12 +8982,10 @@ function M.install(d)
   {widgetType='text',id='afvr_v94_pc_status',label='No PC open'},
   section_end(),
   section('afvr_v102_sec_kb','KEYBOARD'),
-  {widgetType='text',label='A keyboard panel in front of your chest while a PC is open. Push a fingertip through a key to type it; hold "del" to keep deleting. If the picture is sideways or mirrored, fix it with the two controls at the bottom.'},
-  {widgetType='checkbox',id='afvr_v102_kb_on',label='Keyboard at in-game PCs',initialValue=data.keyboard.enabled~=false},
-  {widgetType='slider_float',id='afvr_v102_kb_distance',label='Distance in front of you (cm)',range={20,80},initialValue=data.keyboard.distance},
-  {widgetType='slider_float',id='afvr_v102_kb_drop',label='Below your eyes (cm)',range={10,80},initialValue=data.keyboard.drop},
+  {widgetType='text',label='A keyboard panel that opens beside your LEFT hand and stays in the room. Push an index fingertip through a key to type it; hold "del" to keep deleting. If the picture is sideways or mirrored, fix it with the two controls at the bottom.'},
+  {widgetType='checkbox',id='afvr_v102_kb_on',label='Keyboard comes up by itself when a text field is selected',initialValue=data.keyboard.enabled~=false},
   {widgetType='slider_float',id='afvr_v102_kb_tilt',label='Tilt toward your face (0 = flat like a table, 90 = upright)',range={0,90},initialValue=data.keyboard.tilt},
-  {widgetType='slider_float',id='afvr_v102_kb_size',label='Size',range={0.6,1.8},initialValue=data.keyboard.size},
+  {widgetType='slider_float',id='afvr_v102_kb_size',label='Size (also: both triggers, pull the hands apart)',range={0.6,2.2},initialValue=data.keyboard.size},
   {widgetType='slider_int',id='afvr_v102_kb_turn',label='Turn the picture (quarter turns)',range={0,3},initialValue=data.keyboard.turn},
   {widgetType='checkbox',id='afvr_v102_kb_mirror',label='Mirror the picture',initialValue=data.keyboard.mirror==true},
   {widgetType='text',id='afvr_v102_kb_status',label='Keyboard hidden'},
@@ -7271,6 +9031,8 @@ function M.install(d)
   section('afvr_v94_sec_tracking','CONTROLLER TRACKING'),
   {widgetType='text',label='If the headset software takes focus from the game, the controllers stop being tracked and the hands freeze. The mod logs it and hands keyboard focus back to the game.'},
   {widgetType='text',id='afvr_v94_tracking_status',label='Controllers tracked'},
+  {widgetType='text',label='Buttons: if the game stops getting your buttons while your hands still move, the mod logs it and hands keyboard focus back to the game.'},
+  {widgetType='text',id='afvr_v307_input_status',label='Buttons reach the game'},
   section_end(),
  }},
  {panelLabel='Dev only - Abiotic VR - Body, Arms & Suits',id='Abiotic VR - Body, Arms & Suits',layout={
@@ -7295,7 +9057,7 @@ function M.install(d)
   {widgetType='slider_float',id='afvr_v183_wrist_width',label='Wrist width where the sleeve meets the hand (1 = flush with the arm, 0 = old pinched look)',range={0,1.3},initialValue=data.body.wrist_width or 1},
   {widgetType='slider_float',id='afvr_v90_sleeve_twist',label='Sleeve turns with the wrist, manual (used when smooth wrists is off)',range={0,1},initialValue=data.body.sleeve_twist},
   {widgetType='slider_float',id='afvr_v90_sleeve_offset',label='Sleeve resting turn (degrees; use if the cuff sits rotated)',range={-180,180},initialValue=data.body.sleeve_twist_offset},
-  {widgetType='slider_float',id='afvr_v92_watch_lift',label='Watch: lift over the sleeve while arms are shown (cm)',range={0,10},initialValue=data.body.watch_lift},
+  {widgetType='slider_float',id='afvr_v92_watch_lift',label='Watch: height over your sleeve (cm) - remembered for each outfit you wear',range={0,10},initialValue=data.body.watch_lift},
   section_end(),
   section('afvr_v93_sec_hood','SUIT HOOD (worn on my head)'),
   {widgetType='text',label='Every full suit (hazmat, bee suit and the rest) gets this view. Separate helmets are not shown.'},
@@ -7328,6 +9090,8 @@ function M.install(d)
  config.onCreateOrUpdate('afvr_v83_steady_speed',function(v) data.support.steady_speed=math.max(3,math.min(15,tonumber(v) or 7));save() end)
  config.onCreateOrUpdate('afvr_v83_two_point',function(v) data.support.two_point=v==true;save() end)
  config.onCreateOrUpdate('afvr_v81_support_melee',function(v) data.support.melee=v==true;save() end)
+ config.onCreateOrUpdate('afvr_v294_melee_line',function(v) data.support.melee_line=v==true;save() end)
+ config.onCreateOrUpdate('afvr_v294_windup',function(v) data.support.windup=v==true;shared.afvr_windup=v==true;save() end)
  config.onCreateOrUpdate('afvr_v85_point_hand',function(v) data.point.hand=v==true;save() end)
  config.onCreateOrUpdate('afvr_v94_pointer_steady',function(v) data.pointer.steady=v==true;apply_pointer_filter();save() end)
  config.onCreateOrUpdate('afvr_v94_pointer_smooth',function(v) data.pointer.smooth=math.max(0,math.min(1,tonumber(v) or 0.5));apply_pointer_filter();pcall(config.setValue,'afvr_v225_smooth',data.pointer.smooth,true);save() end)
@@ -7352,13 +9116,23 @@ function M.install(d)
   end
   save()
  end
+ config.onCreateOrUpdate('afvr_v342_pc_monitor',function(v)
+  data.pc.monitor=v==true;save()
+  -- switched on by hand: tried again even if it was given up earlier this session
+  if v==true then v104.failed=nil end
+  shared.afvr_pc_monitor=v104.wanted()
+  pcall(function() config.setLabel('afvr_v342_pc_monitor_status','Giant monitor: '..(v==true and 'on (from the next PC you open)' or 'off (from the next PC you open)')) end)
+ end)
+ -- V343: the two database terminal sliders act at once on an open terminal
+ config.onCreateOrUpdate('afvr_v343_pc_db_drop',function(v) data.pc.monitor_database_drop_cm=math.max(0,math.min(monitor_lib.DROP_MAX_CM,tonumber(v) or 20));save();local m=v104.m;if m and m.stage=='on' then pcall(v104.apply,m) end end)
+ config.onCreateOrUpdate('afvr_v343_pc_db_bright',function(v) data.pc.monitor_database_bright=math.max(monitor_lib.BRIGHT_MIN,math.min(1,tonumber(v) or 0.5));save();local m=v104.m;if m and m.stage=='on' then pcall(v104.apply,m) end end)
  config.onCreateOrUpdate('afvr_v94_pc_zoom_on',function(v) data.pc.zoom_enabled=v==true;save() end)
  config.onCreateOrUpdate('afvr_v94_pc_zoom',function(v) data.pc.zoom=math.max(pc_lib.ZOOM_MIN,math.min(pc_lib.ZOOM_MAX,tonumber(v) or 1.5));save() end)
  config.onCreateOrUpdate('afvr_v94_pc_scroll',function(v) data.pc.scroll=v==true;save() end)
  config.onCreateOrUpdate('afvr_v94_pc_zoom_stick',function(v) data.pc.zoom_stick=v==true;save() end)
  config.onCreateOrUpdate('afvr_v103_ui_place',function(v) data.ui_place.enabled=v==true;save() end)
  config.onCreateOrUpdate('afvr_v102_kb_on',function(v) data.keyboard.enabled=v==true;save() end)
- for id,key in pairs({afvr_v102_kb_distance='distance',afvr_v102_kb_drop='drop',afvr_v102_kb_tilt='tilt',afvr_v102_kb_size='size',afvr_v102_kb_turn='turn'}) do
+ for id,key in pairs({afvr_v102_kb_tilt='tilt',afvr_v102_kb_size='size',afvr_v102_kb_turn='turn'}) do
   config.onUpdate(id,function(v) data.keyboard[key]=tonumber(v) or data.keyboard[key];save();pcall(keyboard.place,keyboard) end)
  end
  config.onUpdate('afvr_v102_kb_mirror',function(v) data.keyboard.mirror=v==true;save();pcall(keyboard.place,keyboard) end)
@@ -7406,11 +9180,18 @@ function M.install(d)
  config.onCreateOrUpdate('afvr_v98_scope_aim_button',function(v) data.scope.aim_button=v==true;save() end)
  config.onCreateOrUpdate('afvr_v98_scope_turn',function(v) data.scope.turn=math.max(0,math.min(3,math.floor(tonumber(v) or 1)-1));save() end)
  config.onCreateOrUpdate('afvr_v98_scope_mirror',function(v) data.scope.mirror=v==true;save() end)
+ -- (V319: the input fix is always on; its switch is gone)
  config.onCreateOrUpdate('afvr_v95_exact_hidden_gun',function(v)
   data.weapon.exact_hidden_gun=v==true;S.v95_socket_space=v==true and 2 or 1;save()
   d.log('FIRE ORIGIN: hidden gun socket space = '..tostring(S.v95_socket_space)..(v==true and ' (exact, relative to the gun)' or ' (as before V95, relative to the character)'))
  end)
  for id,handler in pairs(start_handlers) do config.onUpdate(id,handler) end
+ -- V344: the two boxes show what is in force (the switch file may be newer than the saved page)
+ pcall(function()
+  local build=require('libs/abiotic_build')
+  config.setValue('afvr_v344_detailed_log',build.switches.detailed==true,true)
+  config.setValue('afvr_v344_show_advanced',build.switches.advanced==true,true)
+ end)
  -- V251: a change of the setting itself also moves its box on the Performance tab (no callback: no loop)
  for _,pair in ipairs(perf_pairs) do
   config.onUpdate(pair.target,function(v) pcall(config.setValue,pair.id,v==true,true) end)
@@ -7432,7 +9213,22 @@ function M.install(d)
  config.onCreateOrUpdate('afvr_v212_flow_turn',function(v) data.body.flow_turn=tonumber(v) or 0;save() end)
  body_number('afvr_v90_sleeve_offset','sleeve_twist_offset',-180,180,0)
  body_number('afvr_v90_helmet','helmet',0,2,1.15)
- body_number('afvr_v92_watch_lift','watch_lift',0,10,2.5)
+ -- V299: the watch height is kept for each outfit (what is drawn over the left wrist), so
+ -- it can rest on a thin sleeve and on thick armour alike instead of floating over both.
+ -- An outfit with no height of its own uses the general one (the value before V299).
+ config.onCreateOrUpdate('afvr_v92_watch_lift',function(v)
+  v=math.max(0,math.min(10,tonumber(v) or 2.5))
+  -- With no outfit known (start-up, arms not drawn) nothing is written: the slider's own
+  -- remembered value may belong to the outfit worn last time.
+  local outfit=body and body.outfit
+  if not outfit then return end
+  data.body.watch_lifts=type(data.body.watch_lifts)=='table' and data.body.watch_lifts or {}
+  local now=tonumber(data.body.watch_lifts[outfit]) or tonumber(data.body.watch_lift) or 2.5
+  if math.abs(now-v)<0.005 then return end
+  data.body.watch_lifts[outfit]=v
+  d.log(string.format('WATCH HEIGHT | %.1f cm kept for this outfit | %s',v,outfit))
+  save()
+ end)
  body_number('afvr_v91_helmet_forward','helmet_forward',-25,25,0)
  body_number('afvr_v91_helmet_up','helmet_up',-25,25,0)
  config.onUpdate('afvr_v98_no_hood',function(v)
@@ -7461,8 +9257,22 @@ function M.install(d)
   -- V271: the steering wheel is removed (asked for: drive with the thumbstick). v266.frame is
   -- not run any more: nothing is built, no grip is kept from the game, the stick is never
   -- replaced. A wheel left over from before is taken away once.
-  if not v266.wheel_gone then v266.wheel_gone=true;pcall(v266.release_all);pcall(v266.drop_visual);v266.wheel=nil;shared.afvr_wheel=nil end
+  -- V332: steering with your hands on the game's own wheel (v266.frame, reworked: nothing is
+  -- drawn, the place is the wheel you see). Its own error switches it off for the session.
+  if not v266.frame_err then
+   local ok,err=pcall(v266.frame,dt)
+   if not ok then
+    v266.frame_err=true;shared.afvr_wheel=nil
+    pcall(v266.release_all)
+    d.log('VEHICLE WHEEL: stopped for this session | '..tostring(err))
+   end
+  end
   do local ok,err=pcall(v266.roomscale_pause,os.clock());if not ok and not v266.rs_err then v266.rs_err=true;d.log('VEHICLE ROOMSCALE: stopped | '..tostring(err)) end end
+  -- V336: the view turns with the vehicle (its own error switches it off for the session)
+  if not v266.fol_err then
+   local ok,err=pcall(v266.follow)
+   if not ok then v266.fol_err=true;v266.fol=nil;d.log('VEHICLE VIEW: stopped for this session | '..tostring(err)) end
+  end
   pcall(v266.tv_study,os.clock())
   do local ok,err=pcall(v266.watch_frame,os.clock());if not ok and not v266.watch_err then v266.watch_err=true;d.log('WATCH CHECK: stopped | '..tostring(err)) end end
   pcall(v260.study)
@@ -7504,6 +9314,11 @@ function M.install(d)
     if stick and v96.stick_logs<12 then v96.stick_logs=v96.stick_logs+1;d.log('PC STICK | '..stick:stats()) end
    end
   end
+  -- V342: the giant monitor at a PC (and your view kept on your own eyes at a terminal)
+  do
+   local ok,why=M.tp('PC: giant monitor',v104.step)
+   if not ok then pcall(v104.fail,'an error: '..tostring(why)) end
+  end
   if pc_open then
    pc_view:frame()
    if stick then
@@ -7535,7 +9350,7 @@ function M.install(d)
    if shared then
     local t=wall.key and wall.last_tip
     local g=wall.key and wall.last_grip
-    shared.afvr_melee_tip=t and {X=t.X,Y=t.Y,Z=t.Z,at=os.clock(),base=g and {X=g.X,Y=g.Y,Z=g.Z} or nil} or nil
+    shared.afvr_melee_tip=t and {X=t.X,Y=t.Y,Z=t.Z,at=os.clock(),base=g and {X=g.X,Y=g.Y,Z=g.Z} or nil,head=wall.last_head} or nil
     if wall.touch then shared.afvr_melee_touch={X=wall.touch.X,Y=wall.touch.Y,Z=wall.touch.Z,at=wall.touch_at,speed=wall.touch_speed} end
    end
   end
@@ -7543,6 +9358,16 @@ function M.install(d)
   do
    local ok,why=M.tp('Hands play the game animations',live.frame,live)
    if not ok and not live.reported then live.reported=true;d.log('LIVE HANDS frame failed: '..tostring(why)) end
+   -- V308: poses on empty hands (after the animations above: a hand they hold is left alone)
+   ok,why=M.tp('Hand poses (empty hands)',M.poses.frame,dt)
+   if not ok and not M.poses.reported then M.poses.reported=true;d.log('HAND POSES frame failed: '..tostring(why)) end
+   -- V324: the trigger finger (after both: it pulls on top of what they set)
+   ok,why=M.tp('Trigger finger',M.trigger.frame,dt)
+   if not ok then
+    M.trigger.errors=M.trigger.errors+1
+    if M.trigger.errors<=3 then d.log('TRIGGER FINGER frame failed: '..tostring(why)) end
+    pcall(M.trigger.drop,false)
+   end
    ok,why=M.tp('Shield on the forearm',v120.gear_frame)
    if not ok and not v120.gear_reported then v120.gear_reported=true;d.log('SHIELD gear frame failed: '..tostring(why)) end
    ok,why=M.tp('Shield: blocking check',v120.shield_frame)
@@ -7587,6 +9412,11 @@ function M.install(d)
    local step=v94.watch_elapsed;v94.watch_elapsed=0
    local ok,why=M.tp('Tracking watch',watch.tick,watch,step)
    if not ok and not v94.watch_reported then v94.watch_reported=true;d.log('TRACKING watch failed: '..tostring(why)) end
+   ok,why=M.tp('Input check (do the buttons reach the game)',reach.tick,reach,step)
+   if not ok and not v94.reach_reported then v94.reach_reported=true;d.log('INPUT REACH check failed: '..tostring(why)) end
+   pcall(v94.wrist_xyz_restore,os.clock())
+   ok,why=M.tp('Chat box guard',v94.chat_guard,os.clock())
+   if not ok and not v94.chat_reported then v94.chat_reported=true;d.log('CHAT BOX guard failed: '..tostring(why)) end
    -- V96, read only: body-drawn check (5 Hz).
    v96.drawn_elapsed=v96.drawn_elapsed+step
    if v96.drawn_elapsed>=0.2 then
@@ -7628,6 +9458,7 @@ function M.install(d)
    pcall(config.setLabel,'afvr_v181_share_status',tostring(shared.afvr_vr_share_status or ''))
    config.setLabel('afvr_v102_place_status',wrist_place.status)
    config.setLabel('afvr_v94_tracking_status',watch.status)
+   pcall(config.setLabel,'afvr_v307_input_status',reach.status)
    config.setLabel('afvr_v98_scope_status',scope.status)
    -- The "no hood" tick shows the answer for the suit worn now.
    if body.suit_asset~=v98.suit_shown then
@@ -7647,6 +9478,8 @@ function M.install(d)
    end
   end
   if report>=30 and (watch.losses>0 or pc.sessions>0) then d.log(watch:report_line()) end
+  if report>=30 and (reach.asked>0 or reach.off) then d.log(reach:report_line()) end
+  if report>=30 and data.hand_poses~=false and (M.poses.changes>0 or M.poses.others_made>0) then d.log(M.poses.report_line()) end
   if report>=30 and body.on then d.log(drawn:report_line()) end
   if report>=30 and beam.shots>0 then d.log(beam:report_line()) end
   if report>=30 and hud.frames>0 then d.log(hud:report_line()) end
@@ -7695,9 +9528,24 @@ function M.install(d)
      if q.rt>rtr then rtr=q.rt end
     end
    end
+   -- V292: and the values taken before the menu pointer emptied its own trigger (core)
+   local true_t=shared.afvr_true_triggers
+   if true_t then
+    for _,q in pairs(true_t) do
+     if now_x-(q.at or -10)<=0.25 then
+      if q.lt>lt then lt=q.lt end
+      if q.rt>rtr then rtr=q.rt end
+     end
+    end
+   end
    v103.lt_value=lt/255;v103.lt_at=now_x
    v103.rt_value=rtr/255;v103.rt_at=now_x
+   shared.afvr_tablet_left_down=data.tablet.stretch~=false and lt>=140 and v103.grab_ok~=nil and v103.grab_ok()==true -- V292: the pointer then does not click with the RIGHT trigger
    if shared.afvr_tablet_stretch==true and not shared.afvr_in_vehicle then state.Gamepad.bRightTrigger=0 end
+   -- V337: the keyboard: with the LEFT hand on it the LEFT trigger is its handle; while it is resized the RIGHT trigger is too
+   if v103.kb_carry==true then shared.afvr_tablet_left_down=true end
+   if (v103.kb_near==true or v103.kb_carry==true) and not shared.afvr_in_vehicle then state.Gamepad.bLeftTrigger=0 end
+   if v103.kb_stretch==true and not shared.afvr_in_vehicle then state.Gamepad.bRightTrigger=0 end
    -- while the tilting tablet is up the game does not get the LEFT trigger (it is the tablet's handle)
    if v103.grab_ok and v103.grab_ok() and not shared.afvr_in_vehicle then state.Gamepad.bLeftTrigger=0 end
   end
@@ -7723,7 +9571,7 @@ function M.install(d)
   shared.v80_hotbar_down=down
   if shared.v80_hotbar_down then support:release('hotbar') end
  end)
- d.callbacks.on_script_reset(function() pcall(other.drop_all,'script reset');pcall(flush.drop,'script reset');pcall(v120.put_back,'script reset');pcall(M.left_mount.drop,u);pcall(live.stop,live);pcall(hud.stop,hud,'script reset');pcall(posture.shutdown,posture);if v94.pc_open then v94.pc_open=false;pcall(pc.closed,pc,'script reset');pcall(pc_view.closed,pc_view,'script reset') end;pcall(beam.shutdown,beam);pcall(scope.shutdown,scope);pcall(menu_view.closed,menu_view,'script reset');pcall(menu_forward.shutdown,menu_forward);support:release('script reset');steady_end('script reset');S.v82_support_parent=nil;redirect:shutdown();body:shutdown();arms:shutdown();helmet:shutdown();if valid(head_anchor) and identity(head_anchor)==head_identity then pcall(V.v89_destroy_tracked,head_anchor) end;S.v92_watch_extra=nil end)
+ d.callbacks.on_script_reset(function() pcall(v104.close,'script reset');pcall(other.drop_all,'script reset');pcall(flush.drop,'script reset');pcall(v120.put_back,'script reset');pcall(M.left_mount.drop,u);pcall(live.stop,live);pcall(hud.stop,hud,'script reset');pcall(posture.shutdown,posture);if v94.pc_open then v94.pc_open=false;pcall(pc.closed,pc,'script reset');pcall(pc_view.closed,pc_view,'script reset') end;pcall(beam.shutdown,beam);pcall(scope.shutdown,scope);pcall(menu_view.closed,menu_view,'script reset');pcall(menu_forward.shutdown,menu_forward);support:release('script reset');steady_end('script reset');S.v82_support_parent=nil;redirect:shutdown();body:shutdown();arms:shutdown();helmet:shutdown();if valid(head_anchor) and identity(head_anchor)==head_identity then pcall(V.v89_destroy_tracked,head_anchor) end;S.v92_watch_extra=nil end)
  d.log('V83 support grips ready | left_hand=rigid_attach | steady_aim='..tostring(steady.can_smooth)..' | two_point_aim_optional='..tostring(steady.can_two_point)..' | normal_aim_speed='..tostring(normal and normal.speed)..' | hand_pointing='..tostring(data.point.hand~=false)..' | body_view='..tostring(data.body.enabled==true))
  return {support=support,steady=steady,redirect=redirect,body=body,arms=arms,helmet=helmet,watch=watch,pc=pc,v94=v94,v96=v96,drawn=drawn,pc_view=pc_view,beam=beam,v97=v97,hand_frame=hand_frame,scope=scope,v98=v98}
 end

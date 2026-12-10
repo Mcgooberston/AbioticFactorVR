@@ -29,6 +29,24 @@ function M.step(h,original_on,twin_on,twin_key,now,seconds)
     end
     return nil
 end
+-- V298: an outline that LASTS (a worn Player Tracker: no 10 s end). The game switched it on
+-- once; we took the switch off their hidden body, so nothing told us it was still wanted and
+-- our copy's outline ended after 10 s - only the parts we never hide (their backpack) stayed
+-- outlined. Those parts are the witness: every POLL seconds the runtime looks for a part of
+-- theirs that is not hidden and not a copy and that the game has outlined in this colour.
+-- o: kept per player {number=, until=, seen=}. witness: true / false. Returns
+-- 'extend' (keep every copy outlined: set its end to o.until), 'end' (the witness was there
+-- and is gone: the game ended it - end now), or nil (no witness ever: the 10 s rule stands).
+M.POLL=1.0
+function M.watch(o,witness,now,seconds)
+    seconds=seconds or M.SECONDS
+    if witness then
+        o.seen=true;o.until_=now+seconds
+        return 'extend'
+    end
+    if o.seen then o.seen=nil;o.until_=now;return 'end' end
+    return nil
+end
 -- Their own body comes back (they stopped sending, switch off): an outline the
 -- GAME is showing on the copy moves back to the body; the game ends it there.
 -- One we put on ourselves is not moved: nothing would ever take it off.

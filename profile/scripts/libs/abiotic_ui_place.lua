@@ -100,6 +100,21 @@ function M.panel(v,head,head_rotation,origin,offset,aspect)
   right=seen(M.rotate(turn,{x=1,y=0,z=0})),up=seen(M.rotate(turn,{x=0,y=1,z=0})),away=seen(M.rotate(turn,{x=0,y=0,z=-1})),
   half_height=v.size/2,half_width=v.size/2*(aspect or 16/9)}
 end
+-- V342: UEVR's flat picture is handed to the headset on its own and drawn over everything in
+-- the world (the finger keyboard included). Is point p - head space, same units as the panel -
+-- on the picture as seen from the eyes? margin: share of the picture added all round.
+function M.covers(panel,p,margin)
+ margin=margin or 0.03
+ local a=panel.away
+ local den=p.x*a.x+p.y*a.y+p.z*a.z
+ if den<=1e-6 then return false end
+ local t=(panel.center.x*a.x+panel.center.y*a.y+panel.center.z*a.z)/den
+ if t<=0 then return false end
+ local dx,dy,dz=p.x*t-panel.center.x,p.y*t-panel.center.y,p.z*t-panel.center.z
+ local u=0.5+(dx*panel.right.x+dy*panel.right.y+dz*panel.right.z)/(2*panel.half_width)
+ local v=0.5-(dx*panel.up.x+dy*panel.up.y+dz*panel.up.z)/(2*panel.half_height)
+ return u>-margin and u<1+margin and v>-margin and v<1+margin
+end
 -- V230: out of sight (far below, very small) while the tilting tablet shows the screen itself
 M.PARK_Y=-10;M.PARK_SIZE=0.02
 function M.park(v) v.y=M.PARK_Y;v.size=M.PARK_SIZE;v.parked=true;return v end

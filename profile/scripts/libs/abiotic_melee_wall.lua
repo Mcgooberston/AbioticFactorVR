@@ -108,7 +108,7 @@ function M.new(d)
  if s.melee_wall_fx==nil then s.melee_wall_fx=false end
  local self={key=nil,contacts=0,turned=0,stopped=0,let_go=0,logged=0,status='idle',last_buzz=-10,last_fx=-10,recorded=-10,fx_ok=0,fx_failed=0}
  function self:forget()
-  self.ret=nil;self.key=nil;self.fit=nil;self.blocked=false;self.through=false;self.shown=nil;self.base=nil;self.clear=nil;self.last_tip=nil;self.last_grip=nil;self.status='idle'
+  self.ret=nil;self.key=nil;self.fit=nil;self.blocked=false;self.through=false;self.shown=nil;self.base=nil;self.clear=nil;self.last_tip=nil;self.last_grip=nil;self.last_head=nil;self.head_local=nil;self.status='idle'
  end
  -- Put the weapon back in the hand as the calibration has it.
  -- V121: with "now", it slides back over M.RETURN instead of jumping (25-50 cm in one frame in the V120 log).
@@ -128,6 +128,14 @@ function M.new(d)
   self.fit={origin=M.to_local(sub(f.location,g.location),g),forward=M.to_local(f.forward,g),right=M.to_local(f.right,g),up=M.to_local(f.up,g),
    tip=M.to_local(sub(tip,g.location),g)}
   self.length=len(self.fit.tip.X,self.fit.tip.Y,self.fit.tip.Z)
+  -- V328: the weapon's head (libs/abiotic_weapon_shapes.lua), kept in the hand's own space
+  if self.head_local then
+   local head={}
+   for i,l in ipairs(self.head_local) do
+    head[i]={a=M.to_local(sub(M.to_world({X=l[1],Y=l[2],Z=l[3]},f),g.location),g),b=M.to_local(sub(M.to_world({X=l[4],Y=l[5],Z=l[6]},f),g.location),g)}
+   end
+   self.fit.head=head
+  end
   return true
  end
  -- Where the weapon would be now with nothing in the way.
@@ -138,6 +146,22 @@ function M.new(d)
   local fit=self.fit
   local p={grip=g.location,origin=M.to_world(fit.origin,g),forward=M.dir_to_world(fit.forward,g),right=M.dir_to_world(fit.right,g),up=M.dir_to_world(fit.up,g),tip=M.to_world(fit.tip,g)}
   p.dir=unit(sub(p.tip,p.grip))
+  -- V328: where the head's edges are now (the same tables every frame)
+  if fit.head then
+   local out=self.head_out
+   if not out then out={};self.head_out=out end
+   local l,fw,rt,up=g.location,g.forward,g.right,g.up
+   for i=1,#fit.head do
+    local h,o=fit.head[i],out[i]
+    if not o then o={a={},b={}};out[i]=o end
+    local q=h.a
+    o.a.X,o.a.Y,o.a.Z=l.X+fw.X*q.X+rt.X*q.Y+up.X*q.Z,l.Y+fw.Y*q.X+rt.Y*q.Y+up.Y*q.Z,l.Z+fw.Z*q.X+rt.Z*q.Y+up.Z*q.Z
+    q=h.b
+    o.b.X,o.b.Y,o.b.Z=l.X+fw.X*q.X+rt.X*q.Y+up.X*q.Z,l.Y+fw.Y*q.X+rt.Y*q.Y+up.Y*q.Z,l.Z+fw.Z*q.X+rt.Z*q.Y+up.Z*q.Z
+   end
+   for i=#out,#fit.head+1,-1 do out[i]=nil end
+   p.head=out
+  end
   return p
  end
  -- The real pose turned about the hand so that it points along dir.
@@ -169,12 +193,14 @@ function M.new(d)
    local grip_local=M.to_local(sub(g.location,f.location),f)
    local tip,_,axis=M.tip(b.origin,b.extent,f.scale,grip_local)
    self.tip_local=tip;self.center_local={X=b.origin.X,Y=b.origin.Y,Z=b.origin.Z}
+   self.head_local=nil
+   if d.head then pcall(function() self.head_local=d.head(w.name) end) end
    if not record(w) then self.tip_local=nil;return false end
    self.recorded=now
    if self.logged<M.MAX_LOGGED then
     self.logged=self.logged+1
     d.log(string.format('MELEE WALL weapon | weapon=%s | hand_to_tip_cm=%.0f | long_side=%s%s',tostring(w.name),self.length,axis,
-     self.length<M.MIN_LENGTH and ' | too short, left alone' or ''))
+     self.length<M.MIN_LENGTH and ' | too short, left alone' or '')..(self.head_local and ' | has a wide head: its real edges are used' or ''))
    end
   end
   if not self.fit or self.length<M.MIN_LENGTH then return false end
@@ -190,13 +216,13 @@ function M.new(d)
     local fw,rt,up=unit(mix(a.forward,p.forward)),unit(mix(a.right,p.right)),unit(mix(a.up,p.up))
     if fw and rt and up then w.set_world(mix(a.origin,p.origin),M.rotator(fw,rt,up)) end
     self.status='sliding back into the hand'
-    self.last_tip=p.tip;self.last_grip=p.grip
+    self.last_tip=p.tip;self.last_grip=p.grip;self.last_head=p.head
     return false
    end
   end
   local speed=0
   if self.last_tip then speed=len(p.tip.X-self.last_tip.X,p.tip.Y-self.last_tip.Y,p.tip.Z-self.last_tip.Z)/dt end
-  self.last_tip=p.tip;self.last_grip=p.grip -- V202: the blade's base too (UE4SS contact hits)
+  self.last_tip=p.tip;self.last_grip=p.grip;self.last_head=p.head -- V202: the blade's base too (UE4SS contact hits)
   -- V106: one steady object. The V102 version let go on a single clear
   -- frame, counted a hit right at the hand as "clear", and could hop between
   -- "turned" and "stopped" every frame at the edge of a surface: the weapon

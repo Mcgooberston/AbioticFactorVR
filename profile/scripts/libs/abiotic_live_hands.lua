@@ -36,13 +36,17 @@ end
 --     hand(side) -> component|nil, bones(hand, side) -> {{bone=,name=,parent=},...}|nil,
 --     game_local(bone, parent) -> rot|nil   (game arms, joint-local),
 --     vr_local(hand, bone, parent) -> rot|nil,
---     write(hand, bone, parent, rot) -> bool}
+--     write(hand, bone, parent, rot) -> bool,
+--     before_capture(side)  optional: called just before "how the fingers were" is read (V324:
+--                           the trigger finger lets go first, so a pulled finger is not kept)}
+-- self.wrote_right is set whenever the RIGHT hand's fingers were written here (V324: the
+-- trigger finger then pulls again on top of what was written).
 function M.new(d)
  local self={sides={},copies=0,writes=0,failures=0,starts=0,logged=0,last=-1}
 
  local function side_state(side)
   local s=self.sides[side]
-  if not s then s={weight=0,active=false,rest=nil,hand=nil,bones=nil,off_since=nil};self.sides[side]=s end
+  if not s then s={side=side,weight=0,active=false,rest=nil,hand=nil,bones=nil,off_since=nil};self.sides[side]=s end
   return s
  end
 
@@ -61,6 +65,9 @@ function M.new(d)
    local base=s.rest[e.name]
    local game=d.game_local(e.bone,e.parent)
    if base and game then
+    -- V322: how far the game's animation turns this joint from the grip (reported when it ends)
+    local turn=math.abs(wrap(game.Pitch-base.Pitch))+math.abs(wrap(game.Yaw-base.Yaw))+math.abs(wrap(game.Roll-base.Roll))
+    if turn>(s.moved or 0) then s.moved=turn end
     if d.write(s.hand,e.bone,e.parent,w>=0.999 and game or M.blend(base,game,w)) then n=n+1 end
    end
   end
@@ -74,6 +81,7 @@ function M.new(d)
     local base=s.rest[e.name]
     if base then pcall(d.write,s.hand,e.bone,e.parent,base) end
    end
+   if s.side=='right' then self.wrote_right=true end
   end
   s.active,s.weight,s.rest,s.off_since=false,0,nil,nil
  end
@@ -93,8 +101,10 @@ function M.new(d)
     return
    end
    s.hand,s.bones=hand,bones
+   if d.before_capture then pcall(d.before_capture,side) end
    s.rest=capture_rest(s)
    s.active,s.weight,s.off_since,s.key=true,0,nil,key
+   s.moved,s.t0=0,now
    self.starts=self.starts+1
    if self.logged<12 then self.logged=self.logged+1;d.log('LIVE HANDS: '..side..' hand follows the game animation | fingers='..#bones) end
   end
@@ -103,8 +113,16 @@ function M.new(d)
   else s.off_since=s.off_since or now end
   local leaving=s.off_since and now-s.off_since>=M.HOLD
   if leaving then s.weight=s.weight-dt/M.BLEND_OUT else s.weight=math.min(1,s.weight+dt/M.BLEND_IN) end
-  if s.weight<=0 then put_back(s);return end
+  if s.weight<=0 then
+   self.ends=(self.ends or 0)+1
+   if self.ends<=80 then
+    d.log(string.format('LIVE HANDS end | %s hand | %s | lasted %.2f s | most a finger joint turned from the grip: %.0f deg',
+     side,tostring(s.key or 'none'):match('([^/.]+)$') or 'none',now-(s.t0 or now),s.moved or 0))
+   end
+   put_back(s);return
+  end
   local ok,n=pcall(apply,s,s.weight)
+  if ok and n>0 and side=='right' then self.wrote_right=true end
   if not ok or n==0 then
    self.failures=self.failures+1
    if self.failures<=3 then d.log('LIVE HANDS: copy failed on the '..side..' hand: '..tostring(n)) end

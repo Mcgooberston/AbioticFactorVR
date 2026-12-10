@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V3.1.1.38.7 - WEAPON-SWITCH-SAFE WORLD RETICULE OWNER
 --
 -- One gameplay reticle owner only. Uses uevrlib's documented reticule lifecycle:
@@ -8,7 +9,7 @@
 local TAG = "[AbioticFactorVR-V3.1.1.38.13-ReticleSingletonSafe] "
 local function log(msg)
     local line=TAG..tostring(msg)
-    local ok=pcall(function() uevr.params.functions.log_info(line) end)
+    local ok=pcall(function() AFVR_LOG_INFO(line) end)
     if not ok then print(line) end
 end
 
@@ -28,6 +29,19 @@ local S={create_elapsed=1.0,heartbeat_elapsed=0.0,creates=0,create_failures=0,up
 local SHARED=_G.AbioticFactorVR_V38
 if type(SHARED)~="table" then SHARED={};_G.AbioticFactorVR_V38=SHARED end
 local callbacks=uevr.sdk.callbacks
+-- V308: UEVR runs this folder's scripts with the MOST z's first (seen in its log: the order is
+-- the file names upper-cased, where "Z" sorts before "_"), so this script - two z's - is the
+-- LAST to load, and a controller callback made here is the last one of the mod. It keeps what
+-- the game is finally given, per controller slot, for the buttons check
+-- (libs/abiotic_input_reach.lua). V307 had this in the index script, which loads sixth.
+callbacks.on_xinput_get_state(function(_retval,user_index,state)
+    if state==nil then return end
+    local pad=state.Gamepad
+    if pad==nil then return end
+    local final=SHARED.afvr_final_pad
+    if not final then final={};SHARED.afvr_final_pad=final end
+    final[tonumber(user_index) or 0]=pad.wButtons
+end)
 local api=uevr.api
 
 local function bind(id,fn) pcall(function() configui.onCreateOrUpdate(id,fn) end) end
@@ -55,8 +69,11 @@ local function hide_for_context()
     end
     if mode==2 then return false,"force_show" end
     if mode==3 then return true,"force_hide" end
-    -- User default: reticle is useful for melee, empty hands, tools and held
-    -- items, but ranged weapons use their physical barrel/laser/sights.
+    -- User default: reticle is useful for melee, tools and held items, but ranged weapons
+    -- use their physical barrel/laser/sights.
+    -- V337 ("make the reticle we built turn off when you have nothing in your hands at all"):
+    -- with nothing held there is nothing to aim; the pointing finger shows what is used.
+    if category=="none" or category=="nil" or category=="" then return true,"auto_empty_off" end
     return category=="ranged",category=="ranged" and "auto_ranged_off" or "auto_context_on"
 end
 
@@ -99,9 +116,13 @@ local function style_component()
         local base=uevrUtils.find_required_object("Material /Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial")
         if base~=nil then
             c:SetMaterial(0,base)
-            local d=c:CreateDynamicMaterialInstance(0,base,"AbioticVR_GreenReticle")
+            local d=c:CreateDynamicMaterialInstance(0,base,"AbioticVR_TealReticle")
             if d~=nil then
-                local green=uevrUtils.color_from_rgba(0.0,8.0,0.0,1.0)
+                -- V292: the game's own crosshair colour (W_HUD_Crosshair CenterDot, FModel: linear
+                -- 0.445, 0.947, 1.0 = #B2F9FF), asked: "teal ... the same color as the in game one for
+                -- ranged weapons". x1.6: bright enough to read, not so bright that it turns white.
+                -- (Was pure green 0,8,0.)
+                local green=uevrUtils.color_from_rgba(0.445*1.6,0.947*1.6,1.0*1.6,1.0)
                 d:SetVectorParameterValue("Color",green)
                 d:SetVectorParameterValue("BaseColor",green)
                 d:SetVectorParameterValue("EmissiveColor",green)

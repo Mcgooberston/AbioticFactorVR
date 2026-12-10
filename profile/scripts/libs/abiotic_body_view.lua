@@ -94,6 +94,20 @@ function M.follow(body,head,dt)
  elseif diff<-M.TWIST_LIMIT then body=body+diff+M.TWIST_LIMIT;diff=-M.TWIST_LIMIT end
  return wrap(body+diff*(1-math.exp(-math.max(0,tonumber(dt) or 0)*M.SETTLE_RATE)))
 end
+-- V299: one name for what is drawn over the arms (model names, sorted), e.g.
+-- "sk_armor_arms_security+sk_torso_labcoat_m". nil when nothing is.
+function M.outfit_key(parts,twinned)
+ local names={}
+ for _,part in ipairs(parts or {}) do
+  if twinned and twinned[part.prop] and part.asset~=nil then
+   local name=tostring(part.asset):match('([%w_]+)%s*$')
+   if name then names[#names+1]=name:lower() end
+  end
+ end
+ if #names==0 then return nil end
+ table.sort(names)
+ return table.concat(names,'+')
+end
 function M.new(d)
  local log,valid,s=d.log,d.valid,d.settings
  s.enabled=s.enabled==true
@@ -328,10 +342,21 @@ function M.new(d)
    end
   end
   -- With a sleeve drawn over the left wrist the watch is lifted to sit on it.
+  -- V299: the height is kept for each outfit (the parts drawn over the arms), so the
+  -- watch rests on whatever is worn instead of floating at one height over everything.
   if d.set_watch_lift then
-   local lift=with_arms and math.max(0,tonumber(s.watch_lift) or 0) or 0
+   local outfit=with_arms and M.outfit_key(parts,twinned) or nil
+   local own=outfit and type(s.watch_lifts)=='table' and tonumber(s.watch_lifts[outfit]) or nil
+   local lift=with_arms and math.max(0,math.min(10,own or tonumber(s.watch_lift) or 0)) or 0
    local ok,err=pcall(d.set_watch_lift,lift>0.01 and lift or nil)
    if not ok then fail('watch lift',err) end
+   if outfit~=self.outfit then
+    self.outfit=outfit
+    if outfit then
+     log(string.format('WATCH HEIGHT | outfit=%s | %.1f cm (%s)',outfit,lift,own and 'its own' or 'the general height'))
+     if d.outfit_changed then pcall(d.outfit_changed,outfit,lift) end
+    end
+   end
   end
   self.pawn=pawn
   self.shown=shown

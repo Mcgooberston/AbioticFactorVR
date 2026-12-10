@@ -49,6 +49,11 @@ function M.new(d)
     local charge=clamp(peak/M.FULL_THROW,M.MIN_THROW,1)
     local natural=nil
     pcall(function() natural=d.throw_progress() end)
+    -- V319 ("you can throw arrows and bolts, the mod blocks them from being thrown"): the
+    -- game's own charge keeps building while the throw is held; the hand's speed can only
+    -- add to it. Until now a still hand held the charge at the minimum every frame, so an
+    -- item thrown by holding the button (bolts, arrows) never built up a throw.
+    if natural and natural>charge then charge=math.min(1,natural) end
     pcall(d.set_throw_progress,charge)
     self.charge=charge;self.peak=peak
     if not self.held then self.natural_first=natural end

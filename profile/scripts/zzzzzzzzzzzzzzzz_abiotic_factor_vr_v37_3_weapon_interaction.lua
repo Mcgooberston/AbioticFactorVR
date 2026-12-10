@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V3.1.1.38.29.17 - WEAPON BEHAVIOR / HELD-ITEM CATEGORY HAND DEFAULTS / AUTHORED FINGER GRIP
 -- Direct build: newly encountered same-type weapons inherit the user's tested family hand/grip defaults.
 --
@@ -10,7 +11,7 @@
 
 local TAG="[AbioticFactorVR-V3.1.1.38.29.17-BehaviorProfiles] "
 local function log(m)
-    local s=TAG..tostring(m);local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local s=TAG..tostring(m);local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 
@@ -217,8 +218,6 @@ local function hand_profile(asset,category)
     merge(hand_profiles[asset],default_hand_profile(asset,category))
     return hand_profiles[asset]
 end
-SHARED.getHandGripProfile=function() return nil end -- individual overrides retired
-SHARED.handGripStrength=function(asset,category) return tonumber(hand_profile(asset,category).curl_strength) or 1.0 end
 
 -- V38.28 RC one-time fan-out. Exact profiles promoted from the supplied V38.26
 -- session remain untouched. Other already-known items of a recognized type get

@@ -91,6 +91,10 @@ end
 -- i.e. after the game's own reload animation had played once, and sometimes
 -- took another gun's). Gun = words in its model name; first match wins.
 M.KNOWN={
+ -- V312: crossbows (FModel: Weapon_Gun_Crossbow -> Audio/Guns/Crossbow). rack = the string
+ -- being pulled (the stretch), mag_in = the bolt laid on. Nothing else: no magazine, no slide.
+ {find={'crossbow_u1'},dir='Crossbow',s={rack='SC_Crossbow_U1_Pull',mag_in='SC_Crossbow_U1_BoltLoad'}},
+ {find={'crossbow'},dir='Crossbow',s={rack='MakeShiftCrossbow_String_01_Cue',mag_in='MakeShiftCrossbow_Bolt_Load_Cue'}},
  -- V269: the Gatekeeper rifle has no sound folder of its own; its reload animation
  -- (Animations/Weapons/Anim_GKRifle_Reload_Good_Montage, FModel) plays the Groupe rifle's
  -- magazine and bolt sounds and the security pistol's magazine knock.
@@ -132,7 +136,7 @@ M.AHEAD_CHECK_S=90    -- s later: how many are still in memory (logged once)
 function M.full(dir,name)
  local d2,n=name:match('^([^/]+)/(.+)$')
  if d2 then dir,name=d2,n end
- local class=name:match('_Cue$') and 'SoundCue' or 'SoundWave'
+ local class=(name:match('_Cue$') or name:match('^SC_')) and 'SoundCue' or 'SoundWave'
  return class..' /Game/Audio/Guns/'..dir..'/'..name..'.'..name
 end
 function M.known(asset)
@@ -287,6 +291,9 @@ function M.new(d)
  function self:play(action,asset,location,now)
   -- V247: the gun's own sound by name first
   local own=M.known_for(asset,action)
+  -- V312: a bow or crossbow never borrows another gun's sound (it got a pistol's magazine
+  -- and a sniper's bolt: "manually reloading the crossbow sounds like a gun")
+  if not own and string.lower(tostring(asset or '')):find('bow',1,true) then return false end
   if own then
    -- V261: only what is in memory (never a load here: it stalled the reload for 0.3-0.6 s).
    -- Not there yet = no sound this time; nothing is borrowed from another gun.

@@ -25,7 +25,7 @@ function M.apply(profiles)
  return changed
 end
 function M.run()
- local function log(s) pcall(function() uevr.params.functions.log_info('[AbioticFactorVR-RangedDirectionX] '..s) end) end
+ local function log(s) pcall(function() AFVR_LOG_INFO('[AbioticFactorVR-RangedDirectionX] '..s) end) end
  local function read(path)
   local f=io.open(path,'rb');if not f then return nil end
   local size=f:seek('end') or 0;f:close();if size<2 then return nil end

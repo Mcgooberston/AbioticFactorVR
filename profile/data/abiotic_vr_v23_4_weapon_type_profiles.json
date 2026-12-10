@@ -177,17 +177,17 @@
     },
     "hammer": {
         "location": {
-            "X": -2.0999999046325684,
-            "Y": -7.099999904632568,
-            "Z": 1.350000023841858
+            "X": -8.600000381469727,
+            "Y": -8.0,
+            "Z": -2.6500000953674316
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 175.0,
-            "Yaw": 165.0
+            "Pitch": 90.0,
+            "Roll": 149.0,
+            "Yaw": 147.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_Hammer_01.SM_Hammer_01",
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/SledgeHammer/SM_Sledgehammer_01.SM_Sledgehammer_01",
         "source_name": "",
         "tag": "hammer"
     },
@@ -985,15 +985,15 @@
     "screwdriver": {
         "location": {
             "X": -0.5,
-            "Y": -9.949999809265137,
-            "Z": -2.5
+            "Y": -8.75,
+            "Z": -3.200000047683716
         },
         "rotation": {
-            "Pitch": 11.0,
-            "Roll": 22.0,
-            "Yaw": 180.0
+            "Pitch": -5.0,
+            "Roll": 17.0,
+            "Yaw": 166.0
         },
-        "scale_multiplier": 1.340000033378601,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver",
         "source_name": "",
         "tag": "screwdriver"
@@ -1144,16 +1144,16 @@
     },
     "wrench": {
         "location": {
-            "X": 3.4000000953674316,
-            "Y": -8.399999618530273,
-            "Z": -3.0
+            "X": -4.699999809265137,
+            "Y": -7.800000190734863,
+            "Z": -3.299999952316284
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 106.0,
-            "Yaw": 105.0
+            "Pitch": -105.0,
+            "Roll": 77.0,
+            "Yaw": 100.0
         },
-        "scale_multiplier": 1.2,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench",
         "source_name": "",
         "tag": "wrench"

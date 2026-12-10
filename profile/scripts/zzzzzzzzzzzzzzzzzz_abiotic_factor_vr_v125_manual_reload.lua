@@ -1,10 +1,11 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V125: manual reload (the rules are in libs/abiotic_manual_reload.lua).
 -- This file is the game side: where the magazine, slide and left shoulder are,
 -- the magazine you hold, and the game's own reload when a new one goes in.
 local TAG="[AbioticFactorVR-V125-ManualReload] "
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 
@@ -209,6 +210,7 @@ SHARED.afvrLeftTrigger=left_trigger
 -- V173: the game's own sounds for the magazine reload (the flick-reload script sets this up)
 local function gun_sound(action)
     if type(SHARED.afvrGunSound)~="function" then return end
+    -- V312: a crossbow plays its own string and bolt sounds and nothing borrowed (libs/abiotic_gun_sounds)
     local loc=nil
     pcall(function() local l=G.proxy:K2_GetComponentLocation();loc={X=l.X,Y=l.Y,Z=l.Z} end)
     pcall(SHARED.afvrGunSound,action,G.asset,loc)
@@ -506,6 +508,15 @@ local function reload()
     if auth and valid(G.pawn) then
         local ok,e=pcall(function() G.pawn:TryReloadGunMagazine(false,false,{}) end)
         if ok then method="direct" else err("direct reload",e) end
+    end
+    -- V314: not the host ("manually reloading does everything visually correct but doesn't
+    -- actually reload", five of five on the PC that joined): the reload was started by pressing
+    -- the game's reload BUTTON for it, which did nothing there. Now the game's own reload is
+    -- started directly (ReloadWeapon - what that button runs, read in the game's blueprint);
+    -- the button is only pressed if that call cannot be made.
+    if method=="button" and valid(G.pawn) then
+        local ok,e=pcall(function() G.pawn:ReloadWeapon() end)
+        if ok then method="game reload";G.our_reload_until=now()+6 else err("game reload",e) end
     end
     if method=="button" then G.press_x=4;G.our_reload_until=now()+6 end
     G.pending={at=now(),before=before,method=method,max=w and tonumber(peek(w,"MaxMagazineSize")) or nil,count=G.last_count}
@@ -1373,7 +1384,8 @@ callbacks.on_pre_engine_tick(function()
         -- Did the new magazine fill the gun?
         local p=G.pending
         if p and bow and reloading and t-p.at<8 then p=nil end -- V279: a crossbow's own reload takes its time
-        if p and t-p.at>=0.3 then
+        -- (the game's own reload fills the gun when its reload time is over, not at once)
+        if p and t-p.at>=(p.method=="direct" and 0.3 or 3.5) then
             G.pending=nil
             local after=rounds()
             local filled=after and p.before and (after>p.before or (p.max and after>=p.max))

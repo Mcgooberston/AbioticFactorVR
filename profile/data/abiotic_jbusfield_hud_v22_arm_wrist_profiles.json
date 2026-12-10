@@ -17,14 +17,14 @@
     "afjb_v22_chat_enabled": true,
     "afjb_v22_chat_hand": 1,
     "afjb_v22_chat_location": [
-        -3.356208562850952,
-        8.100403785705566,
-        6.625505447387695
+        -3.5,
+        8.5,
+        7.099999904632568
     ],
     "afjb_v22_chat_rotation": [
-        -84.40668487548828,
-        83.85154724121094,
-        -86.58274841308594
+        -86.0,
+        90.0,
+        -92.0
     ],
     "afjb_v22_chat_scale": 0.028,
     "afjb_v22_hotbar_hand": 1,
@@ -57,14 +57,14 @@
     "afjb_v22_quest_enabled": true,
     "afjb_v22_quest_hand": 1,
     "afjb_v22_quest_location": [
-        2.876066207885742,
-        7.254375457763672,
-        10.500139236450195
+        12.399999618530273,
+        4.099999904632568,
+        6.599999904632568
     ],
     "afjb_v22_quest_rotation": [
-        -87.06163787841797,
-        67.77977752685547,
-        -68.71255493164063
+        -78.0,
+        90.0,
+        -91.0
     ],
     "afjb_v22_quest_scale": 0.048,
     "afjb_v22_recipe_enabled": true,
@@ -83,14 +83,14 @@
     "afjb_v22_subtitles_enabled": true,
     "afjb_v22_subtitles_hand": 1,
     "afjb_v22_subtitles_location": [
-        20.200000762939453,
+        14.300000190734863,
         1.0,
         -3.5999999046325684
     ],
     "afjb_v22_subtitles_rotation": [
-        -23.0,
-        87.0,
-        -96.0
+        18.0,
+        85.0,
+        -95.0
     ],
     "afjb_v22_subtitles_scale": 0.045,
     "afjb_v22_temperature_hand": 1,
@@ -143,43 +143,43 @@
     "afjb_v382962_watch_face_snap_enabled": true,
     "afjb_v382965_watch_face_mode": 1,
     "afjb_v3_hotbar_location": [
-        0.800000011920929,
-        -11.699999809265137,
-        4.400000095367432
+        0.0,
+        0.0,
+        5.0
     ],
     "afjb_v3_hotbar_rotation": [
-        -81.0,
-        90.0,
-        -92.0
+        0.0,
+        180.0,
+        0.0
     ],
-    "afjb_v3_hotbar_scale": 0.049,
-    "afjb_v3_wrist_hotbar": false,
+    "afjb_v3_hotbar_scale": 0.018,
+    "afjb_v3_wrist_hotbar": true,
     "afjb_v5_ammo_location": [
-        -19.399999618530273,
-        0.6000000238418579,
-        19.5
+        -30.299999237060547,
+        1.100000023841858,
+        29.899999618530273
     ],
     "afjb_v5_ammo_rotation": [
         -7.0,
         54.0,
         116.0
     ],
-    "afjb_v5_ammo_scale": 0.10000000149011612,
+    "afjb_v5_ammo_scale": 0.1,
     "afjb_v5_temperature_location": [
-        6.5,
-        5.0,
-        7.400000095367432
+        0.0,
+        0.0,
+        14.0
     ],
     "afjb_v5_temperature_rotation": [
-        -81.0,
-        90.0,
-        -92.0
+        0.0,
+        180.0,
+        0.0
     ],
-    "afjb_v5_temperature_scale": 0.05700000002980232,
-    "afjb_v5_wrist_ammo": false,
+    "afjb_v5_temperature_scale": 0.012,
+    "afjb_v5_wrist_ammo": true,
     "afjb_v5_wrist_temperature": true,
     "afvr_v381_context_ammo": 2,
-    "afvr_v382_hud_ammo": true,
+    "afvr_v382_hud_ammo": false,
     "afvr_v382_hud_body": true,
     "afvr_v382_hud_buffs": true,
     "afvr_v382_hud_chat": true,

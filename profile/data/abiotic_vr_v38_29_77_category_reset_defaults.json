@@ -2,11 +2,11 @@
     "__generic_xyz_v77": {
         "explicit_generic": true,
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -3.200000047683716,
+            "Y": -8.100000381469727,
+            "Z": -4.349999904632568
         },
-        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_PowerCell_01.SM_PowerCell_01"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug"
     },
     "baton_club": {
         "location": {
@@ -150,31 +150,17 @@
     },
     "hammer": {
         "location": {
-            "X": 3.4000000953674316,
-            "Y": -8.399999618530273,
-            "Z": -3.0
+            "X": -8.600000381469727,
+            "Y": -8.0,
+            "Z": -2.6500000953674316
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 106.0,
-            "Yaw": 105.0
+            "Pitch": 90.0,
+            "Roll": 149.0,
+            "Yaw": 147.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/ExplosiveSledgeHammer/SM_ExplosiveSledge.SM_ExplosiveSledge"
-    },
-    "hatchet_axe": {
-        "location": {
-            "X": 1.2000000476837158,
-            "Y": -5.5,
-            "Z": -1.7000000476837158
-        },
-        "rotation": {
-            "Pitch": -171,
-            "Roll": 75.0,
-            "Yaw": 83.0
-        },
-        "scale_multiplier": 1.0,
-        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1"
+        "source_asset": "StaticMesh /Game/Models/Weapons/Melee/SledgeHammer/SM_Sledgehammer_01.SM_Sledgehammer_01"
     },
     "heavy_energy": {
         "location": {
@@ -192,17 +178,17 @@
     },
     "item_ammo": {
         "location": {
-            "X": -0.20000000298023224,
-            "Y": -6.300000190734863,
-            "Z": -7.449999809265137
+            "X": -1.600000023841858,
+            "Y": -7.699999809265137,
+            "Z": -3.049999952316284
         },
         "rotation": {
-            "Pitch": -88.0,
-            "Roll": -151.0,
-            "Yaw": -29.0
+            "Pitch": -180.0,
+            "Roll": 96.0,
+            "Yaw": 79.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Ammo/SM_Ammo_9mm_SmallBox.SM_Ammo_9mm_SmallBox"
+        "source_asset": "StaticMesh /Game/Models/Items/Ammo/SM_Bolt_Acid.SM_Bolt_Acid"
     },
     "item_artifact": {
         "location": {
@@ -332,17 +318,17 @@
     },
     "item_creature_part": {
         "location": {
-            "X": -2.200000047683716,
-            "Y": -8.199999809265137,
-            "Z": -4.599999904632568
+            "X": -11.399999618530273,
+            "Y": -5.400000095367432,
+            "Z": -11.0
         },
         "rotation": {
             "Pitch": -18.0,
-            "Roll": 105.0,
-            "Yaw": 88.0
+            "Roll": 46.0,
+            "Yaw": 166.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/Tarasque/SM_Tarasque_Skull.SM_Tarasque_Skull"
+        "source_asset": "StaticMesh /Game/Models/Characters/NPCs/Peccary/Gibs/SM_Peccary_Gib_Leg_01.SM_Peccary_Gib_Leg_01"
     },
     "item_cup": {
         "location": {
@@ -352,8 +338,8 @@
         },
         "rotation": {
             "Pitch": 180.0,
-            "Roll": 96.0,
-            "Yaw": 84.0
+            "Roll": 63.0,
+            "Yaw": 89.0
         },
         "scale_multiplier": 1.1100000143051147,
         "source_asset": "StaticMesh /Game/Models/Items/Food/SM_Mug_01.SM_Mug_01"
@@ -374,17 +360,17 @@
     },
     "item_electronic": {
         "location": {
-            "X": 1.399999976158142,
-            "Y": -8.199999809265137,
-            "Z": -3.75
+            "X": -7.099999904632568,
+            "Y": -11.300000190734863,
+            "Z": -11.949999809265137
         },
         "rotation": {
-            "Pitch": 53.0,
-            "Roll": -126.0,
-            "Yaw": -46.0
+            "Pitch": 19.0,
+            "Roll": -86.0,
+            "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Electronics/SM_TramKey.SM_TramKey"
+        "source_asset": "StaticMesh /Game/Models/Items/Electronics/SM_Controller_01.SM_Controller_01"
     },
     "item_electronic_component": {
         "location": {
@@ -500,17 +486,17 @@
     },
     "item_ingredient": {
         "location": {
-            "X": -2.200000047683716,
-            "Y": -8.199999809265137,
-            "Z": -4.599999904632568
+            "X": 5.900000095367432,
+            "Y": -8.399999618530273,
+            "Z": -1.149999976158142
         },
         "rotation": {
-            "Pitch": -18.0,
-            "Roll": 105.0,
-            "Yaw": 88.0
+            "Pitch": -78.0,
+            "Roll": -180.0,
+            "Yaw": 1.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Food/SM_AlienWheatItem.SM_AlienWheatItem"
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_Salt.SM_Salt"
     },
     "item_key": {
         "location": {
@@ -525,6 +511,20 @@
         },
         "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_OrderOrnateKey.SM_OrderOrnateKey"
+    },
+    "item_long_material": {
+        "location": {
+            "X": -18.899999618530273,
+            "Y": -17.299999237060547,
+            "Z": -3.6500000953674316
+        },
+        "rotation": {
+            "Pitch": -180.0,
+            "Roll": -112.0,
+            "Yaw": 21.0
+        },
+        "scale_multiplier": 1.0,
+        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_WoodPlank_01.SM_WoodPlank_01"
     },
     "item_medical": {
         "location": {
@@ -542,17 +542,17 @@
     },
     "item_misc": {
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -3.200000047683716,
+            "Y": -8.100000381469727,
+            "Z": -4.349999904632568
         },
         "rotation": {
-            "Pitch": 96.0,
-            "Roll": -157.0,
-            "Yaw": -164.0
+            "Pitch": 180.0,
+            "Roll": -10.0,
+            "Yaw": -93.0
         },
         "scale_multiplier": 1.0,
-        "source_asset": "StaticMesh /Game/Models/Items/Misc/SM_PowerCell_01.SM_PowerCell_01"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug"
     },
     "item_optic": {
         "location": {
@@ -795,15 +795,15 @@
     "screwdriver": {
         "location": {
             "X": -0.5,
-            "Y": -9.949999809265137,
-            "Z": -2.5
+            "Y": -8.75,
+            "Z": -3.200000047683716
         },
         "rotation": {
-            "Pitch": 11.0,
-            "Roll": 22.0,
-            "Yaw": 180.0
+            "Pitch": -5.0,
+            "Roll": 17.0,
+            "Yaw": 166.0
         },
-        "scale_multiplier": 1.340000033378601,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver"
     },
     "shield": {
@@ -836,17 +836,17 @@
     },
     "smg": {
         "location": {
-            "X": 6.599999904632568,
-            "Y": -9.100000381469727,
-            "Z": 0.6000000238418579
+            "X": -1.600000023841858,
+            "Y": -12.5,
+            "Z": -9.399999618530273
         },
         "rotation": {
             "Pitch": -171.0,
-            "Roll": 75.0,
-            "Yaw": 75.0
+            "Roll": 51.0,
+            "Yaw": 32.0
         },
         "scale_multiplier": 1.0199999809265137,
-        "source_asset": "SkeletalMesh /Game/Models/Weapons/Ranged/SMG/SK_SMG_U1.SK_SMG_U1"
+        "source_asset": "StaticMesh /Game/Models/Items/Tools/SM_GrinderDisk_01.SM_GrinderDisk_01"
     },
     "spear": {
         "location": {
@@ -934,16 +934,16 @@
     },
     "wrench": {
         "location": {
-            "X": 3.4000000953674316,
-            "Y": -8.399999618530273,
-            "Z": -3.0
+            "X": -4.699999809265137,
+            "Y": -7.800000190734863,
+            "Z": -3.299999952316284
         },
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 106.0,
-            "Yaw": 105.0
+            "Pitch": -105.0,
+            "Roll": 77.0,
+            "Yaw": 100.0
         },
-        "scale_multiplier": 1.2,
+        "scale_multiplier": 1.0,
         "source_asset": "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench"
     }
 }

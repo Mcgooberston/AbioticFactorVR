@@ -3,7 +3,7 @@
     "body": {
         "arm_length": 1.284999966621399,
         "arms": true,
-        "back": 28.875,
+        "back": 28.625,
         "cut": 2,
         "cut_suit": 2,
         "elbow_wrist": 0.32499998807907104,
@@ -17,7 +17,10 @@
         "sleeve_twist": 0.06599999964237213,
         "sleeve_twist_offset": 0.0,
         "watch_lift": 4.343999862670898,
-        "wrist_width": 1
+        "watch_lifts": {
+            "sk_armor_arms_exor+sk_armor_chest_exor+sk_torso_torii_open_f": 0.968999981880188
+        },
+        "wrist_width": 1.024999976158142
     },
     "colour": {
         "contrast": 1.08,
@@ -35,9 +38,10 @@
     "gfx_default_v222": true,
     "gfx_v264": true,
     "graphics": 3,
+    "hand_poses": true,
     "hud_body": {
         "enabled": true,
-        "open": false,
+        "open": true,
         "v160_wheel_bigger": true,
         "wheel_at_hand": true,
         "wheel_bright": 1.6,
@@ -111,6 +115,18 @@
                 "Yaw": 150
             }
         },
+        "SK_Pistol_GateKeeper": {
+            "loc": {
+                "X": -5,
+                "Y": 1,
+                "Z": -3
+            },
+            "rot": {
+                "Pitch": -390,
+                "Roll": 160,
+                "Yaw": 260
+            }
+        },
         "SK_Rifle_Groupe_U1": {
             "loc": {
                 "X": 7,
@@ -143,7 +159,7 @@
             },
             "rot": {
                 "Pitch": -350,
-                "Roll": 150,
+                "Roll": 160,
                 "Yaw": 150
             }
         },
@@ -216,6 +232,7 @@
         "forward": 60
     },
     "menu_lower": true,
+    "menu_pointer": true,
     "menu_view": {
         "aim": {
             "base": 2,
@@ -327,7 +344,7 @@
             }
         }
     },
-    "sharp": 2,
+    "sharp": 3,
     "shield": {
         "block": false,
         "fit": {
@@ -1184,6 +1201,19 @@
                     "Z": 0.3446612654476784
                 }
             },
+            "SkeletalMesh /Game/Models/Weapons/Ranged/GateKeeperPistol/SK_Pistol_GateKeeper.SK_Pistol_GateKeeper": {
+                "q": {
+                    "W": 0.4879957571181042,
+                    "X": 0.5819036879361567,
+                    "Y": -0.480304459059876,
+                    "Z": 0.43881187952040546
+                },
+                "t": {
+                    "X": -7.763149528635509,
+                    "Y": -3.195968906211002,
+                    "Z": -0.9296471576654235
+                }
+            },
             "SkeletalMesh /Game/Models/Weapons/Ranged/GatekeeperAssaultRifle/SK_GatekeeperAssaultRifle.SK_GatekeeperAssaultRifle": {
                 "q": {
                     "W": 0.07547864357749007,
@@ -1349,11 +1379,13 @@
             "SkeletalMesh /JotunLMGwE4e6/Weapons/JotunLMG/SK_JotunLMG.SK_JotunLMG": true
         },
         "game_pose": true,
-        "melee": true,
+        "melee": false,
         "radius": 9,
         "stabilise": true,
         "two_point": true,
-        "v259": true
+        "v259": true,
+        "v294": true,
+        "v341": true
     },
     "tablet": {
         "arrive": true,
@@ -1380,7 +1412,7 @@
         "tilt_lean_deg": 39.0,
         "tilt_lift_cm": 13.75,
         "tilt_side_cm": 26.25,
-        "tilt_width_cm": 69.81199645996094,
+        "tilt_width_cm": 57.684545477601304,
         "true_picture": true,
         "v228": true,
         "v231": true,
@@ -1398,7 +1430,7 @@
     "ui_hold": {
         "aim": {
             "base": 2,
-            "open": true
+            "open": false
         },
         "still_view": true
     },
@@ -1433,12 +1465,18 @@
             "on": true,
             "own": {
                 "SK_KeypadHacker_01": true,
-                "SM_Controller_01": true,
-                "SM_GrinderDisk_01": true,
                 "SK_KeypadHacker_02": true,
                 "SK_KeypadHacker_03": true,
                 "SK_KeypadHacker_04": true,
-                "SK_KeypadHacker_05": true
+                "SK_KeypadHacker_05": true,
+                "SM_Bolt_Acid": true,
+                "SM_Controller_01": true,
+                "SM_FP_Plug": true,
+                "SM_FlatHeadScrewDriver": true,
+                "SM_GrinderDisk_01": true,
+                "SM_PipeWrench": true,
+                "SM_WoodPlank_01": true,
+                "SM_Sledgehammer_01": true
             },
             "rotation": {
                 "Pitch": -171,

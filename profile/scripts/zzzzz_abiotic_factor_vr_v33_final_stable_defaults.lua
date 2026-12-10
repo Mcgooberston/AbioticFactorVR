@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V3.1.1.33 - FINAL STABLE DEFAULT / RESET FREEZE
 --
 -- Purpose:
@@ -23,7 +24,7 @@ local TAG = "[AbioticFactorVR-V3.1.1.33-FINAL] "
 
 local function log(msg)
     local line = TAG .. tostring(msg)
-    local ok = pcall(function() uevr.params.functions.log_info(line) end)
+    local ok = pcall(function() AFVR_LOG_INFO(line) end)
     if not ok then print(line) end
 end
 
@@ -106,7 +107,7 @@ local D = {
 -- V65 approved final HUD checkpoint from the latest test log.
 D.hud.body={enabled=true, hand=1, loc={2.6,2.3,6.3}, rot={-79.0,90.0,-92.0}, scale=0.061000000685453}
 D.hud.temperature={enabled=true, hand=1, loc={6.5,5.0,7.4}, rot={-81.0,90.0,-92.0}, scale=0.057000000029802}
-D.hud.ammo={enabled=true, hand=2, loc={-19.4,0.6,19.5}, rot={-7.0,54.0,116.0}, scale=0.10000000149012}
+D.hud.ammo={enabled=true, hand=2, loc={-30.3,1.1,29.9}, rot={-7.0,54.0,116.0}, scale=0.10000000149012}
 D.hud.notifications={enabled=true, hand=1, loc={46.3,2.8,6.8}, rot={-93.0,94.0,-91.0}, scale=0.059}
 D.hud.recipe={enabled=true, hand=1, loc={47.4,-0.4,4.5}, rot={-79.0,89.0,-92.0}, scale=0.045}
 D.hud.quest={enabled=true, hand=1, loc={12.4,4.1,6.6}, rot={-78.0,90.0,-91.0}, scale=0.048}

@@ -1,0 +1,889 @@
+ABIOTIC FACTOR VR - what changed in each version
+(Newest first. How to install and play: README_FIRST.txt.)
+
+NEW IN V344
+(The UE4SS companion did NOT change since V340.)
+- Tidied up for release. Nothing about how the mod plays changed.
+- README_FIRST.txt is short again: what you need, install, buttons,
+  how it plays, what to do if something is wrong. The version
+  history is in this file.
+- The zip no longer carries the old profile snapshots (3.4 MB once
+  unpacked). The weapon, hand and HUD fits are the same.
+- Fewer tabs: "Advanced" and the "Dev only" tabs are hidden on a new
+  install. Start Here > IF SOMETHING BREAKS > "Show the Advanced and
+  Dev only tabs" brings them back (from the next game start). An
+  install from before V344 keeps all its tabs.
+- Short log: on a new install log.txt gets problems and a few key
+  lines only. For a bug report tick Start Here > IF SOMETHING BREAKS >
+  "Detailed log", play until it happens again and send log.txt.
+- Every log line of the mod starts with [AbioticFactorVR V344 ...].
+
+NEW IN V343
+(The UE4SS companion did NOT change since V340.)
+- Hotbar wheel: smoother. A trembling hand on the border between
+  two slots no longer flips between them, the highlight is steadier,
+  and the wheel picture no longer shakes with small head movements.
+- Database terminals: the giant monitor stands 20 cm lower and its
+  picture is drawn at half brightness. Two sliders in the in-game PC
+  settings ("Database terminals: ...") change both while a terminal
+  is open. Desk PCs are unchanged.
+- Watch: it lights when you LOOK at it the way a watch is read -
+  held up and looked DOWN at (up to about 50 degrees below the
+  middle of your view). Before, it only counted near the middle of
+  the view, which a watch held up to be read almost never is.
+
+NEW IN V342
+(The UE4SS companion did NOT change since V340.)
+- In-game PCs are a GIANT MONITOR at the PC. The screen stays on
+  the real monitor in the world and is made big there (about 80 cm
+  wide, turned a little toward you, lifted to eye height). You
+  stay standing where you are: the game's jump to a camera in
+  front of the monitor is undone. Point with the RIGHT hand (a
+  green dot shows where), trigger = click, RIGHT stick up / down
+  scrolls, RIGHT stick left / right makes the monitor bigger or
+  smaller. Your hands and the finger keyboard are in front of it,
+  like in front of any object.
+  Switch: UEVR menu > in-game PC settings > "Giant monitor at the
+  PC" (off = the floating screen of V341). If the monitor cannot
+  be set up or the pointer never reaches it, the PC opens as the
+  floating screen for the rest of the session and log.txt says
+  why ("PC MONITOR: given up ...").
+- Finger keyboard and flat menus: a flat menu picture is drawn by
+  the headset over everything in the world, so the keyboard can
+  never be in front of one. It now opens where the picture does
+  not cover it: in front of you, below the picture, when the
+  place beside your LEFT hand would be covered.
+
+NEW IN V341
+(The UE4SS companion did NOT change since V340.)
+- Recoil is the game's own. Every gun's kick is now sized from
+  the game's weapon table (its "RecoilAmount", read from the game
+  files). In the game the rise is the same for every gun and the
+  WEAPON decides how far a shot throws the aim sideways: double
+  barrel 7, military shotguns about 5, magnum and Gatekeeper
+  pistol 5, scrapshot 4, SMG / Groupe rifle / sniper 3, security
+  pistol 2.5, assault rifle 2, pipe pistol 0.4, crossbows 0.1,
+  flamethrower / electro thrower / vacuum 0 (no kick). Beams still
+  do not kick. The recoil strength setting still scales it.
+- Steering wheel (forklift): the hands are shown about 15 cm
+  higher, on the wheel you see (they were on the wheel's hidden
+  pivot below it).
+- Two-handed melee is OFF by default for now (it was a bit off).
+  The switch is still in the menu.
+- In-game PCs are no longer put on the tablet (V340). They open as
+  the big screen in front of you again.
+
+NEW IN V340
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.
+ With the V339 companion everything works except that stabs are
+ felt as cuts.)
+- Hands no longer stick to walls. A hand that had touched a wall
+  was kept on it when you pulled away - further away, held harder,
+  until 40 cm let it go. The cause was how the game answers when a
+  check begins right at a surface; it is handled properly now.
+  The same fault could keep a weapon on a wall; fixed with it.
+- Steering wheel: you hold it. A hand that grips the wheel is shown
+  on its rim, where it took it, and goes round with the wheel.
+  While a hand is on the wheel the triggers are the pedals:
+  RIGHT trigger = gas, LEFT trigger = reverse (brake first). With
+  no hand on the wheel the sticks drive as before.
+- Keyboard: a new look (same keys in the same places, with the
+  shifted symbols shown small on each key).
+- In-game PCs on the tablet: use a PC with your LEFT hand held up
+  and its screen comes to your hand like the inventory - carry it
+  with the LEFT trigger, resize it with both. It stands upright
+  (it does not lean like the inventory). LEFT hand down when you
+  use the PC: the big screen in front of you, as before.
+- Eat, drink and heal by gesture: bring food or a drink to your
+  mouth and it is used. Bandages, syringes and medkits: to your
+  mouth or to your other hand. Hold it there for a moment; take it
+  away before the next one.
+- A stab and a cut feel different: point first is a short hard
+  knock, a sideways blow a longer drag in the hand (both hands when
+  the weapon is held in both). The game's damage and sound are the
+  weapon's own either way.
+- Two-handed melee is not new (it has been in since V294): put
+  your LEFT hand on a spear, hammer, sword or axe and the weapon
+  follows both hands; raise it above your head to wind up the
+  game's power attack, then swing.
+
+NEW IN V339
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.
+ The V337 / V338 companion can freeze the game - do not keep it.)
+- Fixed: the game stopped dead when a sword (any sharp weapon)
+  hit a wall. V337 started telling the game what kind of weapon
+  struck; for sharp weapons the game then also draws a cut mark
+  and loads its picture at that moment, which must not happen at
+  the point where the mod asked for it. The hit's sound, sparks
+  and mark are now played a moment later, at a safe point. Blunt
+  weapons have no such mark, which is why the sledgehammer was
+  fine.
+
+NEW IN V338
+(The UE4SS companion did NOT change since V337.)
+- The author's latest weapon fits are the defaults: the
+  sledgehammer sits in the hand as newly adjusted (and is held by
+  its own fit), and the grips the game uses for the spear and the
+  tech spear are included. "Reset" for weapons goes back to these.
+  Installing over an existing install replaces that PC's weapon
+  fits with these.
+
+NEW IN V337
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.
+ Without the new companion, hits still sound like a wall and
+ weapons do not press buttons.)
+- A keyboard you type on with your fingers. It comes up beside
+  your LEFT hand when you select a text field, and stays where it
+  is in the room. Both hands point while it is up: push either
+  index fingertip through a key to type it. No trigger needed.
+  * Show it / put it away yourself, anywhere: hold your RIGHT
+    index fingertip on your LEFT hand for half a second.
+  * Move it: LEFT trigger with your left hand on it.
+  * Size: hold the RIGHT trigger as well and pull your hands apart
+    or together. The size is remembered.
+  * "shift" is for the next key only. Hold "del" to keep deleting.
+- Hitting a creature sounds like hitting a creature. The mod's
+  hits were played without saying what kind of weapon struck, and
+  the game then uses its "concrete" sound for everything. The held
+  weapon's own kind (sharp, blunt, ...) is now passed along, so the
+  game picks the sound, the blood and the reaction it would for its
+  own swing.
+- Thin limbs are no longer swung through. In a fast swing the
+  whole length of the blade is followed, not only a few points.
+- Weapons press buttons. Touch a wall button with a melee weapon
+  or with a gun and it is pressed (the button the game shows as
+  the one you would use).
+- The aiming reticle is off when your hands are empty.
+- Steering wheel: the grips are now read the way the holsters read
+  them (the old way did not see them on some controllers), and the
+  wheel can be taken from a little further away.
+- Revolver: it takes a clearer tilt to swing the cylinder out, so
+  it no longer opens by accident.
+- Hands on walls: a hand that touches a wall now slides along it
+  with your real hand and comes off the moment you pull away. It
+  used to stay stuck at the spot it first touched.
+- Smoother: one search that ran over and over while other
+  characters were shooting is gone.
+
+NEW IN V336
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.
+ Without the new companion, weapon hits still do no damage.)
+- Weapon swings and punches now really hit. Until now every hit
+  the mod sent reached the game without saying WHAT was hit, so
+  the game played the sound and damaged nothing - creatures,
+  furniture, anything, with a real swing or with the trigger. The
+  hit is now handed to the game complete: damage, shoves, weapon
+  wear and skill gain are the game's own again.
+- Creatures can be hit at all. The weapon used to be followed with
+  a kind of line creatures do not stop; it now uses the same kind
+  the game's own swing uses.
+- A slow touch still clinks on walls and objects, but makes no
+  "hit" sound on a creature.
+- Guns clink too: a held gun that touches a wall or an object
+  makes the game's impact sound there. Never a hit, never damage.
+- In a vehicle your view turns with the vehicle, so you keep
+  facing its front through every bend instead of ending up looking
+  out of a side window. Your head still looks around freely.
+- Steering wheel: it can be taken with a grip anywhere between the
+  wheel and your chest (before, the place to grab could lie across
+  the cab). If a grip is squeezed and the wheel is not taken, the
+  log now says how far the hand was from it.
+
+NEW IN V335
+(The UE4SS companion did NOT change since V334.)
+- The watch turns on when you look at it. Raise your left wrist and
+  look at the watch face: after a moment the face lights up. Look
+  away and it goes off again. It does not come on when the watch is
+  only seen edge-on (your hand on a gun's front grip). This works
+  with the watch face set to "Native game toggle"; "Always ON" and
+  "Always OFF" stay as you chose.
+
+NEW IN V334
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- Contact hits are now heard and seen by you. The hits were being
+  sent, but the game only played their sound, sparks and mark for
+  the other players, so for you a swing into a wall looked like
+  nothing happened. You now get the game's own hit effect at the
+  exact point, for weapons and for punches.
+- A weapon that comes onto a wall too slowly to be a hit clinks:
+  the same sound and sparks, no damage.
+- The trigger finger curls about twice as far when you fire.
+
+NEW IN V333
+(The UE4SS companion did NOT change since V330.)
+- Safety fixes after a frozen game: two places that could run for
+  ever on a broken controller reading can no longer do so, and the
+  FRAME PACING log line no longer contains a percent sign.
+
+NEW IN V332
+(The UE4SS companion did NOT change since V330.)
+- Steer with your hands on the vehicle's own steering wheel. In the
+  driver's seat, squeeze a grip with that hand at the wheel and
+  move it round the wheel, one hand or both. Let go and it runs
+  back to straight. Nothing extra is drawn: it is the wheel you
+  see. If you stand in your room the wheel is below your hands; a
+  hand anywhere up the wheel's column, towards you, counts too.
+  The right stick still steers whenever no hand is on the wheel.
+  (The game never turns its own wheel model, so the wheel you see
+  stays still while the vehicle steers.)
+
+NEW IN V331
+(The UE4SS companion did NOT change since V330.)
+- Take items in your hand (back, and now for joined players too).
+  Reach your RIGHT hand to an item lying around (a small tick),
+  squeeze and HOLD the right grip: it is in your hand and turns
+  with your wrist. Let go: it drops. Let go while your hand moves:
+  it is thrown. Let go over a shoulder: it goes in your backpack.
+  - In your own game the real item goes where you let go of it.
+  - In someone else's game your game asks the host's game to move
+    it for you (the host needs V331 too). Without that it goes back
+    to where it lay.
+  - Not while you hold a gun or a melee weapon. Items from your
+    inventory are not touched.
+
+NEW IN V330
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- Punches. With nothing in your hands, punch with either fist: a
+  hand that goes into something fast, the way your forearm points,
+  hits it right there with the game's own unarmed hit. No button.
+  A wave, a slap or reaching out to touch something is not a punch.
+  Other players see and hear the punch, and you feel it in the fist
+  that threw it. The trigger punch still works as before.
+
+NEW IN V329
+(The UE4SS companion did NOT change since V328.)
+- New small plugin, plugins/abiotic_frames.dll (it comes with the
+  profile like the other plugins; nothing extra to install). It
+  measures exactly how smoothly the game runs: frame times, the
+  "1% low" frame rate and every hitch. Once a minute the log gets a
+  line starting with FRAME PACING. It only counts; it changes
+  nothing in the game. If you send a log about stutter, this line
+  is what shows it.
+
+NEW IN V328
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- Weapons with a wide head now have their real shape, read from the
+  game's own model files: sledgehammers, hammers, axes, pickaxes,
+  crowbars, the mace, the pitchfork, the oar and more (21 weapons).
+  Until now every weapon was only the line from your hand to its
+  far end, so a hammer's face or a pickaxe's point was 10-28 cm
+  inside a wall before anything happened.
+  - Hits: the head hits what the HEAD goes into, where it goes in.
+  - Walls: the head stops at the wall, not the handle's line.
+  Slim weapons (swords, knives, spears, pipes) are unchanged.
+
+NEW IN V327
+(The UE4SS companion did NOT change since V326.)
+- Hands at walls:
+  - The hand was one 3.5 cm ball in its middle, so a flat palm
+    stopped about an inch before the wall and a pointing finger
+    went into it. The hand is now its real places: palm, a knuckle
+    and the tips of thumb, index, middle and little finger.
+    Whichever touches first stops the hand, on the spot it touched.
+  - A hand found a little inside something is no longer pushed back
+    out of it.
+- Hands and held items are now checked against the shapes you see
+  (the game's drawn triangles), not the game's simplified shapes.
+  You can reach between a whiteboard's legs or into a shelf.
+
+NEW IN V326
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- After a vehicle ride the UE4SS companion stopped answering for the
+  rest of the session: no use by touch, no melee hits, and shots
+  could start from where the gun was before the ride. Fixed.
+
+NEW IN V325
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- Melee: physical strikes were almost never counted (V323/V324).
+  The check for "the blade was already inside it" was wrong and
+  said yes every time. Fixed.
+- Driving: the RIGHT stick steers. The left stick is forward and
+  back only. The right stick no longer turns your view in a
+  vehicle. A hand on the steering wheel still steers first.
+- Other players' empty hands (the ones that pose): each now stands
+  exactly as it does on that player's own screen, also when the two
+  PCs use different controllers or hand fits. Both players need
+  V325 for this.
+
+NEW IN V324
+(The UE4SS companion did NOT change since V323.)
+- Trigger finger: on every gun your right index finger now curls
+  with the trigger, as far as you pull it. It sits on top of the
+  grip, and on top of the game's own firing animation on the guns
+  that have one.
+
+NEW IN V323
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.)
+- Melee is physical now. The weapon you see hits what it goes into,
+  at the exact point that went in. No attack button is pressed for
+  you any more and the game's own swing is not started.
+  - A strike is the weapon going INTO something at 120 cm/s or
+    faster (measured against your body, so walking into a wall with
+    the weapon out is not a strike). Slower is a touch: no hit.
+  - A blade already in something hits nothing there. Pull clear and
+    strike again. The same thing is hit at most every 0.4 seconds.
+  - Swinging in the air does nothing.
+  - The trigger still makes the game's own attack; a charged
+    two-handed attack still works.
+  - It uses the same kind of trace as the reticle, so it lands on
+    what you see.
+  - Changed with it: heavy weapons no longer cost stamina per
+    strike (the game takes that when ITS swing starts), and other
+    players do not see the game's swing animation for your strikes.
+- Magazine places: Gatekeeper pistol and sniper rifle are the
+  developer's current ones.
+
+NEW IN V322
+(The UE4SS companion did NOT change since V313.)
+- Fingers on held items: every item now takes its own grip from the
+  game. Before, the first item of a kind you drew in a session (for
+  example the laser pistol) set the fingers for every other item of
+  that kind (for example the SMG).
+- The log now says, for each game hand animation the VR hand
+  copied, how long it ran and how far it moved the fingers.
+
+NEW IN V321
+(The UE4SS companion did NOT change since V313.)
+- Fingers on held items: the mod takes the game's own grip for what
+  you hold. It took it at the first moment the game's fingers were
+  curled, often in the middle of the game's draw animation; it now
+  waits until the game's hand is still.
+- After drawing an item, the fingers could go back to the grip of
+  the item held before (or to an open hand). Fixed.
+
+NEW IN V320
+(The UE4SS companion did NOT change since V313.)
+- Wrist ammo counter: its default place (and where Reset puts it) is
+  now -30.3, 1.1, 29.9 on the RIGHT wrist. Angle and size are as
+  before.
+
+NEW IN V319
+(The UE4SS companion did NOT change since V313.)
+- Menu clean-up: these are always on now and their switches are
+  gone: solid world (and pushing loose objects), hand poses, use by
+  touch (both hands), menu pointer, held item out of sight in menus,
+  keeping hands and HUD in vehicles, small ticks in the hands,
+  sharing head and hands with other players, manual reload, loading
+  crossbows by hand, the chat box guard, giving the game its buttons
+  back.
+- Throwing arrows, bolts and other items: the throw builds up while
+  you hold the button, as in the game. A fast hand only adds to it.
+  (A still hand used to hold the throw at its weakest.)
+- The body-behind-the-view distance this build ships with is the
+  developer's current one.
+
+NEW IN V318
+(The UE4SS companion did NOT change since V313.)
+- Wrist ammo counter: its Reset used an old, nearly invisible place.
+  Reset now puts it back on the RIGHT wrist where it belongs.
+- WRIST HUD section: an X / Y / Z row for the part you pick (hotbar,
+  body diagram, cold/hot, ammo, notifications, recipe, quest, buffs,
+  pinned recipes, chat, subtitles). Pick the part, press "Show where
+  the picked part is now", drag the numbers. The place is kept.
+- The weapon, item and hand places this build ships with, and what
+  the Reset buttons for weapons go back to, are the developer's
+  current ones (8 December).
+
+NEW IN V317
+(The UE4SS companion did NOT change since V313. EVERY player needs
+this version for the fix below to work between them.)
+- Another player's hands with fingers could stand twisted or float
+  off the wrist on your screen. They were seated the way YOUR hand
+  sits on YOUR controller. Each player now sends how their own hand
+  sits on their own controller, so their hand stands on your screen
+  exactly as it does on theirs.
+
+NEW IN V316
+(The UE4SS companion did NOT change since V313.)
+- Right hand did not pose: a hand only learned its finger signals
+  while it was empty, and the right hand is rarely empty when you
+  pull its trigger. The signals are now learned while you hold
+  something too (firing a gun teaches the trigger finger).
+
+NEW IN V315
+(The UE4SS companion did NOT change since V313.)
+- Players who are not the host: the quick reload (flick / open-and-
+  close guns) now starts the game's own reload directly too, like
+  the magazine reload since V314.
+
+NEW IN V314
+(The UE4SS companion did NOT change: no need to copy it again if you
+have the V313 one.)
+- Hands "stuck in a thumbs up": the finger-on-trigger signal reached
+  the mod for one hand only. Each hand has its own signal now, and a
+  hand that senses only one of its two fingers rests or opens - it
+  no longer points or gives a thumbs up from half the picture.
+- Other players' hands could sit far from their wrists on the PC
+  that joined. A hand is only moved onto the arm when the arm is
+  right there; otherwise it stays where their controller is.
+- Manual reload did not fill the gun for a player who is not the
+  host. The game's own reload is now started directly instead of by
+  pressing its button.
+
+NEW IN V313
+- The UE4SS companion is REQUIRED now, not optional (its folder in
+  this zip is REQUIRED_UE4SS_COMPANION). Melee hits, shots from the
+  barrel, use by touch and thrown items all depend on it.
+- You do NOT have to copy it again with every update: only when the
+  "NEW IN ..." text of an update says so. The mod now checks it
+  itself: log.txt gets a line "COMPANION CHECK" saying whether the
+  companion is missing, too old for this version, or fine.
+
+NEW IN V312
+UPDATE THE UE4SS COMPANION TOO (every player).
+- Melee hits where the weapon you see touches, and only there. The
+  game's own swing hits whatever is in a wide fan in front of your
+  head; while you hold a melee weapon that fan now reaches nothing
+  and the blade's own contact is the hit. (Needs the companion.)
+- Pressing Use (right bumper / X) no longer buzzes the controller by
+  itself. You feel what the game plays for that use.
+- Crossbows: pulling the string plays the crossbow's own string
+  sound and laying the bolt on its own bolt sound. Nothing borrowed
+  from other guns.
+- The chat box guard of V311 looked at the wrong boxes and never
+  acted; it now finds the one in use.
+
+NEW IN V311
+UPDATE THE UE4SS COMPANION TOO (every player; see V309).
+- Held items had wrong finger grips after a new level or a respawn:
+  the hand poses curled the empty right hand before the mod had noted
+  how that hand looks at rest. Both hands are now noted at rest first.
+- Use by touch stopped working with a second player in the game (on
+  the PC that joined). Fixed in the companion.
+- A menu is open (tablet inventory and the others): your right hand
+  points. When the menu closes the item's own grip comes back.
+- The text chat box can no longer keep the keyboard. On one PC it had
+  it right after spawning: no movement, and the controllers froze.
+  Switch: "Text chat box may not take the keyboard".
+- Loading a crossbow by hand no longer plays another gun's magazine
+  and slide sounds.
+
+NEW IN V310
+UPDATE THE UE4SS COMPANION TOO (see V309).
+- Use by touch froze the game when the thing touched had to load
+  something first (a keypad's screen). The companion now presses "use"
+  at a point in the frame where the game is free to load.
+- Hand poses come from where your fingers are and nothing else: no
+  pose from a button alone any more. Thumb down + index lifted =
+  point, index down + thumb lifted = thumbs up, both lifted = open,
+  both resting = relaxed (and a fist while you squeeze the grip).
+  Controllers that do not report finger touch show an open hand.
+- Other players' hands with fingers now sit exactly on their wrists.
+- Use by touch no longer buzzes the controller itself; you feel what
+  the game plays for that use.
+
+NEW IN V309
+UPDATE THE UE4SS COMPANION TOO: copy the "ue4ss" folder from
+REQUIRED_UE4SS_COMPANION into the game's Win64 folder again and let
+it replace the old file.
+- CRASHES while loading in, when a new area loads or when a player
+  joins (the game closing with an error inside UE4SS.dll): the mod's
+  UE4SS companion did part of its work on UE4SS's own timer thread,
+  and UE4SS runs that thread without the protection its other work
+  has. The companion now does everything on the game's own thread.
+- WEAPONS AT WALLS. Pushing a held weapon into a wall could move it
+  back OUT of the wall, away from where you pushed. Two causes fixed:
+  * with your hand close to your body the mod did not see the wall at
+    all (something invisible the game attaches to your character was
+    in the way of its check), so the weapon went into the wall
+    unnoticed and was only caught once it was inside;
+  * a weapon caught inside a wall was then walked back out of it.
+  A weapon is now only ever stopped where it touches. If it does end
+  up inside something it stays where your hand has it until you pull
+  it clear.
+- USE BY TOUCH (touching a door or button the game is offering to
+  use) now needs the UE4SS companion of this version. The old way
+  could cut the game's own "use" off half-way; that is what left the
+  buttons dead after closing a door. Without the companion things are
+  used with the button, as always.
+- Hand poses (V308): a thumb on the thumb REST of a Quest controller
+  is now seen (the mod asked UEVR for it under the wrong name).
+
+NEW IN V308
+- HAND POSES. An empty hand now takes a pose from how you hold the
+  controller, like native VR games: OPEN PALM, RELAXED, POINT, THUMBS
+  UP and FIST. A hand that holds anything keeps its normal grip.
+  * Quest and Steam Frame controllers (they feel where your fingers
+    are): lift your index finger off the trigger with the grip squeezed
+    to point; lift your thumb to give a thumbs up; squeeze with
+    everything down for a fist; let go with fingers resting for a
+    relaxed hand, or lifted for an open palm.
+  * Other controllers, or if the touch signals do not arrive: grip =
+    point, grip + trigger = fist, nothing = open.
+  Start Here > "Hand poses on empty hands".
+- OTHER PLAYERS SEE YOUR POSES, and you see theirs (both need V308 or
+  newer; older builds are not disturbed). The game's bodies have no
+  finger bones, so while another VR player's hand is empty the mod
+  puts a hand with fingers on their wrist. It looks like your own
+  character's hand for now.
+- A new file in the profile folder,
+  "_interaction_profiles_oculus_touch_controller.json", tells UEVR to
+  pass on "finger on the trigger" and "thumb on the stick" for Quest /
+  Frame controllers. Everything else in it is UEVR's own default. If
+  your buttons act differently after this update, delete that file and
+  restart: you only lose the touch-based poses.
+- The buttons check from V307 now reads what the game is really given
+  last (it was reading it part-way).
+  Not in: a middle finger. No controller of this kind can feel that
+  finger on its own.
+
+NEW IN V307
+- TOUCH TO USE is more careful. A fingertip now only uses the thing the
+  game itself would use at that moment (the same thing the use button
+  would act on), never while the game has your controls locked, and it
+  no longer writes anything into the game. If the game's own "use" ever
+  fails part-way, touch to use switches itself off until you restart
+  (the button still works). It is also cheaper: the finger checks only
+  run while there is something in front of your hand to use.
+- BUTTONS CHECK. If your buttons stop doing anything while your hands
+  still move, the mod now notices: it hands control back to the game
+  where it can and writes the reason in the log. On by default.
+- FIXED: resizing the tilting tablet with both triggers ended in an
+  error every time. The size was kept, but there was no buzz and the
+  size slider in the menu showed the old value.
+- CLEAN-UP. About 1,000 lines that could never run are gone (an old
+  melee sweep, the weapon-turning from V300, a profiler table, old
+  one-time migrations). Nothing you will see; the scripts load a little
+  faster and are easier to keep right.
+
+NEW IN V306
+- Nothing you will see. The main script was close to a limit on how
+  many named parts it may have (the mod would have stopped loading a
+  few additions later); 23 of them were folded away.
+
+NEW IN V305 (with V299 to V304)
+- SOLID WORLD. Your VR hands and the weapon in your right hand stop at
+  walls, doors, desks and other solid things, while your real hands
+  keep going:
+  * A hand that touches something stays at the point it touched and
+    goes straight back to your real hand when the way is clear.
+  * A gun or melee weapon is solid at its end and its middle. It rests
+    on the surface it touched: push it in and it is only pushed
+    straight back out, turn your wrist and its end runs along the
+    surface. It no longer swings around its tip. Aim keeps its
+    direction.
+  * Swings are solid too, and a fast touch with a melee weapon is a
+    hit at the point the weapon met.
+  * You feel a tap in the controller on a touch.
+  * Loose objects are pushed by your hands and weapon (when you host or
+    play alone).
+  People and creatures never stop a hand or weapon, so melee and
+  punching work as before. Pushed more than 40 cm into something, the
+  hand lets go and passes through.
+  Start Here > "Solid world" (two switches).
+- TOUCH TO USE now works. Until this build the mod could not tell what
+  a fingertip touched, so touching a button or a screen did nothing.
+  Start Here > "Use things by touching them with an index finger"
+  switches it off.
+  Not in yet: fingers shaping themselves to what they touch, things
+  carried in the left hand, and real weight.
+- WATCH HEIGHT PER OUTFIT. "Watch: height over your sleeve" is now
+  remembered for each outfit. Set it once so the watch rests on that
+  sleeve or armour; change clothes and it uses that outfit's height.
+  Outfits you have not set use your old height.
+
+NEW IN V298
+- Multiplayer: a player who wears a Player Tracker is outlined as a whole
+  body again when that player is in VR. (Only their backpack kept the
+  outline; the rest ended after 10 seconds.)
+
+NEW IN V297
+- SIZE OF EVERYTHING YOU HOLD. Start Here > "Size of everything you hold":
+  Normal (1x), 1.25x, 1.5x or 2x, for all weapons and items at once.
+  Normal is the default. It works on top of each item's own size, and the
+  part your hand holds stays in your hand.
+
+NEW IN V296 (five additions - each has its own switch; test them one by one)
+1. FIRST-TIME SETUP. The top of "Start Here" now asks four questions
+   (standing or seated, turning, menus, picture) and sets things up
+   from your answers. "Run the first-time setup again" brings it back.
+2. TWO-HANDED MELEE. Take hold of a spear, hammer, sword or axe with
+   your LEFT hand as well (bring it to the weapon and hold it there a
+   moment): the weapon now lies along BOTH hands. Take the hand off
+   along the weapon, or bring the hands together, to let go.
+   POWER ATTACK: with both hands on it, raise the weapon to head height
+   (the game charges its heavy attack), then swing - the charged blow
+   lands with your swing.
+   (Hands & Weapons > two-hand grip: three "Two-handed melee" boxes.)
+3. USE THINGS BY TOUCHING THEM. Push a button, lever, door, container
+   or pickup with an index finger - either hand - to use it. Not with a
+   hand that holds a weapon. (Performance > Physical interactions.)
+4. MULTIPLAYER, LIGHTER. Another VR player's body is placed with far
+   fewer engine calls each frame. A TRIAL switch goes further (their
+   body parts follow one posed part): Multiplayer tab, off by default -
+   turn it on to try, off again if part of their body freezes.
+5. MULTIPLAYER, LEGS. Other players' legs are part of the body that is
+   held steady since V289: they no longer swing with the aiming hand.
+
+NEW IN V292
+- Tablet: BOTH triggers now really resize it. Hold the LEFT trigger on
+  the tablet, add the RIGHT trigger, then pull your hands apart (bigger)
+  or together (smaller). The menu pointer was taking the RIGHT trigger
+  as a click before the tablet could see it.
+- The aiming dot for melee weapons and held items is teal: the game's
+  own crosshair colour (was green).
+
+NEW IN V291
+- All five keypad hackers are held the same way (item fit and hand).
+
+NEW IN V290
+- New default fits: keypad hackers, the controller and the grinder disk
+  sit properly in the hand; magazine positions for the Magnum, security
+  pistol, Gatekeeper rifle and sniper rifle updated.
+- Per-weapon editor: "Paste" and "Snap" also move the item only.
+
+NEW IN V289
+- Multiplayer: other VR players move smoothly, also when they wave fast.
+  * Their body no longer shakes with their aiming hand: its turn is now
+    held in the world instead of being corrected a frame late.
+    (Multiplayer > "Hold their body steady", on.)
+  * Their head and hands are drawn from their data at the moment each
+    piece was taken, a twentieth of a second behind, instead of chasing
+    the newest packet. Best when both players have V289 or newer; with
+    an older version on the other side it still works, a little less even.
+
+NEW IN V288
+- The inventory tablet is HELD in your LEFT hand when it opens: it goes
+  exactly where your hand goes (before, it stood still until your hand
+  had moved away and then drifted after it).
+  * LEFT trigger: sets it down - it floats where it is, hand free.
+  * Set down, squeeze the LEFT trigger: you carry it for as long as you
+    squeeze; let go and it stays there.
+  * BOTH triggers: resize - pull your hands apart to make it bigger,
+    together to make it smaller.
+- Steam Frame: the LEFT trigger (and resizing) on the tablet now works.
+  The headset's second controller slot was wiping the trigger out.
+- Wrists in suits and arm armour (hazmat suit, fire suit, ...): the flat
+  disc round the wrist is gone; the glove part is drawn back inside the
+  sleeve. (Body > "Clean wrists", on.)
+- Per-weapon editor: changing an item's position or direction moves the
+  ITEM in your hand again. (Since V222 it turned your hand, wrist and
+  forearm instead.) "Reset complete selected weapon profile" gives the
+  item back to the game's own hold.
+- Choosing where to respawn: the game's own colours are kept (no yellow
+  paint); your choice is the row drawn larger. It now also works after
+  being downed first, answers the stick and A at once, and no longer
+  runs through the list by itself on a Steam Frame.
+- UEVR's D-pad shifting is on by default.
+- Multiplayer: a "SHARE COST" line in log.txt now shows what drawing
+  another VR player costs (it is the mod's largest cost; being worked on).
+
+NEW IN V287
+- Recommended UEVR: UEVR Deluxe, https://uevrdeluxe.org/ (an easier
+  launcher around the same UEVR). Install steps updated for it.
+
+NEW IN V286
+- UE4SS is now recommended for everyone (melee hits at the weapon tip,
+  arrows and bolts from the crossbow): get it from
+  https://www.nexusmods.com/abioticfactor/mods/35 and see "UE4SS
+  COMPANION" below.
+- Hands visible but not moving? See "HANDS DON'T MOVE" below.
+
+NEW IN V285
+- The view is centred on your head by default (the author's own
+  4 cm sideways camera offset is no longer shipped).
+
+NEW IN V284
+- Clean wrists (long-sleeved clothes): the sleeve's cuff keeps its own
+  round shape around your hand. The flat disc at the wrist is gone and
+  the cuff is no longer pulled in. Rolled / short sleeves, armour and
+  suits still use the older wrist for now. Body, Arms & Suits >
+  "Clean wrists" (on).
+
+NEW IN V283
+- Multiplayer: other VR players' bodies no longer shake when they wave
+  their arms. Their body now turns with the body the game draws (it used
+  to chase the game's network updates), and their hands and head glide
+  between updates instead of snapping. Each player sees the others
+  smoothly once THEY have V283; mixed versions still play together.
+
+NEW IN V282
+- Release build: starting settings refreshed from the author's latest,
+  and a full check (all scripts load, tests, settings files, log).
+  No changes to how anything works since V281.
+
+NEW IN V281
+- Vehicles: your view now sits 8 cm lower instead of 30 cm (30 was too
+  low). The slider in Start Here still changes it.
+
+NEW IN V280
+- Crisper picture: new "Crisp picture" choice in Start Here (frame rate
+  section), on "Crisp" by default: stronger sharpening and sharper
+  textures at no real cost. "Extra crisp" also sharpens the
+  anti-aliasing for a small cost. It covers the world and the wrist
+  panels. The floating menus and the tablet are as sharp as the game
+  window is large (see the Windows scaling note in V272).
+- Moving wrist panels by pointing at them is now off unless you switch
+  it on (Start Here: "Move wrist panels by hand").
+- While a magazine or bolt is in your LEFT hand, or you hold the slide
+  or string, or a bolt waits for its string, the LEFT grip no longer
+  grabs the gun two-handed. Any other time it works as before.
+- Starting settings updated from the author's latest (wrist layout,
+  hand defaults, tablet, crossbow).
+
+NEW IN V279
+- Muzzle flash: the light now sits inside the barrel instead of out in
+  front of the gun, reaches about a third as far and is about a fifth as
+  bright. Start Here: "Muzzle flash brightness" slider (0 = no flash).
+- Crossbows load by hand: after a shot, hold the LEFT trigger over your
+  LEFT shoulder to take a bolt (only if you carry bolts), bring it to
+  the string, keep holding and pull the string back. It will not fire
+  until the string is back. The reload button still works as before.
+  Start Here: "Crossbows: load by hand" box (on).
+
+NEW IN V278
+- The inventory tablet now shows the game's own menu picture instead of
+  a copy drawn inside the world: exact colours (no wash-out, no glow),
+  the sharpest text the headset can show, steady even when the frame
+  rate dips, and it costs nothing to draw. It leans like a tablet at
+  your LEFT hand, same size, lean and place as before.
+- It comes along with your LEFT hand but holds still while the hand is
+  still, so words stay readable. Hold the LEFT trigger to carry it and
+  leave it in the room; both triggers resize it.
+- A thin outline shows around the tablet while it moves.
+- Opens in place with a small grow (no more flash of the menu on your
+  face first) and is gone the moment the inventory closes.
+- Limits: it faces the way you were facing when you opened it (close
+  and open to re-face) and does not roll with the wrist.
+- Start Here > Menus on a tablet: "True picture" box (on). If it leans
+  the wrong way (tips up over your head), tick the box under it. Untick
+  "True picture" to get the old in-world tablet back.
+
+NEW IN V277
+- The tablet always opens at your LEFT hand. The option to have it open
+  again where you left it is gone. (You can still carry it with the LEFT
+  trigger and resize it with both triggers while it is open.)
+
+NEW IN V276
+- Tablet colours: new "Native colours" box (on): the tablet shows the
+  menu exactly as the flat game does - the brightness and contrast
+  sliders are ignored while it is on.
+- Tablet no longer gives up for the rest of the session if the game
+  window loses the keyboard (for example after taking the headset off);
+  only that one opening falls back to the floating menu.
+- Starting settings updated again from the author's latest (item
+  placements, dialogue wrist placement, game grips).
+
+NEW IN V275
+- This download now carries the author's own current settings as the
+  starting settings: hand and weapon calibrations, weapon profiles, HUD
+  and wrist layout, tablet (sharp, size, place), graphics choice
+  ("Faster"), scope, body, pointer and the UEVR profile (config.txt).
+  If you already have your own settings, copy your "data" folder and
+  config.txt somewhere safe BEFORE installing over them - installing
+  replaces them with these.
+
+NEW IN V274
+- Vehicles: your view sits 30 cm lower while you are in a vehicle, so
+  your head no longer goes through the roof. Back to normal when you get
+  out. Start Here: "In a vehicle: view lower by" slider (-80 to +20 cm).
+
+NEW IN V273
+- Sharp tablet screen is on by default (no fuzz when you move). Before,
+  the mod quietly switched it off again at every start. You can still
+  untick it in Start Here and that choice is kept.
+
+NEW IN V272
+- Tablet resize: hold BOTH triggers with your hands on two sides of the
+  tablet and pull apart to make it bigger, push together to make it
+  smaller. Either trigger can go first. It stays where it is while you
+  resize; let go and the size is kept. LEFT trigger alone still carries it.
+- Tablet sharpness: the tablet's picture is as big as the game's window.
+  With Windows display scaling at 150 percent the game window is only
+  1707x960 on a 2560x1440 screen. For a sharp tablet (and sharper menus):
+  right-click AbioticFactor-Win64-Shipping.exe > Properties >
+  Compatibility > Change high DPI settings > tick "Override high DPI
+  scaling behavior", choose "Application". One time; undo the same way.
+
+NEW IN V271
+- Vehicles move: UEVR's "roomscale movement" kept putting the vehicle
+  back under your head every frame. It is now switched off while you sit
+  in a vehicle and back on when you get out.
+- The steering wheel is gone. Drive with the left thumbstick as in the
+  game (grips work as normal in vehicles again).
+- Bullets come from the barrel again: while a gun is held, pointing at
+  pickups with your hand no longer borrows the game camera (a shot in
+  the same moment started from your hand).
+
+NEW IN V270
+- Steering wheel: when the game's own wheel is far below your head (for
+  example when you play standing), it is now lifted up to your hands.
+- Driving: while you sit in a vehicle the log now writes what the
+  vehicle itself does (does it really move, does your view move with
+  it, throttle, brake, handbrake, gear, speed), to find why it will not
+  drive.
+
+NEW IN V269
+- Watch: the face should show again when you look at it. The mod used to
+  hide the game's own watch in a way that made the game switch the watch
+  face off too. Now it is only kept out of the picture.
+- Gatekeeper rifle: plays its own reload sounds (the same ones its game
+  animation uses).
+- Shield: a blocked hit is felt in the hand more reliably (the mod now
+  also watches for the game's own "shield hit" animation).
+- Graphics "Faster": three more lighting savings, taken from the game's
+  own Medium lighting setting.
+
+NEW IN V268
+- The steering wheel now starts exactly on each vehicle's own steering
+  wheel (forklift, security cart, SUV, ATV, sleigh), tilted the same way.
+  The game's own wheel never turns, so it is hidden while yours is shown
+  (Start Here > "Hide the game's own steering wheel").
+
+NEW IN V267
+- Steering wheel you can see: a wheel is drawn where you steer, and it
+  turns with your hands (red mark at the top). It runs back to the middle
+  when you let go.
+- Put the wheel where you want it: in a vehicle, squeeze BOTH grips with
+  your hands away from the wheel and hold 1.2 s (small ticks count it
+  down). The wheel goes between your hands, as big as their distance,
+  facing you. Kept for that kind of vehicle. Start Here has "show the
+  wheel", "turns the wrong way" and "forget the places".
+- A grip at the wheel never goes to the game (no radial menu while you
+  steer).
+- Inventory tablet colours are right again: the V265 "sharp" screen showed
+  them wrong and is now off (the box is still in HUD & Menus).
+
+NEW IN V266
+- Vehicles: your hands, wrist HUD and watch now stay while you drive, and
+  nothing is rebuilt when you get out (that rebuild was the lag on getting
+  out). Start Here > "In a vehicle: keep your hands ...".
+- Steering wheel: in a vehicle, squeeze a GRIP with a hand at the steering
+  wheel and turn it; let go and it runs back to the middle. The stick still
+  steers when no hand is on the wheel; forward and back stay on the stick.
+  If the vehicle has no part named for steering, the wheel is a place about
+  40 cm in front of and 32 cm below your head.
+- Inventory tablet: while you carry it with the LEFT trigger, squeeze the
+  RIGHT trigger too and pull your hands apart or together to resize it. The
+  size is kept (20 to 120 cm).
+- Scope: it no longer comes on while the gun is still low. It comes on when
+  the scope is at most 13 cm below your eye (Weapons > scope > "comes on
+  when the scope is at most this far BELOW your eye").
+- UEVR's own menu (Insert) is put back to a normal size once if it had
+  become huge.
+- Watch: if the game says you are looking at the watch and its face stayed
+  dark, the face is switched on for as long as you look.
+
+NEW IN V265
+- Livelier colours: more colour and a little more contrast, on top of the
+  game's own look (not brighter, not a gamma change). Performance tab >
+  PICTURE COLOURS: "Livelier colours", "Colour strength" (default 1.2),
+  "Contrast" (default 1.08). 1 = exactly the game's own.
+- The inventory tablet is sharp: its see-through screen no longer smears
+  when you move your head or hand. HUD & Menus > "Sharp see-through
+  screen" (off = the softer screen of V264).
+- Quill rifle: no muzzle flash (it fires quills, there is no powder).
+  Needs the UE4SS companion. The log says exactly what was hidden (lines
+  starting "NO-FLASH GUN").
+- Inject UEVR once the main menu is showing, not while the game is still
+  starting up: injecting during startup can close the game.

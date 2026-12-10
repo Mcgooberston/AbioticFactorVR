@@ -1034,6 +1034,14 @@ function M.updatePanel(panelDefinition)
 	M.load(panelID, fileName)
 end
 
+-- V344: a tab for fine tuning or development, by its label ("Advanced", "Advanced - ...",
+-- "Dev only - ...", "... Config", "... Dev")
+function M.isAdvancedPanel(label, panelID)
+	label = tostring(label or "")
+	if label:sub(1, 8) == "Dev only" or label:sub(1, 8) == "Advanced" then return true end
+	if label:find(" Config", 1, true) ~= nil or label:match(" Dev$") ~= nil then return true end
+	return false
+end
 function M.createPanel(panelDefinition)
 	local label = panelDefinition["panelLabel"]
 	local fileName = panelDefinition["saveFile"]
@@ -1055,6 +1063,12 @@ function M.createPanel(panelDefinition)
 
 	local movedAway = routePanel(panelID, layoutDefinitions[panelID])
 	panelList[panelID] = {isDirty=false, timeSinceLastSave=0, fileName=fileName, isHidden=panelDefinition["isHidden"] or (movedAway and configValues[panelID] == nil) or nil}
+	-- V344: the "Advanced" and "Dev only" tabs are listed only when asked for (Start Here > IF
+	-- SOMETHING BREAKS > "Show the Advanced and Dev only tabs"; libs/abiotic_build.lua). Their
+	-- controls keep working and keep their saved values; the tabs are just not listed.
+	if rawget(_G, "AFVR_MENU_ADVANCED") == false and M.isAdvancedPanel(label, panelID) then
+		panelList[panelID]["isHidden"] = true
+	end
 
 	--print("[configui] Creating panel", label, fileName)
 	if configValues[panelID] == nil then

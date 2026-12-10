@@ -13,6 +13,13 @@
 -- sent (a focus given by script should not bring up the headset's keyboard:
 -- the engine only asks for one when a field is focused by a click).
 --
+-- V337 (back, the way the player asked for it): it opens next to the LEFT hand, like the tablet,
+-- and then stays where it is in the room. It is typed on with the RIGHT index fingertip.
+-- LEFT trigger with the left hand on it: carry it. RIGHT trigger as well: pull the hands apart
+-- to make it bigger, together to make it smaller (the size is kept). It comes up by itself when
+-- a text field gets the typing cursor, and by hand: RIGHT index fingertip on the LEFT hand for
+-- half a second (the same again puts it away).
+--
 -- Pure decisions here; the game calls are handed in.
 local M={}
 M.WIDTH=46.0   -- cm
@@ -72,31 +79,158 @@ function M.frame_for(head,forward,s)
   right={X=-fy,Y=fx,Z=0},up={X=fx*c,Y=fy*c,Z=sn},normal={X=-fx*sn,Y=-fy*sn,Z=c},size=s.size}
 end
 local function clamp(v,lo,hi,default) v=tonumber(v) or default;if v<lo then return lo elseif v>hi then return hi end;return v end
+-- ---- V337 -------------------------------------------------------------------
+M.SIZE_MIN,M.SIZE_MAX=0.6,2.2
+M.OPEN_GAP=8      -- cm between the LEFT hand and the panel's left edge when it opens (the hand is beside the keys, not on them)
+M.OPEN_UP=5       -- cm above the hand
+M.OPEN_AWAY=6     -- cm beyond it
+M.CARRY_REACH=20  -- cm from the panel within which the LEFT trigger takes hold of it
+M.GRAB_ON=0.55;M.GRAB_OFF=0.30 -- the tablet's trigger values
+M.STRETCH_MIN=8   -- cm: hands nearer than this do not start a resize (the ratio would jump)
+M.GESTURE_CM=7    -- RIGHT index fingertip this near the LEFT hand ...
+M.GESTURE_S=0.5   -- ... for this long: show / put away
+M.GESTURE_CLEAR=14 -- cm apart before it can be done again
+function M.down(was,value) value=tonumber(value) or 0;if was then return value>M.GRAB_OFF end;return value>=M.GRAB_ON end
+-- A panel with its middle at `origin`, facing a head at `head`, tilted. keep: the frame to copy the
+-- facing from when the head is straight above / below the middle.
+function M.frame_facing(origin,head,tilt,size,keep)
+ local fx,fy=origin.X-head.X,origin.Y-head.Y;local n=math.sqrt(fx*fx+fy*fy)
+ if n<5 then
+  if not keep then return nil end
+  return {origin={X=origin.X,Y=origin.Y,Z=origin.Z},right=keep.right,up=keep.up,normal=keep.normal,size=size}
+ end
+ fx,fy=fx/n,fy/n
+ local t=math.rad(tilt);local c,sn=math.cos(t),math.sin(t)
+ return {origin={X=origin.X,Y=origin.Y,Z=origin.Z},right={X=-fy,Y=fx,Z=0},up={X=fx*c,Y=fy*c,Z=sn},normal={X=-fx*sn,Y=-fy*sn,Z=c},size=size}
+end
+-- Where it opens: beside the LEFT hand, toward the middle of the body, facing the head.
+function M.frame_at_hand(hand,head,s)
+ local fx,fy=hand.X-head.X,hand.Y-head.Y;local n=math.sqrt(fx*fx+fy*fy)
+ if n<5 then return nil end
+ fx,fy=fx/n,fy/n
+ local right=M.WIDTH*(s.size or 1)/2+M.OPEN_GAP
+ local origin={X=hand.X-fy*right+fx*M.OPEN_AWAY,Y=hand.Y+fx*right+fy*M.OPEN_AWAY,Z=hand.Z+M.OPEN_UP}
+ return M.frame_facing(origin,head,s.tilt,s.size,nil)
+end
+-- How far a point is from the panel (0 = on it), cm.
+function M.reach(p,f)
+ local x,y,depth=M.on_panel(p,f)
+ local sz=f.size or 1
+ local dx=math.max(0,math.abs(x-0.5)-0.5)*M.WIDTH*sz
+ local dy=math.max(0,math.abs(y-0.5)-0.5)*M.HEIGHT*sz
+ return math.sqrt(dx*dx+dy*dy+depth*depth)
+end
+local function dist(a,b) return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2) end
 function M.new(d)
  local s=d.settings
  if s.enabled==nil then s.enabled=true end
- s.distance=clamp(s.distance,20,80,40);s.drop=clamp(s.drop,10,80,38);s.tilt=clamp(s.tilt,0,90,35);s.size=clamp(s.size,0.6,1.8,1.0)
+ s.distance=clamp(s.distance,20,80,40);s.drop=clamp(s.drop,10,80,38);s.tilt=clamp(s.tilt,0,90,35);s.size=clamp(s.size,M.SIZE_MIN,M.SIZE_MAX,1.0)
  s.turn=math.floor(clamp(s.turn,0,3,0));if s.mirror==nil then s.mirror=false end
- local self={shown=false,manual=false,pc=false,frame_now=nil,fingers={},queue={},next_send=0,shift=false,typed=0,logged=0,sent=0,refocused=0,no_field=0,status='Keyboard hidden',failed=false}
- local function want() return (self.manual or (self.pc and s.enabled~=false)) and not self.failed end
+ local self={shown=false,manual=false,pc=false,auto=false,frame_now=nil,fingers={},queue={},next_send=0,shift=false,typed=0,logged=0,sent=0,refocused=0,no_field=0,
+  status='Keyboard hidden',failed=false,carries=0,resizes=0,gestures=0,gesture={}}
+ local function want() return (self.manual or (self.auto and s.enabled~=false)) and not self.failed end
  local function hide()
-  if self.shown then self.shown=false;pcall(d.show,false);self.fingers={};self.hover=nil end
+  if self.shown then
+   self.shown=false;pcall(d.show,false);self.fingers={};self.hover=nil;self.carry=nil;self.stretch=nil;self.near=false
+   d.log(string.format('KEYBOARD put away | keys_poked=%d | sent=%d',self.typed,self.sent))
+  end
   self.status=self.failed and 'Keyboard could not be made (see the log)' or 'Keyboard hidden'
  end
  function self:place()
-  local f=d.frame_from_head(s)
-  if f then self.frame_now=f;pcall(d.place,f,s);self.fingers={} end
+  local f=(d.frame_open and d.frame_open(s)) or d.frame_from_head(s)
+  if f then self.frame_now=f;pcall(d.place,f,s);self.fingers={};self.carry=nil;self.stretch=nil end
   return f~=nil
  end
  function self:set_pc(open) self.pc=open==true;if not open then self.queue={} end end
- function self:toggle() self.manual=not self.manual;self.failed=false;return self.manual end
- function self:forget() self.shown=false;self.frame_now=nil;self.fingers={};self.queue={};self.hover=nil;self.manual=false;self.pc=false end
+ -- a text field has the typing cursor (true) / the menu it was in has closed (false)
+ -- (put away by hand while a text field has the cursor: it stays away until that menu has closed)
+ function self:set_auto(on)
+  if on~=true then self.auto=false;self.dismissed=nil;if not self.manual then self.queue={} end;return end
+  if not self.dismissed then self.auto=true end
+ end
+ function self:toggle()
+  local was=self.manual or (self.shown and self.auto)
+  self.manual=not was
+  if was then self.dismissed=self.auto or nil;self.auto=false end
+  self.failed=false
+  return self.manual
+ end
+ function self:forget() self.shown=false;self.frame_now=nil;self.fingers={};self.queue={};self.hover=nil;self.manual=false;self.pc=false;self.auto=false;self.dismissed=nil;self.carry=nil;self.stretch=nil;self.near=false;self.gesture={} end
+ -- RIGHT index fingertip held on the LEFT hand: show / put away. tip, left: places; busy: the
+ -- right hand holds something or a trigger is down. Returns true the moment it is done.
+ function self:gesture_step(tip,left,busy,now)
+  local g=self.gesture
+  if not tip or not left then g.since=nil;return false end
+  local apart=dist(tip,left)
+  if g.wait then if apart>=M.GESTURE_CLEAR then g.wait=nil end;g.since=nil;return false end
+  -- a fingertip over the keys is typing (the LEFT hand may well be right beside them)
+  local typing=false
+  if self.shown and self.frame_now then
+   local x,y,depth=M.on_panel(tip,self.frame_now)
+   typing=x>=0 and x<=1 and y>=0 and y<=1 and depth>-M.HOVER and depth<M.TOO_DEEP
+  end
+  if busy or typing or self.carry or apart>M.GESTURE_CM then g.since=nil;return false end
+  g.since=g.since or now
+  if now-g.since<M.GESTURE_S then return false end
+  g.since=nil;g.wait=true;self.gestures=self.gestures+1
+  local on=self:toggle()
+  d.log(string.format('KEYBOARD by hand | RIGHT fingertip held on the LEFT hand: %s | times=%d',on and 'shown' or 'put away',self.gestures))
+  return true
+ end
  local function send(k,now)
   local pattern=k.token
   if self.shift and #k.token==1 then pattern='SHIFT+'..k.token end
   if k.token=='SHIFT' then self.shift=not self.shift;pcall(d.mark_shift,self.shift,self.frame_now);return end
   if self.shift then self.shift=false;pcall(d.mark_shift,false,self.frame_now) end
   self.queue[#self.queue+1]=pattern;self.typed=self.typed+1
+ end
+ -- LEFT trigger with the left hand on it: carried. RIGHT trigger as well: resized by how far apart the hands are.
+ local function carry_step(h,now)
+  local f=self.frame_now
+  local lt_on=M.down(self.lt_on==true,h.lt)
+  local fresh=lt_on and not self.lt_on
+  self.lt_on=lt_on
+  self.near=h.left~=nil and M.reach(h.left,f)<=M.CARRY_REACH
+  if not self.carry then
+   if not (fresh and self.near) then return end
+   self.carry={off={X=f.origin.X-h.left.X,Y=f.origin.Y-h.left.Y,Z=f.origin.Z-h.left.Z}}
+   self.carries=self.carries+1;self.fingers={};pcall(d.mark,nil,false,f);self.hover=nil
+   pcall(d.tick,2)
+   if self.carries<=6 then d.log(string.format('KEYBOARD: LEFT trigger - carried | times=%d',self.carries)) end
+  end
+  if not lt_on or not h.left then
+   local was=self.stretch~=nil
+   self.carry=nil;self.stretch=nil;self.rt_on=false
+   s.size=f.size or s.size
+   if d.save then pcall(d.save) end
+   if self.carries<=6 or was then d.log(string.format('KEYBOARD: let go | stays at %.0f,%.0f,%.0f | size=x%.2f',f.origin.X,f.origin.Y,f.origin.Z,f.size or 1)) end
+   return
+  end
+  local rt_on=h.right~=nil and M.down(self.rt_on==true,h.rt)
+  self.rt_on=rt_on
+  if rt_on then
+   local apart=dist(h.left,h.right)
+   if not self.stretch and apart>=M.STRETCH_MIN then
+    self.stretch={d0=apart,s0=f.size or 1};self.resizes=self.resizes+1
+    pcall(d.tick,1);pcall(d.tick,2)
+    if self.resizes<=6 then d.log(string.format('KEYBOARD: both triggers - resizing | hands %.0f cm apart | from x%.2f | times=%d',apart,f.size or 1,self.resizes)) end
+   end
+   if self.stretch then
+    f.size=clamp(self.stretch.s0*apart/math.max(1,self.stretch.d0),M.SIZE_MIN,M.SIZE_MAX,1)
+    s.size=f.size
+    pcall(d.place,f,s);pcall(d.mark_shift,self.shift,f)
+   end
+   return
+  end
+  if self.stretch then
+   -- the RIGHT trigger let go: it is carried on from where it is now
+   self.stretch=nil
+   self.carry.off={X=f.origin.X-h.left.X,Y=f.origin.Y-h.left.Y,Z=f.origin.Z-h.left.Z}
+   if d.save then pcall(d.save) end
+  end
+  local o=self.carry.off
+  local nf=M.frame_facing({X=h.left.X+o.X,Y=h.left.Y+o.Y,Z=h.left.Z+o.Z},h.head or h.left,s.tilt,f.size,f)
+  if nf then self.frame_now=nf;pcall(d.place,nf,s);pcall(d.mark_shift,self.shift,nf) end
  end
  function self:frame(dt)
   if not want() then hide();return false end
@@ -108,13 +242,19 @@ function M.new(d)
    end
    if not self:place() then return false end
    self.shown=true;pcall(d.show,true);self.shift=false;pcall(d.mark_shift,false,self.frame_now)
-   self.status='Keyboard shown: poke the keys with a fingertip'
-   d.log(string.format('KEYBOARD shown | at_a_pc=%s | by_hand=%s | distance_cm=%.0f | below_eyes_cm=%.0f | tilt_deg=%.0f | size=x%.2f',tostring(self.pc),tostring(self.manual),s.distance,s.drop,s.tilt,s.size))
+   self.lt_on=true -- a trigger already held when it comes up does not take hold of it
+   self.status='Keyboard shown: poke the keys with your RIGHT index fingertip'
+   d.log(string.format('KEYBOARD shown | by a text field=%s | by hand=%s | tilt_deg=%.0f | size=x%.2f | at %.0f,%.0f,%.0f',tostring(self.auto),tostring(self.manual),s.tilt,s.size,
+    self.frame_now.origin.X,self.frame_now.origin.Y,self.frame_now.origin.Z))
+  end
+  if d.hands then
+   local ok,h=pcall(d.hands)
+   if ok and h then carry_step(h,now) end
   end
   local f=self.frame_now
-  -- Fingers: press when a tip that was in front goes through a key.
+  -- Fingers: press when a tip that was in front goes through a key. Not while it is carried.
   local hover,hover_depth=nil,-1e9
-  for i,tip in ipairs(d.fingertips() or {}) do
+  for i,tip in ipairs((not self.carry) and d.fingertips() or {}) do
    local st=self.fingers[i] or {armed=false,down=nil}
    self.fingers[i]=st
    local x,y,depth=M.on_panel(tip,f)
@@ -152,13 +292,15 @@ function M.new(d)
     self.sent=self.sent+1;self.focus_checked=false;self.next_send=now+M.GAP
     if self.logged<M.MAX_LOGGED or not ok then
      self.logged=self.logged+1
-     d.log(string.format('KEYBOARD key | key=%s | text_field=%s | ok=%s%s',pattern,tostring(self.last_focus),tostring(ok),ok and '' or (' | error='..tostring(err))))
+     -- (what was typed is not written down: letters and digits are logged as "a character")
+     local what=(#pattern==1 or pattern:match('^SHIFT%+.$')) and 'a character' or pattern
+     d.log(string.format('KEYBOARD key | key=%s | text_field=%s | ok=%s%s',what,tostring(self.last_focus),tostring(ok),ok and '' or (' | error='..tostring(err))))
     end
    end
   end
   return true
  end
- function self:report_line() return string.format('KEYBOARD | keys_poked=%d | sent=%d | cursor_given_back=%d | sent_with_no_text_field_known=%d',self.typed,self.sent,self.refocused,self.no_field) end
+ function self:report_line() return string.format('KEYBOARD | keys_poked=%d | sent=%d | cursor_given_back=%d | sent_with_no_text_field_known=%d | carried=%d | resized=%d | shown_by_hand=%d',self.typed,self.sent,self.refocused,self.no_field,self.carries,self.resizes,self.gestures) end
  return self
 end
 return M

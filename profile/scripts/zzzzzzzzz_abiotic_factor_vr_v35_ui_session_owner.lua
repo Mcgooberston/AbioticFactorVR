@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR V3.1.1.35.3 - SAFE UI POINTER BRIDGE / V38.2 RETAINED IDLE BACKOFF
 --
 -- Regression fix for V35.
@@ -29,7 +30,7 @@ local TAG = "[AbioticFactorVR-V3.1.1.35.4-SafeUI] "
 
 local function log(msg)
     local line = TAG .. tostring(msg)
-    local ok = pcall(function() uevr.params.functions.log_info(line) end)
+    local ok = pcall(function() AFVR_LOG_INFO(line) end)
     if not ok then print(line) end
 end
 

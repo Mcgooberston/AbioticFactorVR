@@ -1,5 +1,29 @@
 -- Local body and live face; the game's source components keep gameplay ownership.
 local M={}
+-- V343 ("watch didnt turn on when I looked at it"): is the watch being looked at?
+-- V335 asked for it within 21 degrees of the MIDDLE of the headset's view. A watch is read with
+-- the eyes turned down: held up at 30 cm it is usually 25 to 40 degrees below the middle, so a
+-- normal glance never counted. The 2026-12-10 log shows it: on only three times, each with the
+-- arm stretched out 52 to 66 cm ahead - twice while the hand held the forklift's wheel.
+-- Now: up to 28 degrees to either side, from 18 degrees above to 52 below the middle, and its
+-- face turned to you within about 53 degrees. Once lit the limits are wider (no flicker at the edge).
+-- dx,dy,dz: head -> watch (any unit); f, r, u: the head's forward / right / up; n: the face's normal.
+-- Returns seen, how far, degrees to the side, degrees up (minus = below), how square (0..1).
+M.LOOK={far_cm=75,side=28,up=18,down=52,square=0.6,keep={side=40,up=28,down=62,square=0.35}}
+function M.looked_at(dx,dy,dz,f,r,u,n,on)
+    local far=math.sqrt(dx*dx+dy*dy+dz*dz)
+    if far<1e-6 then return false,0 end
+    local L=on and M.LOOK.keep or M.LOOK
+    local a=(dx*f.X+dy*f.Y+dz*f.Z)/far
+    local b=(dx*r.X+dy*r.Y+dz*r.Z)/far
+    local c=(dx*u.X+dy*u.Y+dz*u.Z)/far
+    local atan=math.atan2 or math.atan
+    local side=math.deg(atan(math.abs(b),a))
+    local up=math.deg(atan(c,math.sqrt(a*a+b*b)))
+    local square=math.abs(dx*n.X+dy*n.Y+dz*n.Z)/far
+    local seen=a>0 and side<=L.side and up<=L.up and up>=-L.down and square>=L.square
+    return seen,far,side,up,square
+end
 function M.new(d)
     local self={mode="native"}
     local function visibility(c,hidden)

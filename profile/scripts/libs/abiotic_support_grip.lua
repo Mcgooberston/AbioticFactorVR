@@ -21,6 +21,9 @@ M.RELEASE_HOLD=0.25   -- seconds the hand must stay away; ignores brief swings
 M.BREAK_ANGLE=60      -- two-point aim only: weapon hand vs the two-hand line
 M.RADIAL_SLACK=16     -- two-point aim only: cm the hand may slide along the gun
 M.MIN_HAND_GAP=10     -- two-point aim only: closer and the line is meaningless
+-- V294 two-handed melee (the weapon follows both hands, so moving sideways opens no gap)
+M.MELEE_SLACK=24      -- cm the LEFT hand may slide along the weapon before it lets go
+M.MELEE_MIN_GAP=8     -- cm: hands closer than this let go
 function M.distance(a,b)
  if not a or not b then return math.huge end
  return math.sqrt((a.X-b.X)^2+(a.Y-b.Y)^2+(a.Z-b.Z)^2)
@@ -91,6 +94,10 @@ function M.new(d,settings)
     if angle and angle>M.BREAK_ANGLE then away,why=true,string.format('hand left the weapon line (%.0f deg)',angle)
     elseif apart<M.MIN_HAND_GAP then away,why=true,'hands too close for two-point aim'
     elseif math.abs(apart-a.reach)>M.RADIAL_SLACK then away,why=true,string.format('hand pulled away (slid %.0f cm along the gun)',math.abs(apart-a.reach)) end
+   elseif a.steady=='melee_line' then
+    local apart=M.distance(c.left,c.right)
+    if apart<M.MELEE_MIN_GAP then away,why=true,'hands together'
+    elseif math.abs(apart-a.reach)>M.MELEE_SLACK then away,why=true,string.format('hand taken off (%.0f cm along the weapon)',math.abs(apart-a.reach)) end
    elseif gap>((a.game and math.max(s.radius,M.GAME_RADIUS)) or s.radius)+M.RELEASE_EXTRA then away,why=true,string.format('hand pulled away (%.0f cm)',gap) end
    if away then
     a.away=a.away+dt
@@ -107,7 +114,7 @@ function M.new(d,settings)
     end
    end
    self.status=string.format('Supporting %s | %s | controller gap %.1f cm | fingers %s',c.family,
-    a.steady=='two_point' and 'aiming along both hands' or (a.steady and 'steadied' or 'hand only'),gap,a.fingers and 'curled' or 'open')
+    a.steady=='two_point' and 'aiming along both hands' or (a.steady=='melee_line' and 'held in both hands' or (a.steady and 'steadied' or 'hand only')),gap,a.fingers and 'curled' or 'open')
    return
   end
   -- V248: the game's spot is reached a little more easily (it is exact, so it needs no aiming at)

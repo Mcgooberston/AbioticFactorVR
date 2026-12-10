@@ -4,7 +4,7 @@ local M={}
 function M.run()
  local function log(s)
   local text='[AbioticFactorVR-V77-Rollback] '..s
-  if not pcall(function() uevr.params.functions.log_info(text) end) then print(text) end
+  if not pcall(function() AFVR_LOG_INFO(text) end) then print(text) end
  end
  local function load(path)
   local f=io.open(path,'rb');if not f then return nil end

@@ -227,14 +227,14 @@
             "Y": -9.699999809265137,
             "Z": -20.549999237060547
         },
+        "manual_saved_v382969": true,
         "rotation": {
             "Pitch": 19.0,
             "Roll": -96.0,
             "Yaw": -167.0
         },
         "scale_multiplier": 1.0,
-        "type_tag": "item_electronic",
-        "manual_saved_v382969": true
+        "type_tag": "item_electronic"
     },
     "SkeletalMesh /Game/Models/Items/Electronics/SK_PersonalTeleporter.SK_PersonalTeleporter": {
         "asset": "SkeletalMesh /Game/Models/Items/Electronics/SK_PersonalTeleporter.SK_PersonalTeleporter",
@@ -4019,6 +4019,29 @@
         "scale_multiplier": 1.0,
         "type_tag": "item_ammo"
     },
+    "StaticMesh /Game/Models/Items/Ammo/SM_Bolt_Acid.SM_Bolt_Acid": {
+        "asset": "StaticMesh /Game/Models/Items/Ammo/SM_Bolt_Acid.SM_Bolt_Acid",
+        "category": "held_item",
+        "category_saved_order": 482,
+        "category_xyz_inherited": true,
+        "exact_only_saved": false,
+        "explicit_saved": true,
+        "family": "held_item",
+        "inherited_from": "category_fit:item_ammo from StaticMesh /Game/Models/Items/Ammo/SM_Ammo_9mm_SmallBox.SM_Ammo_9mm_SmallBox",
+        "location": {
+            "X": -1.600000023841858,
+            "Y": -7.699999809265137,
+            "Z": -3.049999952316284
+        },
+        "manual_saved_v382969": true,
+        "rotation": {
+            "Pitch": -180.0,
+            "Roll": 96.0,
+            "Yaw": 79.0
+        },
+        "scale_multiplier": 1.0,
+        "type_tag": "item_ammo"
+    },
     "StaticMesh /Game/Models/Items/BackPacks/SM_BackPack_Standard.SM_BackPack_Standard": {
         "asset": "StaticMesh /Game/Models/Items/BackPacks/SM_BackPack_Standard.SM_BackPack_Standard",
         "category": "held_item",
@@ -5340,7 +5363,7 @@
     "StaticMesh /Game/Models/Items/Food/SM_Mug_01.SM_Mug_01": {
         "asset": "StaticMesh /Game/Models/Items/Food/SM_Mug_01.SM_Mug_01",
         "category": "tool",
-        "category_saved_order": 673,
+        "category_saved_order": 1193,
         "exact_only_saved": false,
         "explicit_saved": true,
         "family": "tool",
@@ -5354,8 +5377,8 @@
         "manual_saved_v382969": true,
         "rotation": {
             "Pitch": 180.0,
-            "Roll": 96.0,
-            "Yaw": 84.0
+            "Roll": 63.0,
+            "Yaw": 89.0
         },
         "scale_multiplier": 1.1100000143051147,
         "type_tag": "item_cup",
@@ -6667,6 +6690,29 @@
         "scale_multiplier": 1.0,
         "type_tag": "item_misc"
     },
+    "StaticMesh /Game/Models/Items/Misc/SM_WoodPlank_01.SM_WoodPlank_01": {
+        "asset": "StaticMesh /Game/Models/Items/Misc/SM_WoodPlank_01.SM_WoodPlank_01",
+        "category": "held_item",
+        "category_saved_order": 132,
+        "category_xyz_inherited": true,
+        "exact_only_saved": false,
+        "explicit_saved": true,
+        "family": "held_item",
+        "inherited_from": "type:item_long_material",
+        "location": {
+            "X": -18.899999618530273,
+            "Y": -17.299999237060547,
+            "Z": -3.6500000953674316
+        },
+        "manual_saved_v382969": true,
+        "rotation": {
+            "Pitch": -180.0,
+            "Roll": -112.0,
+            "Yaw": 21.0
+        },
+        "scale_multiplier": 1.0,
+        "type_tag": "item_long_material"
+    },
     "StaticMesh /Game/Models/Items/Misc/SM_Woodplank_Reinforced_01.SM_Woodplank_Reinforced_01": {
         "asset": "StaticMesh /Game/Models/Items/Misc/SM_Woodplank_Reinforced_01.SM_Woodplank_Reinforced_01",
         "category": "held_item",
@@ -6937,19 +6983,22 @@
     "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug": {
         "asset": "StaticMesh /Game/Models/Items/Tools/SM_FP_Plug.SM_FP_Plug",
         "category": "tool",
+        "category_saved_order": 1599,
         "category_xyz_inherited": true,
-        "explicit_saved": false,
+        "exact_only_saved": false,
+        "explicit_saved": true,
         "family": "tool",
         "inherited_from": "type:item_misc",
         "location": {
-            "X": 31.100000381469727,
-            "Y": -12.800000190734863,
-            "Z": -5.25
+            "X": -3.200000047683716,
+            "Y": -8.100000381469727,
+            "Z": -4.349999904632568
         },
+        "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 128.0,
-            "Roll": -128.0,
-            "Yaw": -32.0
+            "Pitch": 180.0,
+            "Roll": -10.0,
+            "Yaw": -93.0
         },
         "scale_multiplier": 1.0,
         "type_tag": "item_misc"
@@ -6990,22 +7039,23 @@
     "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver": {
         "asset": "StaticMesh /Game/Models/Items/Tools/SM_FlatHeadScrewDriver.SM_FlatHeadScrewDriver",
         "category": "tool",
-        "category_saved_order": 366,
+        "category_saved_order": 725,
         "exact_only_saved": false,
         "explicit_saved": true,
         "family": "tool",
         "inherited_from": "normal_melee",
         "location": {
             "X": -0.5,
-            "Y": -9.949999809265137,
-            "Z": -2.5
+            "Y": -8.75,
+            "Z": -3.200000047683716
         },
+        "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 11.0,
-            "Roll": 22.0,
-            "Yaw": 180.0
+            "Pitch": -5.0,
+            "Roll": 17.0,
+            "Yaw": 166.0
         },
-        "scale_multiplier": 1.340000033378601,
+        "scale_multiplier": 1.0,
         "type_tag": "screwdriver",
         "v3827_reset_default": {
             "location": {
@@ -8016,22 +8066,23 @@
     "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench": {
         "asset": "StaticMesh /Game/Models/Weapons/Melee/PipeWrench/SM_PipeWrench.SM_PipeWrench",
         "category": "melee",
-        "category_saved_order": 1,
+        "category_saved_order": 920,
         "exact_only_saved": false,
         "explicit_saved": true,
         "family": "melee_calibrated",
         "inherited_from": "copied_from:Rat Scanner",
         "location": {
-            "X": 3.4000000953674316,
-            "Y": -8.399999618530273,
-            "Z": -3.0
+            "X": -4.699999809265137,
+            "Y": -7.800000190734863,
+            "Z": -3.299999952316284
         },
+        "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 106.0,
-            "Yaw": 105.0
+            "Pitch": -105.0,
+            "Roll": 77.0,
+            "Yaw": 100.0
         },
-        "scale_multiplier": 1.2,
+        "scale_multiplier": 1.0,
         "type_tag": "wrench",
         "v3827_reset_default": {
             "location": {
@@ -8228,21 +8279,24 @@
     "StaticMesh /Game/Models/Weapons/Melee/SledgeHammer/SM_Sledgehammer_01.SM_Sledgehammer_01": {
         "asset": "StaticMesh /Game/Models/Weapons/Melee/SledgeHammer/SM_Sledgehammer_01.SM_Sledgehammer_01",
         "category": "melee",
+        "category_saved_order": 643,
         "category_xyz_inherited": true,
-        "explicit_saved": false,
+        "exact_only_saved": false,
+        "explicit_saved": true,
         "family": "melee_calibrated",
-        "inherited_from": "type:hammer",
+        "inherited_from": "category_fit:hammer from StaticMesh /Game/Models/Items/Tools/SM_Hammer_01.SM_Hammer_01",
         "location": {
-            "X": -2.4000000953674316,
-            "Y": -8.300000190734863,
-            "Z": -1.2999999523162842
+            "X": -8.600000381469727,
+            "Y": -8.0,
+            "Z": -2.6500000953674316
         },
+        "manual_saved_v382969": true,
         "rotation": {
-            "Pitch": 97.0,
-            "Roll": 91.0,
-            "Yaw": 105.0
+            "Pitch": 90.0,
+            "Roll": 149.0,
+            "Yaw": 147.0
         },
-        "scale_multiplier": 1.2,
+        "scale_multiplier": 1.0,
         "type_tag": "hammer"
     },
     "StaticMesh /Game/Models/Weapons/Melee/Sword/SM_Sword_01.SM_Sword_01": {

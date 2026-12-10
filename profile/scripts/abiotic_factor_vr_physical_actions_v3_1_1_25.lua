@@ -1,3 +1,4 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- Abiotic Factor VR - Physical Actions V3.1.1.25.25 TRUE MELEE 2.4 + V38.29.15 DELIBERATE ARC GATE
 -- RIGHT controller remains primary. Experimental two-hand support is removed; LEFT Grip remains reserved for the hotbar.
 --
@@ -26,7 +27,7 @@ local TAG="[AbioticFactorVR-PhysicalActions-V3.1.1.25.25-TrueMelee24-V38.29.15] 
 
 local function log(m)
     local s=TAG..tostring(m)
-    local ok=pcall(function() uevr.params.functions.log_info(s) end)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
     if not ok then print(s) end
 end
 
@@ -152,6 +153,8 @@ local CFG={
     post_fparms_quiet_s=0.35,
 
     injected_input_polls=2,
+    windup_below_head_cm=8.0, -- V294: weapon hand this far below the eyes or higher = raised
+    windup_drop_s=0.45,       -- V294: lowered this long without a swing = let go
     synthetic_attack_release_polls=2,
     melee_thrust_extension_speed_cm_s=80.0,
     melee_thrust_retract_rearm_cm=5.5,
@@ -415,21 +418,14 @@ SHARED.applyGripPose=function(style)
     end
     local ok,res=false,false
     local resolved=tostring(style or "open")
-    -- V38.28.2 RC: every held item can use Abiotic's authored FPArms LOCAL finger
-    -- animation. Procedural poses remain a safe fallback only when no valid
-    -- held-item donor is available.
+    -- V307: this used to try core.update_right_hand_from_game_pose first. That call failed
+    -- on every use (it read a name before it existed), so the line below is what has always
+    -- run. The failing call and its function are gone; the result is the same.
     local has_item=S.held_category~="none" and S.held_asset~=nil
-    if has_item and type(core.update_right_hand_from_game_pose)=="function" then
-        if type(core.request_ranged_hand_pose_burst)=="function" then
-            pcall(core.request_ranged_hand_pose_burst,"hand_profile_ui",3)
-        end
-        ok,res=pcall(core.update_right_hand_from_game_pose,0.0,true)
-        if not (ok and res==true) then
-            ok,res=pcall(core.apply_one_hand_grip_pose,resolved)
-        end
-    else
-        ok,res=pcall(core.apply_one_hand_grip_pose,resolved)
+    if has_item and type(core.request_ranged_hand_pose_burst)=="function" then
+        pcall(core.request_ranged_hand_pose_burst,"hand_profile_ui",3)
     end
+    ok,res=pcall(core.apply_one_hand_grip_pose,resolved)
     if type(core.refresh_right_hand_item_visibility)=="function" then pcall(core.refresh_right_hand_item_visibility) end
     return ok and res==true
 end
@@ -542,8 +538,9 @@ end
 
 local function angle_delta_deg(a,b)
     local d=(tonumber(a) or 0)-(tonumber(b) or 0)
-    while d>180 do d=d-360 end
-    while d<-180 do d=d+360 end
+    -- V333: no loop here. A broken reading (infinite or huge) made "while d>180" run for ever.
+    if d~=d or d>1e6 or d<-1e6 then return 0 end
+    d=(d+180)%360-180
     return d
 end
 
@@ -962,15 +959,129 @@ local BLADE=require("libs/abiotic_ue4ss_bridge").new({
         c:K2_SetWorldRotation(uevrUtils.rotator(rot),false,hit,true)
     end,
 })
+-- V328: a wide weapon head (sledgehammer, axe, pickaxe, mace ...) is given to the companion as
+-- one or two more lines, written like the blade: location = one end of the head, rotation =
+-- towards its other end, Roll = its length in cm. The companion (V328 or later) follows those
+-- ends too, so the head hits what the HEAD goes into, not what the handle's line meets.
+local HEADS={}
+for i,mark in ipairs(require("libs/abiotic_ue4ss_bridge").HEAD_MARKS) do
+    HEADS[i]=require("libs/abiotic_ue4ss_bridge").new({
+        mark=mark,name="weapon head "..i,
+        valid=function(o) return valid(o) end,key=function(o) return addr(o) end,
+        log=function(m) log(m) end,
+        pawn=function() return S.pawn end,
+        create=function(pawn)
+            return uevrUtils.create_component_of_class("Class /Script/Engine.SceneComponent",true,nil,false,pawn)
+        end,
+        scale=function(c,s) c:SetRelativeScale3D(uevrUtils.vector(s)) end,
+        place=function(c,loc,rot)
+            local hit=rawget(_G,"reusable_hit_result")
+            c:K2_SetWorldLocation(uevrUtils.vector(loc),false,hit,true)
+            c:K2_SetWorldRotation(uevrUtils.rotator(rot),false,hit,true)
+        end,
+    })
+end
+local HEAD_ROT,HEAD_LOC={Pitch=0,Yaw=0,Roll=0},{X=0,Y=0,Z=0}
+-- head = nil, or the head's edges in the world: {{a={X,Y,Z},b={X,Y,Z}}, ...}
+local function publish_heads(head,make)
+    for i=1,#HEADS do
+        local l=head and head[i]
+        local m=HEADS[i]
+        if l then
+            local dx,dy,dz=l.b.X-l.a.X,l.b.Y-l.a.Y,l.b.Z-l.a.Z
+            local len=math.sqrt(dx*dx+dy*dy+dz*dz)
+            if len>=2 then
+                HEAD_ROT.Pitch=math.deg(math.asin(math.max(-1,math.min(1,dz/len))));HEAD_ROT.Yaw=math.deg(math.atan(dy,dx));HEAD_ROT.Roll=math.min(179,len)
+                HEAD_LOC.X,HEAD_LOC.Y,HEAD_LOC.Z=l.a.X,l.a.Y,l.a.Z
+                m:publish(HEAD_ROT,HEAD_LOC)
+                if S.v328_told~=S.held_asset and (S.v328_logs or 0)<12 then S.v328_told=S.held_asset;S.v328_logs=(S.v328_logs or 0)+1;log(string.format("MELEE WEAPON HEAD | %s | its head is %.0f cm wide: the head's own edges are given to the UE4SS companion",tostring(S.held_asset):match("([^%./]+)$") or "?",len)) end
+            else l=nil end
+        end
+        -- hidden when there is no head. (make: a melee weapon is held - the markers are made
+        -- then, so the companion finds them at once and not on a later look)
+        if not l and (m.active or (make and m.component==nil)) then m:publish(nil,nil) end
+    end
+end
+-- V330: PUNCHES. With nothing in your hands each fist is given to the companion as a short line
+-- (wrist to knuckles, from the core: SHARED.afvr_fists). The companion (V330 or later) sends
+-- the game's own unarmed hit when a fist goes into something fast, along the forearm.
+-- Off: SHARED.afvr_punch=false.
+local FISTS={}
+for _,side in ipairs({"R","L"}) do
+    FISTS[side]={speed=0,m=require("libs/abiotic_ue4ss_bridge").new({
+        mark=require("libs/abiotic_ue4ss_bridge").FIST_MARKS[side],name=(side=="R" and "right" or "left").." fist",
+        valid=function(o) return valid(o) end,key=function(o) return addr(o) end,
+        log=function(m) log(m) end,
+        pawn=function() return S.pawn end,
+        create=function(pawn)
+            return uevrUtils.create_component_of_class("Class /Script/Engine.SceneComponent",true,nil,false,pawn)
+        end,
+        scale=function(c,sc) c:SetRelativeScale3D(uevrUtils.vector(sc)) end,
+        place=function(c,loc,rot)
+            local hit=rawget(_G,"reusable_hit_result")
+            c:K2_SetWorldLocation(uevrUtils.vector(loc),false,hit,true)
+            c:K2_SetWorldRotation(uevrUtils.rotator(rot),false,hit,true)
+        end,
+    })}
+end
+local FIST_ROT={Pitch=0,Yaw=0,Roll=0}
+local function publish_fists()
+    local on=SHARED.afvr_punch~=false and (tonumber(SHARED.afvr_companion_version) or 0)>=330
+        and S.held_category=="none" and not S.menu_active and valid(S.pawn)
+    local fists=SHARED.afvr_fists
+    local now=os.clock()
+    for side,F in pairs(FISTS) do
+        local e=on and fists and fists[side] or nil
+        if side=="R" and SHARED.afvr_hand_grab_holding==true then e=nil end -- an item is in that hand
+        local shown=false
+        if e and e.at and now-e.at<0.08 then
+            local b,t=e.base,e.tip
+            local dx,dy,dz=t.X-b.X,t.Y-b.Y,t.Z-b.Z
+            local len=math.sqrt(dx*dx+dy*dy+dz*dz)
+            if len>=3 and len<=40 then
+                FIST_ROT.Pitch=math.deg(math.asin(math.max(-1,math.min(1,dz/len))));FIST_ROT.Yaw=math.deg(math.atan(dy,dx));FIST_ROT.Roll=len
+                F.m:publish(FIST_ROT,b)
+                shown=true
+                -- how fast this fist is moving (which hand gets the buzz when a punch lands)
+                if F.px and F.pt and now>F.pt then
+                    local v=math.sqrt((t.X-F.px)^2+(t.Y-F.py)^2+(t.Z-F.pz)^2)/(now-F.pt)
+                    F.speed=math.max(v,F.speed*0.8)
+                end
+                F.px,F.py,F.pz,F.pt=t.X,t.Y,t.Z,now
+                if not S.v330_told then S.v330_told=true;log("PUNCH | fists are given to the UEVR companion V"..tostring(SHARED.afvr_companion_version).." | an empty hand that goes into something fast, along the forearm, is a punch") end
+            end
+        end
+        if not shown then
+            F.px=nil;F.speed=F.speed*0.8
+            -- made as soon as you are empty-handed, so the companion finds them at once
+            if F.m.active or (on and F.m.component==nil) then F.m:publish(nil,nil) end
+        end
+    end
+end
+-- V323: DIRECT HITS. With a UE4SS companion of V323 or later the weapon itself hits what it
+-- goes into (the companion follows the blade and sends the game's real hit for the exact
+-- point). This script then no longer presses the attack button for a swing or a touch - that
+-- started the game's own swing, which hit late and where its line met, "like a guess".
+-- The blade's length is given to the companion as a NEGATIVE roll to ask for it. With an
+-- older companion everything stays as it was. Shields keep the old way.
+local function direct_melee()
+    if (tonumber(SHARED.afvr_companion_version) or 0)<325 then return false end -- V325: 323 and 324 judged every strike "already inside"
+    return not tostring(S.held_asset or ""):lower():find("shield",1,true)
+end
 local function publish_blade()
     local t=SHARED.afvr_melee_tip
-    if S.held_category~="melee" or S.menu_active or not t or not t.base or os.clock()-(t.at or -10)>0.25 then BLADE:publish(nil,nil);return end
+    if S.held_category~="melee" or S.menu_active or not t or not t.base or os.clock()-(t.at or -10)>0.25 then BLADE:publish(nil,nil);publish_heads(nil);return end
     local b=t.base
     local dx,dy,dz=t.X-b.X,t.Y-b.Y,t.Z-b.Z
     local len=math.sqrt(dx*dx+dy*dy+dz*dz)
-    if len<5 then BLADE:publish(nil,nil);return end
+    if len<5 then BLADE:publish(nil,nil);publish_heads(nil);return end
     local rot={Pitch=math.deg(math.asin(math.max(-1,math.min(1,dz/len)))),Yaw=math.deg(math.atan(dy,dx)),Roll=math.min(179,len)}
+    if direct_melee() then
+        rot.Roll=-rot.Roll
+        if not S.v323_told then S.v323_told=true;log("MELEE DIRECT HITS | asked of the UE4SS companion V"..tostring(SHARED.afvr_companion_version).." | the weapon hits what it goes into; no attack button is pressed for swings or touches") end
+    end
     BLADE:publish(rot,{X=b.X,Y=b.Y,Z=b.Z})
+    publish_heads(rot.Roll<0 and t.head or nil,rot.Roll<0) -- only with direct hits
 end
 local function publish_throw()
     if S.menu_active or not valid(S.pawn) or S.held_category==nil then THROW:publish(nil,nil);THROW_S.samples={};return end
@@ -1012,6 +1123,102 @@ local FEEDBACK=require("libs/abiotic_ue4ss_bridge").new({
     scale=function(c,s) c:SetRelativeScale3D(uevrUtils.vector(s)) end,
     place=function() end,
 })
+-- V336: the real melee hit is sent from here (see libs/abiotic_strike.lua for why). The
+-- companion writes the line of a strike into the "strike" marker; this side traces it again
+-- into a real hit result and makes the game's own hit calls with it.
+local STRIKE_MARKER=require("libs/abiotic_ue4ss_bridge").new({
+    mark=require("libs/abiotic_ue4ss_bridge").STRIKE_MARK,name="strike line",
+    valid=function(o) return valid(o) end,key=function(o) return addr(o) end,
+    log=function(m) log(m) end,
+    pawn=function() return S.pawn end,
+    create=function(pawn)
+        return uevrUtils.create_component_of_class("Class /Script/Engine.SceneComponent",true,nil,false,pawn)
+    end,
+    scale=function(c,s) c:SetRelativeScale3D(uevrUtils.vector(s)) end,
+    place=function() end,
+})
+local STRIKE_HIT=nil
+local STRIKE=require("libs/abiotic_strike").new({
+    valid=function(o) return valid(o) end,
+    log=function(m) log(m) end,
+    pawn=function() return S.pawn end,
+    feedback=function() return FEEDBACK.component end,
+    marker=function() return STRIKE_MARKER.component end,
+    item=function(pawn) local i=nil;pcall(function() i=pawn.ItemInHand_BP end);return i end,
+    trace=function(pawn,ax,ay,az,bx,by,bz,item)
+        local make=rawget(_G,"Vector3d") or rawget(_G,"Vector3f")
+        if not make then return nil end
+        -- its own hit result (the shared one is written by every other trace of the mod)
+        STRIKE_HIT=STRIKE_HIT or uevrUtils.get_struct_object("ScriptStruct /Script/Engine.HitResult")
+        if STRIKE_HIT==nil then return nil end
+        local dx,dy,dz=bx-ax,by-ay,bz-az
+        local len=math.sqrt(dx*dx+dy*dy+dz*dz)
+        if len<0.01 then return nil end
+        local ignore=valid(item) and {pawn,item} or {pawn}
+        -- channel 3: the game's own melee channel ("Bullet"; creatures block it)
+        local hit=uevrUtils.getLineTraceHitResult(make.new(ax,ay,az),make.new(dx/len,dy/len,dz/len),3,false,ignore,nil,len,false,STRIKE_HIT)
+        return hit
+    end,
+    -- V340: a stab and a cut feel different in the hand (see libs/abiotic_strike.lua)
+    feel=function(kind,windup)
+        if kind=="punch" or not CFG.haptics_enabled or uevrUtils.triggerHapticVibration==nil then return end
+        local k=windup and 1.5 or 1.0
+        local two=SHARED.afvr_two_hand_melee==true
+        if kind=="stab" then
+            -- one hard knock, and its echo
+            haptic(Handed.Right,.030*k,300,1.0,1.0)
+            pcall(function() uevrUtils.triggerHapticVibration(Handed.Right,.055,.020,190,.45) end)
+            if two then haptic(Handed.Left,.030*k,300,.6,1.0) end
+        else
+            -- a longer, lower drag
+            haptic(Handed.Right,.100*k,95,.8,1.0)
+            if two then haptic(Handed.Left,.100*k,95,.5,1.0) end
+        end
+    end,
+    describe=function(hit)
+        local dt=uevrUtils.getCleanHitResult(hit)
+        local a=dt and dt.Actor
+        if not valid(a) then return "nothing named" end
+        local n,c="?","?"
+        pcall(function() n=a:get_fname():to_string() end)
+        pcall(function() c=a:get_class():get_fname():to_string() end)
+        return n.." ("..c..")"..(dt.BoneName and dt.BoneName~="None" and (" bone "..tostring(dt.BoneName)) or "")
+    end,
+})
+-- V336: a held gun that touches a wall clinks (the game's impact sound; never a hit). The core
+-- stops the gun at the wall and knows the point; it goes to the companion in the "clink"
+-- marker's relative location (a new point = a new touch).
+local CLINK=require("libs/abiotic_ue4ss_bridge").new({
+    mark=require("libs/abiotic_ue4ss_bridge").CLINK_MARK,name="gun touch",
+    valid=function(o) return valid(o) end,key=function(o) return addr(o) end,
+    log=function(m) log(m) end,
+    pawn=function() return S.pawn end,
+    create=function(pawn)
+        return uevrUtils.create_component_of_class("Class /Script/Engine.SceneComponent",true,nil,false,pawn)
+    end,
+    scale=function(c,s) c:SetRelativeScale3D(uevrUtils.vector(s)) end,
+    place=function(c,p,_rot)
+        local hit=rawget(_G,"reusable_hit_result")
+        c:K2_SetRelativeLocation(uevrUtils.vector(p),false,hit,true)
+    end,
+})
+local CLINK_S={at=nil,last=-10,sent=0,next=0,rot={Pitch=0,Yaw=0,Roll=0}}
+local function publish_clink()
+    -- both markers exist from the start (looked after twice a second), so the companion finds
+    -- them on its first look
+    local now=os.clock()
+    if now>=CLINK_S.next then CLINK_S.next=now+0.5;STRIKE_MARKER:ensure();CLINK:ensure() end
+    local t=SHARED.afvr_gun_touch
+    if type(t)~="table" or t.at==CLINK_S.at then return end
+    CLINK_S.at=t.at
+    if SHARED.afvr_gun_clink==false or S.held_category~="ranged" or S.menu_active then return end
+    if now-CLINK_S.last<0.25 or now-(tonumber(t.at) or 0)>0.2 then return end
+    CLINK_S.last=now
+    if CLINK:publish(CLINK_S.rot,t) then
+        CLINK_S.sent=CLINK_S.sent+1
+        if CLINK_S.sent<=6 then log(string.format("GUN CLINK | the gun touched something at %.0f cm/s: the point is given to the UE4SS companion (the game's impact sound, no hit) | total=%d",tonumber(t.speed) or 0,CLINK_S.sent)) end
+    end
+end
 local FB={hits=nil,buzzes=0,menu=nil,menu_ticks=0}
 local function feedback_frame()
     -- the swing's peak tip speed, fading over ~0.4 s (the game confirms a hit a moment after the swing)
@@ -1038,7 +1245,10 @@ local function feedback_frame()
         FB.hits=n
         local speed=tonumber(S.v141_tip_speed) or 0
         local amp=math.max(0.55,math.min(1.0,0.55+speed/900))
-        haptic(Handed.Right,.085,140,amp,1.0)
+        -- V330: a punch is felt in the fist that threw it
+        local hand=Handed.Right
+        if S.held_category=="none" and FISTS.L.speed>FISTS.R.speed then hand=Handed.Left end
+        haptic(hand,.085,140,amp,1.0)
         FB.buzzes=FB.buzzes+1
         if FB.buzzes<=12 then log(string.format("MELEE HIT FELT | the game confirmed a hit | buzz=%.2f | tip_speed_cm_s=%.0f | total=%d",amp,speed,FB.buzzes)) end
     end
@@ -1171,30 +1381,6 @@ local function disable_legacy()
     pcall(function() configui.setValue("afjb_v31123_gesture_reload_x",false) end)
 end
 
-local function resolve_proxy(force)
-    if not valid(S.held_component) or not valid(S.pawn) then
-        S.proxy=nil;S.proxy_overlap_enabled=false;S.proxy_overlap_supported=false
-        return
-    end
-    S.proxy=bridge.findProxy(S.held_component,S.pawn,force)
-    if valid(S.proxy) and S.held_category=="melee" then
-        local ok=bridge.tryEnableQueryOverlap(S.proxy)
-        S.proxy_overlap_enabled=ok
-        S.proxy_overlap_supported=(S.proxy.GetOverlappingActors~=nil)
-        S.tip_length_cm=melee_length_for_asset(S.held_asset)
-        reset_virtual_tips()
-        if force then
-            log("MELEE PROXY"
-                .." | resolved=true"
-                .." | overlap_query_enabled="..tostring(ok)
-                .." | GetOverlappingActors="..tostring(S.proxy_overlap_supported)
-                .." | proxy="..name(S.proxy))
-        end
-    else
-        S.proxy_overlap_enabled=false
-        S.proxy_overlap_supported=false
-    end
-end
 
 local function scan_held()
     local pawn=get_pawn()
@@ -1383,21 +1569,7 @@ local function update_reload(delta,left,right)
     if S.reload_elapsed>0.20 and sep<=math.max(6.0,arm*0.55) and pull<3.0 then cancel_reload() end
 end
 
-local function vadd(a,b)
-    return {
-        X=(a.X or 0)+(b.X or 0),
-        Y=(a.Y or 0)+(b.Y or 0),
-        Z=(a.Z or 0)+(b.Z or 0)
-    }
-end
 
-local function vmul(a,s)
-    return {
-        X=(a.X or 0)*s,
-        Y=(a.Y or 0)*s,
-        Z=(a.Z or 0)*s
-    }
-end
 
 melee_length_for_asset = function(asset)
     local l=string.lower(tostring(asset or ""))
@@ -1447,224 +1619,10 @@ melee_length_for_asset = function(asset)
     return 66.0
 end
 
-local function init_kismet_trace()
-    if S.kismet_init_attempted then return S.kismet_sphere_trace_available end
-    S.kismet_init_attempted=true
 
-    local cls=nil
-    pcall(function()
-        cls=api:find_uobject("Class /Script/Engine.KismetSystemLibrary")
-    end)
-    if cls~=nil then
-        pcall(function() S.kismet_system=cls:get_class_default_object() end)
-    end
 
-    S.kismet_sphere_trace_available=
-        S.kismet_system~=nil
-        and S.kismet_system.SphereTraceSingle~=nil
 
-    log("TIP SWEEP TRACE"
-        .." | kismet="..tostring(S.kismet_system~=nil)
-        .." | SphereTraceSingle="..tostring(S.kismet_sphere_trace_available))
-    return S.kismet_sphere_trace_available
-end
 
-local function get_hit_actor_or_component(hit)
-    if hit==nil then return nil end
-
-    local actor=nil
-
-    -- UE5.4+ FHitResult path.
-    pcall(function()
-        if hit.HitObjectHandle~=nil
-            and hit.HitObjectHandle.ReferenceObject~=nil then
-            actor=hit.HitObjectHandle.ReferenceObject
-        end
-    end)
-
-    -- Older paths/fallback reflection.
-    if not valid(actor) then
-        pcall(function()
-            if hit.Actor~=nil then
-                if hit.Actor.Get~=nil then actor=hit.Actor:Get()
-                else actor=hit.Actor end
-            end
-        end)
-    end
-
-    if valid(actor) then return actor end
-
-    local comp=nil
-    pcall(function() comp=hit.Component end)
-    if comp~=nil and comp.Get~=nil then
-        pcall(function() comp=comp:Get() end)
-    end
-    return valid(comp) and comp or nil
-end
-
-local function kismet_sphere_trace(start_pos,end_pos,radius)
-    if not init_kismet_trace() then return nil,false end
-    if start_pos==nil or end_pos==nil or not valid(S.pawn) then return nil,true end
-
-    S.tip_sweep_attempts=S.tip_sweep_attempts+1
-
-    local hit={}
-    local color={R=0,G=0,B=0,A=0}
-    local actors_to_ignore={}
-
-    local ok,result=pcall(function()
-        return S.kismet_system:SphereTraceSingle(
-            S.pawn,
-            uevrUtils.vector(start_pos),
-            uevrUtils.vector(end_pos),
-            radius,
-            CFG.melee_tip_trace_channel,
-            false,
-            actors_to_ignore,
-            0, -- EDrawDebugTrace::None
-            hit,
-            true, -- ignore self
-            color,
-            color,
-            0.0
-        )
-    end)
-
-    if not ok then
-        S.tip_sweep_failures=S.tip_sweep_failures+1
-        -- Disable after repeated reflection/signature failures; overlap remains.
-        if S.tip_sweep_failures>=5 then
-            S.kismet_sphere_trace_available=false
-        end
-        return nil,false
-    end
-
-    if result==true then
-        local obj=get_hit_actor_or_component(hit)
-        if valid(obj) then
-            S.tip_sweep_hits=S.tip_sweep_hits+1
-            pcall(function() AIM:note_impact(aim_vec(hit.ImpactPoint) or aim_vec(hit.Location),name(obj)) end)
-            return obj,true
-        end
-    end
-
-    return nil,true
-end
-
-local function compute_virtual_tips(right_controller)
-    if not valid(S.proxy) then return nil,nil,nil,nil end
-
-    local root=bridge.getWorldLocation(S.proxy)
-    local forward=bridge.getForwardVector(S.proxy)
-    if root==nil or forward==nil then return root,nil,nil,nil end
-
-    local r=vcopy(root)
-    local f=vcopy(forward)
-
-    -- Same mesh may be authored +X or -X. Pick whichever endpoint is farther
-    -- from the controller/hand; that is normally the blade/head/tip side.
-    if right_controller~=nil then
-        local plus=vadd(r,vmul(f,S.tip_length_cm))
-        local minus=vadd(r,vmul(f,-S.tip_length_cm))
-        local dp=vdist(plus,right_controller) or 0
-        local dm=vdist(minus,right_controller) or 0
-        S.tip_direction_sign=(dp>=dm) and 1.0 or -1.0
-    end
-
-    local signed=vmul(f,S.tip_direction_sign)
-    local a=vadd(r,vmul(signed,S.tip_length_cm*CFG.melee_tip_sample_a))
-    local b=vadd(r,vmul(signed,S.tip_length_cm*CFG.melee_tip_sample_b))
-    local c=vadd(r,vmul(signed,S.tip_length_cm*CFG.melee_tip_sample_c))
-    return r,a,b,c
-end
-
-local function virtual_tip_sweep(right_controller,dt,relative_hand_speed)
-    if not CFG.melee_tip_sweep_enabled or not valid(S.proxy) then
-        return nil,false
-    end
-
-    local root,a,b,c=compute_virtual_tips(right_controller)
-    if root==nil or a==nil or b==nil or c==nil then return nil,false end
-
-    if S.last_proxy_root==nil or S.last_tip_a==nil or S.last_tip_b==nil or S.last_tip_c==nil then
-        S.last_proxy_root=vcopy(root)
-        S.last_tip_a=vcopy(a)
-        S.last_tip_b=vcopy(b)
-        S.last_tip_c=vcopy(c)
-        S.tip_rotational_frame_delta=0
-        return nil,true
-    end
-
-    local safe_dt=math.max(.004,dt)
-
-    local root_delta=vsub(root,S.last_proxy_root)
-    local tip_delta=vsub(c,S.last_tip_c)
-    local rotational_delta=vsub(tip_delta,root_delta)
-
-    S.tip_rotational_frame_delta=vlen(rotational_delta)
-    S.tip_rotational_speed=S.tip_rotational_frame_delta/safe_dt
-    S.tip_true_swing_speed=math.max(
-        tonumber(relative_hand_speed) or 0,
-        S.tip_rotational_speed
-    )
-
-    local turn_active=
-        math.abs(tonumber(S.right_turn_stick_x) or 0)>=CFG.melee_turn_stick_threshold
-
-    S.locomotion_active=
-        math.abs(tonumber(S.left_move_stick_x) or 0)>=CFG.melee_move_stick_threshold
-        or math.abs(tonumber(S.left_move_stick_y) or 0)>=CFG.melee_move_stick_threshold
-
-    S.arm_candidate=
-        not turn_active
-        and (tonumber(S.relative_speed) or 0)>=CFG.melee_arm_relative_speed_cm_s
-        and (tonumber(S.right_speed) or 0)>=CFG.melee_arm_right_speed_cm_s
-        and (tonumber(S.current_excursion) or 0)>=CFG.melee_arm_excursion_cm
-
-    S.rotational_candidate=
-        not turn_active
-        and not S.locomotion_active
-        and S.tip_rotational_speed>=CFG.melee_rot_tip_speed_cm_s
-        and S.tip_rotational_frame_delta>=CFG.melee_rot_tip_frame_delta_cm
-
-    S.swing_candidate=
-        S.melee_switch_grace_remaining<=0
-        and (S.arm_candidate or S.rotational_candidate)
-
-    if S.arm_candidate then S.arm_swing_candidates=S.arm_swing_candidates+1 end
-    if S.rotational_candidate then S.rotational_swing_candidates=S.rotational_swing_candidates+1 end
-
-    local hit=nil
-    local trace_api=true
-
-    -- PERFORMANCE: sphere traces occur ONLY during an authenticated swing.
-    if S.swing_candidate then
-        S.trace_gated_frames=S.trace_gated_frames+1
-
-        local obj,ok=kismet_sphere_trace(S.last_tip_a,a,CFG.melee_tip_radius_cm)
-        trace_api=ok
-        if valid(obj) then hit=obj end
-
-        if not valid(hit) then
-            obj,ok=kismet_sphere_trace(S.last_tip_b,b,CFG.melee_tip_radius_cm)
-            trace_api=trace_api and ok
-            if valid(obj) then hit=obj end
-        end
-
-        if not valid(hit) then
-            obj,ok=kismet_sphere_trace(S.last_tip_c,c,CFG.melee_tip_radius_cm)
-            trace_api=trace_api and ok
-            if valid(obj) then hit=obj end
-        end
-    end
-
-    S.last_proxy_root=vcopy(root)
-    S.last_tip_a=vcopy(a)
-    S.last_tip_b=vcopy(b)
-    S.last_tip_c=vcopy(c)
-
-    return hit,trace_api
-end
 
 reset_virtual_tips = function()
     S.last_proxy_root=nil
@@ -1675,176 +1633,12 @@ reset_virtual_tips = function()
     S.tip_true_swing_speed=0
 end
 
-local function actor_is_self(a)
-    if not valid(a) then return true end
-    if addr(a)==addr(S.pawn) then return true end
-    local owner=nil
-    pcall(function() owner=a:GetOwner() end)
-    if valid(owner) and addr(owner)==addr(S.pawn) then return true end
-    return false
-end
 
-local function component_is_self(c)
-    if not valid(c) then return true end
-    local o=bridge.getComponentOwner(c)
-    return valid(o) and actor_is_self(o)
-end
 
-local function contact_key(obj)
-    return addr(obj)
-end
 
-local function age_contact_memory(delta)
-    for key,age in pairs(S.melee_contact_age) do
-        local next_age=(tonumber(age) or 0)+delta
-        if next_age>=CFG.melee_contact_memory_s then
-            S.melee_contact_age[key]=nil
-            S.melee_contact_set[key]=nil
-        else
-            S.melee_contact_age[key]=next_age
-        end
-    end
-end
 
-local function mark_current_contacts()
-    if not valid(S.proxy) then return end
 
-    local actors=bridge.getOverlappingActors(S.proxy)
-    if actors~=nil then
-        for _,a in pairs(actors) do
-            if valid(a) and not actor_is_self(a) then
-                local k=contact_key(a)
-                if k~=nil then
-                    S.melee_contact_set[k]=a
-                    S.melee_contact_age[k]=0
-                end
-            end
-        end
-    end
 
-    local comps=bridge.getOverlappingComponents(S.proxy)
-    if comps~=nil then
-        for _,c in pairs(comps) do
-            if valid(c) and not component_is_self(c) then
-                local k=contact_key(c)
-                if k~=nil then
-                    S.melee_contact_set[k]=c
-                    S.melee_contact_age[k]=0
-                end
-            end
-        end
-    end
-end
-
-local function newly_entered_contact()
-    if not valid(S.proxy) then return nil,false,"none" end
-
-    S.melee_overlap_checks=S.melee_overlap_checks+1
-
-    -- Actors: enemies, deployed furniture, destructible actors.
-    local actors=bridge.getOverlappingActors(S.proxy)
-    if actors~=nil then
-        for _,a in pairs(actors) do
-            if valid(a) and not actor_is_self(a) then
-                local k=contact_key(a)
-                if k~=nil then
-                    local preexisting=S.melee_contact_set[k]~=nil
-                    S.melee_contact_set[k]=a
-                    S.melee_contact_age[k]=0
-                    if not preexisting then
-                        S.melee_overlap_nonempty=S.melee_overlap_nonempty+1
-                        return a,true,"actor"
-                    else
-                        S.melee_preexisting_rejects=S.melee_preexisting_rejects+1
-                    end
-                end
-            end
-        end
-    end
-
-    -- Components: catches world-static walls and furniture whose owner may not
-    -- be returned by GetOverlappingActors.
-    S.melee_component_overlap_checks=S.melee_component_overlap_checks+1
-    local comps=bridge.getOverlappingComponents(S.proxy)
-    if comps~=nil then
-        for _,c in pairs(comps) do
-            if valid(c) and not component_is_self(c) then
-                local k=contact_key(c)
-                if k~=nil then
-                    local preexisting=S.melee_contact_set[k]~=nil
-                    S.melee_contact_set[k]=c
-                    S.melee_contact_age[k]=0
-                    if not preexisting then
-                        S.melee_component_contacts=S.melee_component_contacts+1
-                        local o=bridge.getComponentOwner(c)
-                        if valid(o) and not actor_is_self(o) then
-                            return o,true,"component_owner"
-                        end
-                        return c,true,"component"
-                    else
-                        S.melee_preexisting_rejects=S.melee_preexisting_rejects+1
-                    end
-                end
-            end
-        end
-    end
-
-    return nil,true,"none"
-end
-
-local function trigger_contact_melee(actor,speed,excursion,contact_required)
-    if S.melee_switch_grace_remaining>0 then
-        S.switch_grace_rejects=S.switch_grace_rejects+1
-        return
-    end
-
-    if CFG.melee_turn_stick_block_enabled
-        and math.abs(tonumber(S.right_turn_stick_x) or 0)>=CFG.melee_turn_stick_threshold then
-        S.turn_blocked_contacts=S.turn_blocked_contacts+1
-        return
-    end
-
-    -- During locomotion, rotational-only hits are forbidden. A genuine arm
-    -- swing may still attack while moving.
-    if S.locomotion_active and not S.arm_candidate then
-        S.locomotion_rejects=S.locomotion_rejects+1
-        return
-    end
-
-    if not S.swing_candidate then return end
-
-    local sp,_=style_params()
-    S.melee_count=S.melee_count+1
-    S.melee_cooldown=CFG.melee_cooldown_s*(sp.cooldown or 1.0)
-    S.attack_polls=CFG.injected_input_polls
-    S.melee_armed=false
-    S.melee_rearm_elapsed=0
-    pcall(function() AIM:start(valid(actor) and name(actor) or nil) end)
-    -- Contact from a real hand swing leaves the visual weapon controller-owned.
-
-    if valid(actor) then
-        S.melee_contacts=S.melee_contacts+1
-        S.melee_contact_actor=name(actor)
-    else
-        S.melee_contact_actor="fallback_no_overlap_geometry"
-    end
-
-    haptic(Handed.Right,.045,260,.62,sp.haptic or 1.0)
-
-    log("TRUE MELEE CONTACT"
-        .." | count="..S.melee_count
-        .." | actor="..tostring(S.melee_contact_actor)
-        .." | relative_speed_cm_s="..string.format("%.1f",S.relative_speed or 0)
-        .." | right_speed_cm_s="..string.format("%.1f",S.right_speed or 0)
-        .." | excursion_cm="..string.format("%.1f",S.current_excursion or 0)
-        .." | tip_rot_speed_cm_s="..string.format("%.1f",S.tip_rotational_speed or 0)
-        .." | tip_frame_delta_cm="..string.format("%.1f",S.tip_rotational_frame_delta or 0)
-        .." | locomotion_active="..tostring(S.locomotion_active)
-        .." | arm_candidate="..tostring(S.arm_candidate)
-        .." | rotational_candidate="..tostring(S.rotational_candidate)
-        .." | gameplay_source_transform_writes=0"
-        .." | damage_owner=Abiotic_native_attack")
-end
 
 local function update_melee(delta,left,right)
     -- A long frame is a discontinuity, not a faster swing. Discard this sample
@@ -2213,8 +2007,21 @@ local function update_melee(delta,left,right)
     S.melee_cooldown=CFG.melee_cooldown_s*(sp.cooldown or 1.0)
     S.attack_polls=CFG.injected_input_polls
     S.attack_release_polls=0
+    -- V323: with direct hits a swing presses nothing (a held charged attack is still let go)
+    local v323_direct=direct_melee() and not S.windup_hold
+    if v323_direct then S.attack_polls=0;S.v323_swings=(S.v323_swings or 0)+1 end
+    if S.windup_hold then
+        -- V294: the button has been held since the weapon was raised: the swing lets it go
+        local held_s=os.clock()-(S.windup_at or os.clock())
+        S.windup_hold=false
+        S.attack_polls=0
+        S.attack_release_polls=CFG.synthetic_attack_release_polls
+        S.windup_strikes=(S.windup_strikes or 0)+1
+        haptic(Handed.Left,.045,200,.6,sp.haptic or 1.0)
+        log(string.format("MELEE WIND-UP | swing: charged attack let go after %.2f s | times=%d",held_s,S.windup_strikes))
+    end
     S.melee_armed=false;S.melee_rearm_elapsed=0
-    pcall(function() AIM:start(nil) end)
+    if not v323_direct then pcall(function() AIM:start(nil) end) end
     S.thrust_rearm_elapsed=0
     S.attack_cycle="STRIKE";S.attack_cycle_elapsed=0;S.attack_cycle_strikes=S.attack_cycle_strikes+1
     -- The tracked weapon already follows the real swing. Only a genuine
@@ -2228,6 +2035,12 @@ local function update_melee(delta,left,right)
         S.thrust_attack_separation_cm=0;S.thrust_attack_relative=nil;S.thrust_attack_axis=nil;S.thrust_retract_progress_cm=0
     end
 
+    if v323_direct then -- nothing was started: no buzz, no line in the log
+        S.arc_window_elapsed=0;S.arc_window_idle=0;S.arc_window_angle=0
+        S.arc_window_peak_relative=0;S.arc_window_peak_right=0
+        S.arc_window_peak_head=0;S.arc_window_peak_hand=0
+        return
+    end
     haptic(Handed.Right,.030,260,.35,sp.haptic or 1.0)
 
     log("NATIVE ARC PHYSICAL SWING"
@@ -2292,10 +2105,65 @@ local function update_attack_cycle_watchdog(delta)
     end
 end
 
-callbacks.on_post_engine_tick(function() pcall(function() AIM:frame() end) end)
+callbacks.on_post_engine_tick(function()
+    pcall(function() AIM:frame() end)
+    pcall(STRIKE.frame,STRIKE) -- V336: a strike the companion found in this frame's tick is sent now
+end)
+-- V340: eat, drink and heal by gesture (libs/abiotic_consume.lua). The hand with the item at
+-- your mouth (healing items: or at your other hand) presses the game's use button for you.
+-- Looked at 30 times a second, and only while something that can be eaten or used to heal
+-- is in the hand. Off: SHARED.afvr_consume=false.
+local CONSUME=nil
+local CONSUME_LIB=nil
+pcall(function()
+    CONSUME_LIB=require("libs/abiotic_consume")
+    CONSUME=CONSUME_LIB.new({now=os.clock,log=function(m) log(m) end,buzz=function() haptic(Handed.Right,.030,200,.5,1.0) end})
+end)
+local CONSUME_S={asset=nil,kind=nil,acc=0,errs=0}
+local function consume_tick(delta)
+    if not CONSUME or SHARED.afvr_consume==false then return end
+    local c=CONSUME_S
+    local kind=nil
+    if not S.menu_active and S.held_asset~=nil and S.held_category~="ranged" and S.held_category~="melee" and S.held_category~="none"
+        and SHARED.afvr_in_vehicle~=true then
+        if c.asset~=S.held_asset then
+            c.asset=S.held_asset;c.kind=CONSUME_LIB.kind(S.held_asset)
+            if c.kind and (c.told or 0)<6 then
+                c.told=(c.told or 0)+1
+                log("USE BY GESTURE | "..tostring(S.held_asset):match("([^%./]+)$").." | "..(c.kind=="heal" and "healing: bring it to your mouth or your other hand" or "food or drink: bring it to your mouth"))
+            end
+        end
+        kind=c.kind
+    else c.asset=nil;c.kind=nil end
+    if not kind then CONSUME:idle();return end
+    c.acc=c.acc+(tonumber(delta) or 0)
+    if c.acc<1/30 then return end
+    c.acc=0
+    local vr=uevr.params.vr
+    c.hp=c.hp or UEVR_Vector3f.new();c.hq=c.hq or UEVR_Quaternionf.new()
+    c.rp=c.rp or UEVR_Vector3f.new();c.lp=c.lp or UEVR_Vector3f.new();c.q2=c.q2 or UEVR_Quaternionf.new()
+    vr.get_pose(vr.get_hmd_index(),c.hp,c.hq)
+    vr.get_pose(vr.get_right_controller_index(),c.rp,c.q2)
+    vr.get_pose(vr.get_left_controller_index(),c.lp,c.q2)
+    local head={x=c.hp.x,y=c.hp.y,z=c.hp.z}
+    local hand={x=c.rp.x,y=c.rp.y,z=c.rp.z}
+    local other={x=c.lp.x,y=c.lp.y,z=c.lp.z}
+    -- no tracking: nothing
+    if (head.x==0 and head.y==0 and head.z==0) or (hand.x==0 and hand.y==0 and hand.z==0) then CONSUME:idle();return end
+    if other.x==0 and other.y==0 and other.z==0 then other=nil end
+    CONSUME:frame(kind,hand,CONSUME_LIB.mouth(head,{w=c.hq.w,x=c.hq.x,y=c.hq.y,z=c.hq.z}),other)
+end
+
 callbacks.on_pre_engine_tick(function(_engine,delta)
     -- V117: a touch found by the melee-wall code steers the swing too
     pcall(function()
+        -- V305: the solid world's own touch point (where the weapon's end or middle met
+        -- something), handled exactly like the older touch below
+        local solid=SHARED.afvr_solid_touch
+        if solid and solid.at~=S.v305_solid_seen then
+            S.v305_solid_seen=solid.at;AIM:note_impact(solid,"surface")
+            if (tonumber(solid.speed) or 0)>=(CFG.melee_touch_hit_speed_cm_s or 140) then S.v206_touch_wait={t=solid,at=os.clock()} end
+        end
         local t=SHARED.afvr_melee_touch
         if t and t.at~=S.v117_touch_seen then
             S.v117_touch_seen=t.at;AIM:note_impact(t,"surface")
@@ -2310,6 +2178,8 @@ callbacks.on_pre_engine_tick(function(_engine,delta)
             if S.held_category=="melee" then S.touch_lost=(S.touch_lost or 0)+1 end
             S.v206_touch_wait=nil;waiting=nil
         end
+        -- V323: with direct hits a touch presses nothing: the companion hits the exact point itself
+        if waiting and direct_melee() then S.v206_touch_wait=nil;waiting=nil end
         if waiting then
             local t=waiting.t
             if S.held_category=="melee" and not S.menu_active
@@ -2334,6 +2204,8 @@ callbacks.on_pre_engine_tick(function(_engine,delta)
     pcall(publish_muzzle)
     pcall(publish_throw)
     pcall(publish_blade)
+    pcall(publish_fists)
+    pcall(publish_clink)
     pcall(feedback_frame)
     pcall(menu_feedback_tick)
     -- V137: the melee aim marker exists as soon as a melee weapon is held, so the
@@ -2359,6 +2231,10 @@ callbacks.on_pre_engine_tick(function(_engine,delta)
     S.melee_cooldown=math.max(0,S.melee_cooldown-delta)
     S.post_fparms_quiet_remaining=math.max(0,S.post_fparms_quiet_remaining-delta)
     update_attack_cycle_watchdog(delta)
+    do -- V340
+        local ok,err=pcall(consume_tick,delta)
+        if not ok and CONSUME_S.errs<3 then CONSUME_S.errs=CONSUME_S.errs+1;log("USE BY GESTURE | a frame failed: "..tostring(err)) end
+    end
 
     S.scan_elapsed=S.scan_elapsed+delta
     local scan_interval=S.character_fp_available and CFG.held_scan_interval_s or CFG.no_fparms_scan_interval_s
@@ -2375,6 +2251,33 @@ callbacks.on_pre_engine_tick(function(_engine,delta)
         local head_room,hand_room=nil,nil
         if MOTION and SHARED.afvr_melee_room~=false then head_room,hand_room=MOTION:sample() end
         local room=head_room~=nil and hand_room~=nil
+        -- V294: two-handed WIND-UP. With the weapon in both hands, raising your weapon hand to
+        -- head height holds the game's attack button (the game charges its power attack);
+        -- the swing lets it go, so the charged blow lands with the swing. Lowered again
+        -- without a swing: let go (the game then makes its ordinary attack).
+        -- Room: Y is up (cm). Off: SHARED.afvr_windup=false.
+        do
+            local two=room and SHARED.afvr_two_hand_melee==true and SHARED.afvr_windup~=false
+            local raised=two and hand_room.Y>=head_room.Y-CFG.windup_below_head_cm
+            local t_now=os.clock()
+            if raised and not S.windup_hold and S.attack_polls<=0 and S.attack_release_polls<=0 and (S.melee_cooldown or 0)<=0 then
+                S.windup_hold=true;S.windup_at=t_now;S.windup_low_at=nil
+                S.windups=(S.windups or 0)+1
+                haptic(Handed.Right,.020,120,.25,1.0)
+                if S.windups<=6 then log("MELEE WIND-UP | weapon raised in both hands: attack held (charging) | times="..S.windups) end
+            elseif S.windup_hold then
+                if raised then S.windup_low_at=nil
+                else
+                    S.windup_low_at=S.windup_low_at or t_now
+                    if not two or t_now-S.windup_low_at>=CFG.windup_drop_s then
+                        S.windup_hold=false
+                        S.attack_release_polls=CFG.synthetic_attack_release_polls
+                        S.windup_dropped=(S.windup_dropped or 0)+1
+                        if S.windup_dropped<=6 then log("MELEE WIND-UP | lowered without a swing: attack let go | times="..S.windup_dropped) end
+                    end
+                end
+            end
+        end
         if room~=(S.melee_room_motion==true) then
             -- the two sources do not share a space: start the motion history again
             S.last_left=nil;S.last_right=nil;S.last_relative=nil;S.quiet_relative=nil
@@ -2544,6 +2447,9 @@ callbacks.on_xinput_get_state(function(_retval,_user,state)
 
     local blocked=S.menu_active or S.held_category=="none"
 
+    -- V340: the item was brought to your mouth: "use" is held for a quarter second
+    if CONSUME and not blocked and CONSUME:pressing(os.clock()) then state.Gamepad.bRightTrigger=255 end
+
     -- Scope experiment removed in V38. LEFT trigger passes through unchanged.
 
     if S.reload_polls>0 then
@@ -2553,6 +2459,14 @@ callbacks.on_xinput_get_state(function(_retval,_user,state)
         else S.reload_polls=0 end
     end
 
+    -- V294: wind-up - the attack is held while the weapon is raised in both hands
+    if S.windup_hold then
+        if not blocked and S.held_category=="melee" and SHARED.afvr_two_hand_melee==true then
+            if (tonumber(state.Gamepad.bRightTrigger) or 0)<255 then state.Gamepad.bRightTrigger=255 end
+            return
+        end
+        S.windup_hold=false
+    end
     if S.attack_polls>0 then
         if not blocked and S.held_category=="melee" then
             local cur=tonumber(state.Gamepad.bRightTrigger) or 0
@@ -2837,43 +2751,7 @@ uevr.params.sdk.callbacks.on_script_reset(function()
     settings_dirty=true;settings_elapsed=999;flush_runtime_settings(0,true)
 end)
 
-local function report_retired_script_leftovers()
-    local info=debug and debug.getinfo and debug.getinfo(1,"S") or nil
-    local source=info and tostring(info.source or "") or ""
-    source=string.gsub(source,"^@","")
-    local dir=string.match(source,"^(.*[\\/])")
-    if dir==nil then return end
-    local retired={
-        "zzzzzzzzzzzzzzz_abiotic_factor_vr_native_melee_arc_probe_v2.lua",
-        "zzzzzzzzzzzzzz_abiotic_factor_vr_native_melee_probe_v1.lua",
-        "zzzzzzzzzzzz_abiotic_factor_vr_v36_2_local_weapon_aim.lua",
-        "zzzzzzzzzzz_abiotic_factor_vr_v36_true_vr_throw.lua",
-        "zzzzzzzzzz_abiotic_factor_vr_v35_weapon_socket_resolver.lua",
-        "zzzzzzzz_abiotic_factor_vr_v34_2_pointer_session_recovery.lua",
-        "zzzzzzz_abiotic_factor_vr_v34_1_pointer_recovery.lua",
-        "zzzzzz_abiotic_factor_vr_v34_weapon_fx_alignment.lua",
-        "zzzz_abiotic_factor_vr_v32_core_performance_upgrader.lua",
-        "zz_abiotic_factor_vr_articulated_fingers_v3_1_1_28.lua",
-        "zz_abiotic_factor_vr_twohand_comfort_v3_1_1_26.lua",
-        "zz_abiotic_factor_vr_v29_event_fingers_independent_hands.lua",
-        "zz_abiotic_factor_vr_v30_stable_hand_position.lua",
-        "zz_abiotic_factor_vr_v31_performance_hand_reset.lua",
-        "zzzzzzzzzzzzz_abiotic_factor_vr_v37_2_1_reticle_policy.lua",
-    }
-    local found={}
-    for _,name in ipairs(retired) do
-        local f=io.open(dir..name,"rb")
-        if f then f:close();found[#found+1]=name end
-    end
-    if #found>0 then
-        log("INSTALL SANITY: retired Abiotic Lua files still present="..tostring(#found)
-            .." | run CLEAN_OLD_ABIOTIC_SCRIPTS_V38_6.bat | first="..tostring(found[1]))
-    else
-        log("INSTALL SANITY: no known retired companion Lua files detected")
-    end
-end
 
-report_retired_script_leftovers()
 
 log("Loaded Physical Actions V25.23 / V38.29.8; True Melee 2.4 now consumes the visual core held-weapon authority, including fallback-detected melee.")
 log("MELEE 2.4: ranged-first classification + weight/inertia gates; heavy/chop weapons require real hand travel in addition to angular motion; Abiotic damage authority unchanged.")

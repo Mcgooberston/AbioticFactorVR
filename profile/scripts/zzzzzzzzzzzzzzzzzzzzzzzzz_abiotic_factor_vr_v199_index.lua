@@ -1,9 +1,16 @@
+if not pcall(require,"libs/abiotic_build") or type(rawget(_G,"AFVR_LOG_INFO"))~="function" then rawset(_G,"AFVR_LOG_INFO",function(s) uevr.params.functions.log_info(s) end) end -- V344: one log for every script (libs/abiotic_build.lua)
 -- V199: Valve Index trackpad buttons (see libs/abiotic_index_buttons.lua).
 -- Public Page switch: "Valve Index: trackpad buttons" (shared.afvr_index_buttons).
 local ok_lib,IB=pcall(require,"libs/abiotic_index_buttons")
 if not ok_lib then print("[AbioticFactorVR-V199] index buttons lib missing: "..tostring(IB));return end
 local vr=uevr.params.vr
-local function log(t) print("[AbioticFactorVR-V199] "..t) end
+-- V308: through UEVR's own log call (print alone never reached log.txt, so which controllers
+-- the headset reports - what the hand poses go by - could not be seen in a log)
+local function log(t)
+    local s="[AbioticFactorVR-V199] "..tostring(t)
+    local ok=pcall(function() AFVR_LOG_INFO(s) end)
+    if not ok then print(s) end
+end
 local handles={}
 local function handle(name)
     local h=handles[name]
