@@ -24,8 +24,8 @@ NEW IN V345
   grenades, spears and other thrown items fly the way and as fast as
   your right hand moved when you let go. A still hand keeps the
   game's own throw. Off = the game's own throw, as before.
-- Scopes are off on a new install, as the guide always said (the
-  settings in the zip had them switched on).
+- Working scopes are on by default. (The guide said "off by default";
+  the settings in the zip always had them on. The guide is corrected.)
 - Fixed: an error in one part of the mod while a new area loads
   could make the whole "new area" work run again on every frame
   until the next area. Each part is now kept apart and the area is

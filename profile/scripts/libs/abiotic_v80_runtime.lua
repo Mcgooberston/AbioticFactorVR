@@ -7039,8 +7039,10 @@ function M.install(d)
  -- Read only: is the game's own copy of the held item being drawn as well?
  -- ---- V98: working scopes -----------------------------------------------------
  data.scope=type(data.scope)=='table' and data.scope or {}
- -- V234: scopes come back switched OFF (they were on by default when paused in V101); the Public Page switch turns them on
- if data.scope.v234~=true then data.scope.v234=true;data.scope.enabled=false end
+ -- V234: scopes came back switched OFF (they were on by default when paused in V101); the Public Page switch turns them on
+ -- V345: working scopes are ON by default. Settings with no scope choice at all (a new install
+ -- without the shipped settings file) start with them on; a choice already made is kept.
+ if data.scope.v234~=true then data.scope.v234=true;data.scope.enabled=data.scope.enabled==nil end
  local v98={key=nil,bones_logged={}}
  local function quiet_part(c)
   pcall(V.v89_mark_local_only,c)

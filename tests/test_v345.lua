@@ -102,6 +102,7 @@ check('README line 2',read('profile/README_FIRST.txt'):match('^[^\n]*\n([^\n]*)'
 check('WHATS_NEW has the block',read('profile/WHATS_NEW.txt'):find('NEW IN V345',1,true)~=nil)
 check('snap angle in config.txt',read('profile/config.txt'):find('VR_SnapturnTurnAngle=45\r\n',1,true)~=nil)
 check('camera offset stays 0',read('profile/config.txt'):find('VR_CameraRightOffset=0.000000',1,true)~=nil)
-check('scopes off as the guide says',read('profile/data/abiotic_vr_v80_support_and_pointing.json'):match('"scope": {.-"enabled": (%a+)')=='false')
+check('scopes on by default',read('profile/data/abiotic_vr_v80_support_and_pointing.json'):match('"scope": {.-"enabled": (%a+)')=='true')
+check('the guide says so',read('profile/README_FIRST.txt'):find('on by default; the',1,true)~=nil)
 
 print('V345 tests passed: '..n..' checks')

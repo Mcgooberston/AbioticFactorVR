@@ -92,8 +92,8 @@ Hands and guns
 - Everything in your right hand is gripped where the game grips it.
   To move or angle one item: Hands & Weapons > ADJUST THE ITEM IN YOUR
   HAND.
-- Scopes work when you bring the gun to your eye (Start Here > WEAPONS
-  > "working scopes"; off by default).
+- Scopes work when you bring the gun to your eye (on by default; the
+  switch is Start Here > WEAPONS > "working scopes").
 - Hands and what they hold stop at walls and furniture instead of
   going through them.
 - Holsters: hold an item at your right hip or over your right shoulder
