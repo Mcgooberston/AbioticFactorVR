@@ -1526,16 +1526,29 @@ local function updateCurrentLevel()
 	if on_level_change ~= nil or hasUEVRCallbacks("on_pre_level_change") or hasUEVRCallbacks("on_level_change") then --don't bother doing anything if nothing is listening
 		local level = getCurrentLevel()
 		if level ~= nil and lastLevel ~= level then
-			resetPerLevelDoOnce()
+			-- V345: the level is remembered BEFORE anyone is told. A listener that raised an
+			-- error used to leave lastLevel as it was, so the whole chain ran again on every
+			-- tick for the rest of the level (and the rest of that tick was skipped).
+			-- Each step is also kept apart, so one failing listener cannot stop the others.
+			lastLevel = level
+			local okReset, errReset = pcall(resetPerLevelDoOnce)
 
-			local levelName = M.getShortName(level:get_outer())
-			executeUEVRCallbacks("on_pre_level_change", level, levelName)
+			local levelName = "?"
+			pcall(function() levelName = M.getShortName(level:get_outer()) end)
+			local okPre, errPre = pcall(executeUEVRCallbacks, "on_pre_level_change", level, levelName)
 
+			local okOwn, errOwn = true, nil
 			if on_level_change ~= nil then
-				on_level_change(level, levelName)
+				okOwn, errOwn = pcall(on_level_change, level, levelName)
 			end
 
-			executeUEVRCallbacks("on_level_change", level, levelName)
+			local okPost, errPost = pcall(executeUEVRCallbacks, "on_level_change", level, levelName)
+			if not (okReset and okPre and okOwn and okPost) then
+				pcall(function()
+					uevr.params.functions.log_info("[AbioticFactorVR] LEVEL CHANGE: a listener failed (told once per level) | level=" .. tostring(levelName)
+						.. " | " .. tostring(errReset or errPre or errOwn or errPost):gsub("%%", "pct"))
+				end)
+			end
 		end
 		lastLevel = level
 	end

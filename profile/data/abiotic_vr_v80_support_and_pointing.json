@@ -302,7 +302,7 @@
         "aim_button": true,
         "brightness": 7.781000137329102,
         "crosshair": true,
-        "enabled": true,
+        "enabled": false,
         "game_reticle": false,
         "lens": 4.1570000648498535,
         "near": 13.399999618530273,

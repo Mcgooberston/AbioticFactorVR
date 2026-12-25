@@ -1,5 +1,5 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V344
+Public build V345
 
 Abiotic Factor in VR with tracked hands, a body you can see, guns and
 melee weapons that work where they are in your hands, menus on a tablet,
@@ -49,8 +49,13 @@ FIRST TIME IN THE HEADSET
 - Open the UEVR menu. Tabs: "Abiotic VR - Start Here" (the basics),
   "Performance", "HUD & Menus", "Hands & Weapons", "Body, Arms & Suits"
   and "Multiplayer".
+- The first line of Start Here says whether the UE4SS companion was
+  found. A line starting with "!!" means it is missing or too old.
 - At the top of Start Here: "Face forward", snap turn, "I am playing
   seated" and "Set my standing height" (stand up straight, then press).
+- Start Here > COMFORT: degrees per snap-turn step, whether "forward"
+  on the stick is where you look or where a hand points, and a comfort
+  vignette (dark edges while you move with the stick; off by default).
 - If anything feels wrong: the first button on Start Here, "Reset
   everything to the working setup". Press it twice, then restart the
   game. Single areas can be reset under IF SOMETHING BREAKS at the
@@ -115,7 +120,9 @@ Melee, fists and shields
 - Shields: hold the LEFT trigger to block, as in the flat game. A
   shield worn on the arm that blocks where it really is can be
   switched on under Hands & Weapons > SHIELD ON YOUR ARM.
-- Grenades: hold the trigger, let go to throw.
+- Grenades: hold the trigger, let go to throw. Start Here > WEAPONS >
+  "Throw with your arm" makes them fly the way your hand moved (off by
+  default).
 
 Using things
 - Point at items, chests and doors with your right hand and use them.

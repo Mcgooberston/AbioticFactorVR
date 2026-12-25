@@ -11,7 +11,7 @@
 --  3. The menu: the "Advanced" and "Dev only" tabs are shown only when asked for.
 -- The two switches are kept in data\abiotic_vr_menu.json. An install that has no such file is
 -- from before V344: it keeps everything as it was (all tabs, the full log).
-local M={BUILD='V344',FILE='abiotic_vr_menu.json',dropped=0,written=0}
+local M={BUILD='V345',FILE='abiotic_vr_menu.json',dropped=0,written=0}
 
 -- text of the switch file (or nil when there is none) -> the two switches
 function M.read_switches(text)

@@ -199,6 +199,13 @@ end
 K.use={n=0,ready=false,check=0,owner=nil,asked=0,done=0,missed=0,waiting=nil}
 -- is a companion there that knows the mark? looked at once a second until it is
 local NEEDS_COMPANION=339 -- the lowest companion version this build works with (raise only when it must change)
+-- V345: what the check found is also shown at the top of Start Here (it was a log line only)
+local COMPANION_LIB=require("libs/abiotic_companion_status")
+local function companion_told(state,version)
+    local text=COMPANION_LIB.text(state,version,NEEDS_COMPANION)
+    SHARED.afvr_companion_text=text
+    pcall(function() require("libs/configui").setLabel("afvr_v345_companion",text) end)
+end
 local function use_ready(t)
     local s=K.use
     local c=USE:ensure()
@@ -220,11 +227,14 @@ local function use_ready(t)
         SHARED.afvr_companion_version=v -- V323: the melee script asks a V323+ companion for direct hits
         if v and v>=NEEDS_COMPANION then
             log("COMPANION CHECK | fine | UE4SS companion V"..v.." (this version needs V"..NEEDS_COMPANION.." or later)")
+            companion_told("fine",v)
         else
+            companion_told("old",v)
             log("COMPANION CHECK | TOO OLD | the UE4SS companion in the game folder is "..(v and ("V"..v) or "older than V313").." | this version needs V"..NEEDS_COMPANION.." | copy the ue4ss folder from REQUIRED_UE4SS_COMPANION into the game's Win64 folder and restart the game")
         end
     elseif not s.told and t>=(s.first or t)+20 then
         s.told=true
+        companion_told("missing",nil)
         log("COMPANION CHECK | MISSING | no UE4SS companion answered in 20 s | it is required: install UE4SS, copy the ue4ss folder from REQUIRED_UE4SS_COMPANION into the game's Win64 folder and restart the game")
         log("TOUCH: use by touch waits for the UE4SS companion (AFVRBridge V309 or later). Without it things are used with the button, as always.")
     end
@@ -385,6 +395,9 @@ end
 local function read_best(pawn) return pawn.BestInteractable_InteractA end
 local function button_frame(t)
     if K.touch_fuse then return end
+    -- V345: the companion is looked for once a second until it answers, whether or not use by
+    -- touch is switched on (melee, shots and throws need it too, and the menu shows the answer)
+    if not K.use.ready and t>=(K.use.probe or 0) then K.use.probe=t+1.0;pcall(use_ready,t) end
     if SHARED.afvr_touch_buttons~=true then K.hands[RIGHT].state=nil;K.hands[LEFT].state=nil;return end
     if SHARED.afvr_touch==false or SHARED.afvr_menu_open==true then K.hands[RIGHT].state=nil;K.hands[LEFT].state=nil;return end
     if t<K.btn_next then return end

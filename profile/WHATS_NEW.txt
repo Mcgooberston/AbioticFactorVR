@@ -1,6 +1,36 @@
 ABIOTIC FACTOR VR - what changed in each version
 (Newest first. How to install and play: README_FIRST.txt.)
 
+NEW IN V345
+(The UE4SS companion CHANGED: copy the ue4ss folder from
+ REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.
+ With the V340 companion everything works except "Throw with your
+ arm".)
+- Snap turn turns properly. The mod's settings file had the step at
+  1 degree, so "Turn in STEPS" barely turned. A step under 5 degrees
+  is put to 45 once; Start Here > COMFORT has a slider (15 to 90).
+- New section Start Here > COMFORT:
+  * Snap turn: degrees per step.
+  * "Forward" on the LEFT stick: where you look, or where your left
+    or right hand points.
+  * Comfort vignette (off by default): the edges of the picture go
+    dark while you move with the stick, and while you turn smoothly,
+    and clear when you stop. A strength slider is beside it.
+- The first line of Start Here says whether the UE4SS companion was
+  found. Missing or too old is a line starting with "!!" that says
+  what does not work and how to fix it. Before, only log.txt said so.
+  It is checked even with "Use things by touching them" off.
+- Throw with your arm (Start Here > WEAPONS, off by default):
+  grenades, spears and other thrown items fly the way and as fast as
+  your right hand moved when you let go. A still hand keeps the
+  game's own throw. Off = the game's own throw, as before.
+- Scopes are off on a new install, as the guide always said (the
+  settings in the zip had them switched on).
+- Fixed: an error in one part of the mod while a new area loads
+  could make the whole "new area" work run again on every frame
+  until the next area. Each part is now kept apart and the area is
+  noted first.
+
 NEW IN V344
 (The UE4SS companion did NOT change since V340.)
 - Tidied up for release. Nothing about how the mod plays changed.

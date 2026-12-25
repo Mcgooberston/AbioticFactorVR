@@ -14,7 +14,7 @@
 -- Without the UEVR mod running there is no marker and this does nothing.
 
 local TAG="[AFVRBridge] "
-local COMPANION_VERSION=340 -- raise whenever this file changes; the VR mod names the lowest one it needs
+local COMPANION_VERSION=345 -- raise whenever this file changes; the VR mod names the lowest one it needs
 local MARK={X=0.0123,Y=0.0456,Z=0.0789} -- keep in step with abiotic_ue4ss_bridge.lua (UEVR side)
 local PLAYER="/Game/Blueprints/Characters/Abiotic_PlayerCharacter.Abiotic_PlayerCharacter_C"
 local MELEE="/Game/Blueprints/Items/Weapons/Abiotic_Weapon_Melee_ParentBP.Abiotic_Weapon_Melee_ParentBP_C"
@@ -610,8 +610,20 @@ end
 -- own speed): when the game's throw ran just now, the item gets the hand's
 -- velocity instead (a still hand keeps the game's own throw).
 -- V145: OFF - the user prefers the game's own throw direction and power
--- (release-to-throw on the UEVR side stays). Set enabled=true to use the hand.
-local TH={enabled=false,last=-100,logs=0,applied=0,kept=0,GAIN=1.5,MIN_HAND=150,MIN=350,MAX=3000}
+-- (release-to-throw on the UEVR side stays).
+-- V345: a switch in the VR mod's menu instead of this constant (off there by default). The
+-- VR mod writes YAW into the throw marker's relative yaw while the switch is on; an older
+-- VR mod writes nothing there, so with it the game's own throw is always kept.
+local TH={enabled=true,YAW=45,last=-100,logs=0,applied=0,kept=0,GAIN=1.5,MIN_HAND=150,MIN=350,MAX=3000}
+local function hand_throw_wanted(pawn)
+    if not TH.enabled then return false end
+    local ok,want=pcall(function()
+        local m=find_marker(pawn,"throw")
+        if not m or m.bHiddenInGame then return false end
+        return math.abs((tonumber(m.RelativeRotation.Yaw) or 0)-TH.YAW)<1
+    end)
+    return ok and want==true
+end
 local THROWN={"grenade","throw","molotov","dynamite","bomb","flashbang","frag","rock","spear","javelin"}
 local function looks_thrown(name)
     local l=name:lower()
@@ -628,6 +640,7 @@ local function hand_throw(actor)
     pcall(function() pawn=actor:GetInstigator() end)
     if not is_local_player(pawn) then pcall(function() pawn=actor:GetOwner() end) end
     if not is_local_player(pawn) then return end
+    if not hand_throw_wanted(pawn) then return end
     local m=find_marker(pawn,"throw")
     if not m or m.bHiddenInGame then return end
     local hv=m.RelativeLocation
@@ -691,7 +704,7 @@ local function on_begin_play(ctx)
         -- V144: only something that is plausibly a throw is followed up a
         -- moment later (V143 queued every actor spawned while loading - pests,
         -- AI controllers... - and the game crashed loading in)
-        if TH.enabled and is_local_player(inst) then
+        if TH.enabled and is_local_player(inst) and hand_throw_wanted(inst) then
             local n="?";pcall(function() n=a:GetFName():ToString() end)
             local thrown=looks_thrown(n) or os.clock()-TH.last<=0.6
             if thrown then

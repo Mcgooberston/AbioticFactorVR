@@ -91,6 +91,7 @@ M.left_mount=require('libs/abiotic_left_mount') -- V130
 M.guard_lib=require('libs/abiotic_shield_guard') -- V203
 M.gfx_lib=require('libs/abiotic_graphics') -- V205
 M.colour_lib=require('libs/abiotic_colour') -- V265
+M.comfort_lib=require('libs/abiotic_comfort') -- V345
 M.outline_lib=require('libs/abiotic_other_outline') -- V224
 M.tablet_lib=require('libs/abiotic_tablet') -- V227
 local AIM_RIGHT,AIM_TWO_HANDED_RIGHT,AIM_TWO_HANDED_LEFT=2,4,5
@@ -143,7 +144,7 @@ M.RESETS={
  {id='pc',label='PC screen, pointer and menus',keys={'pc','pointer','menu_view','ui_place','ui_hold','ui_home'}},
  {id='weapon',label='laser, melee and weapon effects',keys={'weapon'}},
  {id='keyboard',label='keyboard',keys={'keyboard'}},
- {id='comfort',label='HUD place, crouch / seated / height, haptics and throws',keys={'hud_body','posture','feel'}},
+ {id='comfort',label='HUD place, crouch / seated / height, haptics and throws',keys={'hud_body','posture','feel','comfort','hand_throw'}},
  {id='grips',label='two-hand grip positions (your saved positions are lost)',keys={'support','point'}},
  {id='all',label='ALL of the above',keys={'body','scope','pc','pointer','menu_view','ui_place','ui_hold','hud_body','posture','feel','weapon','keyboard','support','point'}}}
 function M.install(d)
@@ -169,7 +170,7 @@ function M.install(d)
  if data.support.v294~=true then data.support.v294=true;data.support.melee=true end
  -- V341 ("two handed melee is a bit off, lets remove it for now, off by default"): switched off once for
  -- everyone; the switch in the menu stays, so it can be tried again when it has been worked on.
- if data.support.v341~=true then data.support.v341=true;data.support.melee=false;pcall(save) end
+ if data.support.v341~=true then data.support.v341=true;data.support.melee=false end -- (saved with the next save; V345: a save() here ran before save existed)
  shared.afvr_windup=data.support.windup~=false
  -- V295: use things by touching them (zzz..._v156_recoil_touch.lua)
  shared.afvr_touch_buttons=data.touch_world~=false;shared.afvr_touch_left=data.touch_left~=false
@@ -8296,6 +8297,9 @@ function M.install(d)
   pcall(config.setLabel,'afvr_v178_reset_status','Done. Wrist HUD and settings are back now. Restart the game to finish (HUD, hotbar wheel, body and weapon fits).')
   d.log('RESET EVERYTHING: wrist HUD + '..n..' settings now; mod areas and weapon fits at the next start')
  end
+ -- V345: is the required UE4SS companion there? Written by the touch script (..._v156_recoil_touch.lua)
+ -- as soon as it knows; a missing or old one used to be a line in log.txt only.
+ start_add({widgetType='text',id='afvr_v345_companion',label=tostring(shared.afvr_companion_text or 'UE4SS companion: not checked yet (it is checked once you are in the game)')})
  -- V296: FIRST-TIME SETUP - four questions, first thing on the page (libs/abiotic_setup.lua).
  -- Each answer presses a control that already exists further down; nothing new is switched.
  do
@@ -8386,6 +8390,31 @@ function M.install(d)
  data.colour=M.colour_lib.settings(data.colour)
  M.colour=M.colour_lib.new()
  M.colour_deps={u=u,valid=valid,log=d.log}
+ -- V345: comfort (libs/abiotic_comfort.lua): snap angle, movement direction, vignette
+ data.comfort=M.comfort_lib.settings(data.comfort)
+ M.comfort={st=M.comfort_lib.new(),at=os.clock(),snap_at=0,snap=false}
+ shared.afvr_hand_throw=data.hand_throw==true
+ do
+  -- a snap angle that is clearly a mistake (the mod's old config.txt had 1 degree) is put right once
+  local fix=M.comfort_lib.angle_fix(mod_value('VR_SnapturnTurnAngle'))
+  if data.comfort.snap_angle then fix=data.comfort.snap_angle end
+  if fix and tostring(fix)~=tostring(mod_value('VR_SnapturnTurnAngle')) then
+   local was=mod_value('VR_SnapturnTurnAngle')
+   pcall(vr.set_mod_value,'VR_SnapturnTurnAngle',tostring(fix))
+   d.log('COMFORT: snap turn angle set to '..tostring(fix)..' degrees (it was '..tostring(was)..')')
+  end
+  if data.comfort.move then pcall(vr.set_mod_value,'VR_MovementOrientation',tostring(M.comfort_lib.move_value(data.comfort.move))) end
+ end
+ function M.comfort.frame()
+  local now=os.clock()
+  local dt=now-M.comfort.at;M.comfort.at=now
+  if data.comfort.vignette~=true and M.comfort.st.level==0 and M.comfort.st.written==nil then return end
+  if now>=M.comfort.snap_at then M.comfort.snap_at=now+1.0;M.comfort.snap=tostring(mod_value('VR_SnapTurn'))=='true' end
+  local input=M.comfort.st.input
+  input.snap=M.comfort.snap
+  input.paused=shared.afvr_menu_open==true
+  M.comfort_lib.frame(M.comfort.st,data.comfort,M.colour_deps,now,dt)
+ end
  function M.gfx.send(cmd)
   local ok,err=pcall(function() uevr.api:execute_command(cmd) end)
   if not ok and not M.gfx.send_error then M.gfx.send_error=tostring(err);d.log('GRAPHICS: commands cannot be sent: '..tostring(err)) end
@@ -8623,6 +8652,20 @@ function M.install(d)
   data.pointer.smooth=math.max(0,math.min(1,tonumber(v) or 0.5));apply_pointer_filter();pcall(config.setValue,'afvr_v94_pointer_smooth',data.pointer.smooth,true);save()
  end)
  start_add(section_end())
+ -- V345: comfort
+ start_add(section('afvr_v345_sec_comfort','COMFORT (turning, walking direction, vignette)'))
+ start_add({widgetType='slider_int',id='afvr_v345_snap_angle',label='Snap turn: degrees per step (with "Turn in steps" ticked above)',range=M.comfort_lib.ANGLE_RANGE,initialValue=M.comfort_lib.angle(data.comfort.snap_angle or mod_value('VR_SnapturnTurnAngle'))},function(v)
+  data.comfort.snap_angle=M.comfort_lib.angle(v);save()
+  pcall(vr.set_mod_value,'VR_SnapturnTurnAngle',tostring(data.comfort.snap_angle))
+ end)
+ start_add({widgetType='combo',id='afvr_v345_move',label='"Forward" on the LEFT stick is',selections=M.comfort_lib.MOVE_LABELS,initialValue=data.comfort.move or M.comfort_lib.move_choice(mod_value('VR_MovementOrientation')),width=320},function(v)
+  data.comfort.move=M.comfort_lib.move_choice(M.comfort_lib.move_value(v));save()
+  pcall(vr.set_mod_value,'VR_MovementOrientation',tostring(M.comfort_lib.move_value(data.comfort.move)))
+ end)
+ start_add({widgetType='checkbox',id='afvr_v345_vignette',label='Comfort vignette: darken the edges of the picture while I move with the stick',initialValue=data.comfort.vignette==true},function(v) data.comfort.vignette=v==true;save() end)
+ start_add({widgetType='checkbox',id='afvr_v345_vignette_turn',label='... and while I turn smoothly',initialValue=data.comfort.turning~=false},function(v) data.comfort.turning=v==true;save() end)
+ start_add({widgetType='slider_float',id='afvr_v345_vignette_strength',label='Vignette strength (0.2 = light, 1 = strong)',range=M.comfort_lib.STRENGTH_RANGE,initialValue=data.comfort.strength},function(v) data.comfort.strength=tonumber(v);data.comfort=M.comfort_lib.settings(data.comfort);save() end)
+ start_add(section_end())
  start_add(section('afvr_v111_sec_body','BODY, HEIGHT AND FEEL'))
  start_add(start_toggle('afvr_v100_body','Show my body, arms and suit','afvr_v86_body',data.body.enabled==true))
  start_add({widgetType='checkbox',id='afvr_v107_crouch',label='Crouch by crouching',initialValue=data.posture.crouch~=false},function(v) data.posture.crouch=v==true;save() end)
@@ -8733,6 +8776,8 @@ function M.install(d)
  start_add({widgetType='checkbox',id='afvr_v204_shield_always',label='Always show the worn shield on your arm (the game hides it with two-handed weapons)',initialValue=data.shield.always_show~=false},function(v) data.shield.always_show=v==true;save();if v120.copy then v120.copy.shown=nil end end)
  start_add({widgetType='checkbox',id='afvr_v203_shield_physical',label='Shield blocks only where it really covers you (off = left hand in front)',initialValue=data.shield.physical~=false},function(v) data.shield.physical=v==true;save();v120.up=false;v120.g.st={} end)
  start_add({widgetType='checkbox',id='afvr_v107_throw',label='Throw strength from your arm swing',initialValue=data.feel.throw~=false},function(v) data.feel.throw=v==true;save() end)
+ -- V345: the thrown item flies the way and as fast as your hand moved (the companion sets it; V345+ companion)
+ start_add({widgetType='checkbox',id='afvr_v345_hand_throw',label='Throw with your arm: grenades and spears fly the way your hand moved (off = the game\'s own throw)',initialValue=data.hand_throw==true},function(v) data.hand_throw=v==true;shared.afvr_hand_throw=data.hand_throw;save() end)
  if M.SCOPES then start_add(start_toggle('afvr_v100_scopes','Working scopes (bring the scope to your eye; a magnified picture shows in a lens on the gun)','afvr_v98_scope_on',data.scope.enabled~=false)) end
  start_add(section_end())
  -- V113: angle (and move) the item in your hand, straight from this page.
@@ -9372,6 +9417,7 @@ function M.install(d)
    if not ok and not v120.gear_reported then v120.gear_reported=true;d.log('SHIELD gear frame failed: '..tostring(why)) end
    ok,why=M.tp('Shield: blocking check',v120.shield_frame)
    pcall(M.gfx.frame) -- V205
+   M.tp('Comfort vignette',M.comfort.frame) -- V345
    M.tp('Shield steps aside for the wrist HUD',v120.hud_peek)
    if not ok and not v120.reported then v120.reported=true;v120.up=false;d.log('SHIELD frame failed: '..tostring(why)) end
    ok,why=M.tp('Held item watch (game hold, jumps)',v120.jump_frame)
@@ -9499,6 +9545,8 @@ function M.install(d)
   -- V94: remember button presses (for the tracking log) and probe a laser
   -- weapon once, a moment after it is first fired.
   pcall(watch.buttons,watch,state.Gamepad.wButtons)
+  -- V345: the sticks, for the comfort vignette (read only)
+  if data.comfort.vignette==true then local ci=M.comfort.st.input;ci.lx,ci.ly,ci.rx=state.Gamepad.sThumbLX,state.Gamepad.sThumbLY,state.Gamepad.sThumbRX end
   local firing=(tonumber(state.Gamepad.bRightTrigger) or 0)>=128
   if firing and not v94.trigger_down and shared.afvr_laser_probe==true and v94.probes<3 and S.held_category=='ranged'
    and S.vr_pointer_active~=true and tostring(S.held_asset or ''):lower():find('laser',1,true) then

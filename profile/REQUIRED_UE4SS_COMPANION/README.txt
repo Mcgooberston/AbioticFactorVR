@@ -1,8 +1,9 @@
 UE4SS COMPANION (REQUIRED)
 
 Required since V313. Copy it again only when an update's notes say so; the
-VR mod writes a "COMPANION CHECK" line into its log.txt telling you whether
-this file is missing, too old, or fine.
+VR mod says whether this file is missing, too old, or fine: in the first line
+of the UEVR menu's "Start Here" tab, and in a "COMPANION CHECK" line in its
+log.txt.
 
 Without this, the VR mod already aims melee hits at the weapon tip.
 With it, the aim is applied straight after the game's own swing code,

@@ -920,6 +920,8 @@ local MUZZLE=require("libs/abiotic_ue4ss_bridge").new({
         c:K2_SetWorldRotation(uevrUtils.rotator(rot),false,hit,true)
     end,
 })
+local THROW_YAW_KEY=nil
+local HAND_THROW_YAW=45 -- keep in step with the companion (TH.YAW)
 -- V140: throwing with your real arm. A third marker carries the right hand's
 -- velocity (cm/s, world axes) in its RELATIVE location (it is only a data
 -- carrier, nothing is drawn). The UE4SS companion gives a thrown item that
@@ -934,9 +936,16 @@ local THROW=require("libs/abiotic_ue4ss_bridge").new({
         return uevrUtils.create_component_of_class("Class /Script/Engine.SceneComponent",true,nil,false,pawn)
     end,
     scale=function(c,s) c:SetRelativeScale3D(uevrUtils.vector(s)) end,
-    place=function(c,vel,_rot)
+    place=function(c,vel,rot)
         local hit=rawget(_G,"reusable_hit_result")
         c:K2_SetRelativeLocation(uevrUtils.vector(vel),false,hit,true)
+        -- V345: the marker's relative yaw tells the companion whether the hand's velocity
+        -- is to be used (HAND_THROW_YAW) or the game's own throw kept (0). Written when it changes.
+        local key=tostring(addr(c)).."|"..tostring(rot and rot.Yaw)
+        if THROW_YAW_KEY~=key and rot then
+            c:K2_SetRelativeRotation(uevrUtils.rotator(rot),false,hit,true)
+            THROW_YAW_KEY=key
+        end
     end,
 })
 local THROW_S={samples={},logs=0}
@@ -1106,7 +1115,7 @@ local function publish_throw()
         end
     end
     THROW_S.speed=bs>0 and bs or 0
-    if best then THROW:publish({Pitch=0,Yaw=0,Roll=0},best) else THROW:publish(nil,nil) end
+    if best then THROW:publish({Pitch=0,Yaw=SHARED.afvr_hand_throw==true and HAND_THROW_YAW or 0,Roll=0},best) else THROW:publish(nil,nil) end
 end
 -- V141: feedback from the game, through the UE4SS companion. It counts the
 -- game's CONFIRMED melee hits in the "feedback" marker's relative location X;
