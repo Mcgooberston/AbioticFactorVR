@@ -325,7 +325,7 @@ ensure_pose_anchor = function()
         mark_local_only(anchor)
         state = UEVR_UObjectHook.get_or_add_motion_controller_state(anchor)
         if state == nil then error("UEVR returned no pointer motion state") end
-        state:set_hand(status.hand)
+        state:set_hand(AFVR_HANDS.physical(status.hand)) -- V346
         state:set_location_offset(raw_vec3(0.0, 0.0, 0.0))
         -- Identity keeps the controller's native aim basis. The -90-degree Z
         -- correction used by the visible hand mesh is intentionally absent.

@@ -3118,7 +3118,7 @@ end
 
 function M.isThumbpadTouched(state, hand)
     local thumbpad = hand == Handed.Right and uevr.params.vr.get_action_handle("/actions/default/in/ThumbrestTouchRight") or uevr.params.vr.get_action_handle("/actions/default/in/ThumbrestTouchLeft")
-	local controller = hand == Handed.Right and uevr.params.vr.get_right_joystick_source() or uevr.params.vr.get_left_joystick_source()
+	local controller = hand == Handed.Right and AFVR_HANDS.right_source() or AFVR_HANDS.left_source()
 	return uevr.params.vr.is_action_active(thumbpad, controller)
 end
 function M.triggerHapticVibration(hand, secondsFromNow, duration, frequency, amplitude)
@@ -3127,7 +3127,7 @@ function M.triggerHapticVibration(hand, secondsFromNow, duration, frequency, amp
 	if duration == nil then duration = .05 end
 	if frequency == nil then frequency = 1000.0 end
 	if amplitude == nil then amplitude = 1.0 end
-	local controller = hand == Handed.Right and uevr.params.vr.get_right_joystick_source() or uevr.params.vr.get_left_joystick_source()
+	local controller = hand == Handed.Right and AFVR_HANDS.right_source() or AFVR_HANDS.left_source()
 	uevr.params.vr.trigger_haptic_vibration(secondsFromNow, duration, frequency, amplitude, controller)
 end
 
@@ -4252,9 +4252,9 @@ end
 
 function M.getControllerIndex(controllerID)
 	if controllerID == 0 then
-		return uevr.params.vr.get_left_controller_index()
+		return AFVR_HANDS.left_index()
 	elseif controllerID == 1 then
-		return uevr.params.vr.get_right_controller_index()
+		return AFVR_HANDS.right_index()
 	elseif controllerID == 2 then
 		return uevr.params.vr.get_hmd_index()
 	end

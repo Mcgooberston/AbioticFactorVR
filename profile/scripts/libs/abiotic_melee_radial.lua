@@ -16,7 +16,7 @@ function M.new(vr)
         if not delta or delta<=0 or delta>0.080 then self:reset();return nil end
         local ok=pcall(function()
             vr.get_pose(vr.get_hmd_index(),self.head,self.hq)
-            vr.get_pose(vr.get_right_controller_index(),self.right,self.rq)
+            vr.get_pose(require('libs/abiotic_handedness').right_index(vr),self.right,self.rq)
         end)
         if not ok then self.errors=self.errors+1;self:reset();return nil end
         local x=(self.right.x or self.right.X)-(self.head.x or self.head.X)

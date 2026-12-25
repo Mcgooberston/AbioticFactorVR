@@ -3646,7 +3646,7 @@ local function bind_hand_to_raw_pose(hand, component)
     local ok, err = pcall(function()
         state = UEVR_UObjectHook.get_or_add_motion_controller_state(component)
         if state == nil then error("UEVR returned no raw controller state") end
-        state:set_hand(hand)
+        state:set_hand(AFVR_HANDS.physical(hand)) -- V346
         local offset = V234.raw_hand_position_offset(hand)
         state:set_location_offset(raw_vec3(offset.X, offset.Y, offset.Z))
         state:set_rotation_offset(raw_quat(0.0, 0.0, -0.70710678, 0.70710678))
@@ -3859,7 +3859,7 @@ function V234.ensure_raw_grip_reference(hand)
         mark_component_local_only(component)
         state=UEVR_UObjectHook.get_or_add_motion_controller_state(component)
         if not state then error("grip state creation failed") end
-        state:set_hand(hand)
+        state:set_hand(AFVR_HANDS.physical(hand)) -- V346
         state:set_location_offset(raw_vec3(0,0,0))
         if S.controller_owned_hands then
             state:set_rotation_offset(raw_quat(0,0,-0.70710678,0.70710678))
@@ -6961,7 +6961,7 @@ local function right_a_action_active()
     pcall(function() ready = vr.is_runtime_ready() end)
     if not ready then return false, false end
     local source = nil
-    pcall(function() source = vr.get_right_joystick_source() end)
+    pcall(function() source = AFVR_HANDS.right_source() end)
     if source == nil then return false, false end
     local usable = false
     for _, path in ipairs(RIGHT_A_ACTION_PATHS) do
@@ -13188,7 +13188,7 @@ function V234.sample_fit_probe(view_index,world_to_meters,view_position)
         labels[hand]=V234.fit_diagnostics.describe(
             hand==Handed.Left and "LEFT" or "RIGHT",sample,mode)
         local grip_ok=pcall(function()
-            local index=hand==Handed.Left and vr.get_left_controller_index() or vr.get_right_controller_index()
+            local index=hand==Handed.Left and AFVR_HANDS.left_index() or AFVR_HANDS.right_index()
             vr.get_pose(index,poses.grip,poses.quat)
         end)
         local origin=head_ok and grip_ok and V234.fit_diagnostics.measure_origin(

@@ -1,6 +1,28 @@
 ABIOTIC FACTOR VR - what changed in each version
 (Newest first. How to install and play: README_FIRST.txt.)
 
+NEW IN V346
+(The UE4SS companion did NOT change since V345.)
+- Left-handed play, FIRST STEP (experimental, off by default):
+  Start Here > COMFORT > "I am LEFT-HANDED", then restart the game.
+  * Weapon, trigger, aim and menu pointer: your LEFT hand.
+  * Tablet, magazines, foregrip, hotbar wheel, watch: your RIGHT hand.
+  * Sticks and buttons swap with the hands (UEVR's own "swap
+    controller inputs"): walk with the RIGHT stick, turn with the
+    LEFT.
+  * Your body's arms reach for the hand that is really on each side.
+  Not done yet, so expect these:
+  * The hand models are not mirrored: each hand shows the other
+    hand's model (thumb on the wrong side).
+  * Places beside your body are not mirrored: a new magazine is
+    still taken over the LEFT shoulder (now with your right hand),
+    holsters are still at the right hip and shoulder.
+  * Menu texts and this guide still say RIGHT and LEFT as for a
+    right-hander.
+  * Other VR players see your two arms swapped.
+  Right-handed play is unchanged: with the switch off every part
+  asks for the same controller as before.
+
 NEW IN V345
 (The UE4SS companion CHANGED: copy the ue4ss folder from
  REQUIRED_UE4SS_COMPANION into the game's Win64 folder again.

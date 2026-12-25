@@ -734,15 +734,20 @@ function M.new(d)
    local twist=s.sleeve_auto~=false and s.sleeve_auto_amount or s.sleeve_twist
    local use_controller=s.elbow_wrist>0 or twist>0 or d.other_player==true
    local targets,controllers,hands={},{},{}
+   -- V346: left-handed play swaps which controller each VR hand is on; the body's own arm
+   -- on each side still reaches for the hand that is really there (not for other players'
+   -- bodies: their side is theirs).
+   local swap=d.other_player~=true and require('libs/abiotic_handedness').left==true
    for _,chain in ipairs(self.chains) do
-    targets[chain.side]=d.wrist(chain.side)
+    local from=swap and -chain.side or chain.side
+    targets[chain.side]=d.wrist(from)
     if use_controller and d.hand_frame then
-     local ok_hand,frame=pcall(d.hand_frame,chain.side)
+     local ok_hand,frame=pcall(d.hand_frame,from)
      if ok_hand and frame then hands[chain.side]=frame;self.hand_led=(self.hand_led or 0)+1
      else self.hand_missing=(self.hand_missing or 0)+1 end
     end
     if use_controller then
-     local q=d.controller_rotation(chain.side)
+     local q=d.controller_rotation(from)
      controllers[chain.side]=q
      if q then
       -- For the log: is the controller's +Z really its top, +Y its right?

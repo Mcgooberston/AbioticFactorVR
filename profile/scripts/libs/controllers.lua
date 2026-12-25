@@ -157,6 +157,13 @@ local function destroyActor(actor)
 end
 
 local function createControllerComponent(parentActor, sourceName, handIndex)	
+	-- V346: left-handed play - the part the scripts call "Right" follows the LEFT controller and
+	-- the other way round (libs/abiotic_handedness.lua). The actor it sits on is unchanged.
+	local hands = rawget(_G, "AFVR_HANDS")
+	if hands and hands.left and (handIndex == 0 or handIndex == 1) then
+		handIndex = hands.physical(handIndex)
+		sourceName = handIndex == 0 and "Left" or "Right"
+	end
 	local sourceNameStr = sourceName or "Unknown"
 	local handIndexStr = handIndex ~= nil and tostring(handIndex) or "Unknown"
 	M.print("Creating controller " .. sourceNameStr .. " " .. handIndexStr) -- thanks to Lukasblaster
@@ -257,12 +264,14 @@ function M.getController(controllerID, useCached)
 			local controllers = uevrUtils.find_all_of("Class /Script/HeadMountedDisplay.MotionControllerComponent", false)
 			if controllers ~= nil then
 				for index, controller in pairs(controllers) do
+					local wantedID = controllerID
+					if rawget(_G, "AFVR_HANDS") and (controllerID == 0 or controllerID == 1) then wantedID = AFVR_HANDS.physical(controllerID) end -- V346
 					if controller.Hand ~= nil then
-						if controller.Hand == controllerID then 
+						if controller.Hand == wantedID then 
 							return controller 
 						end
 					else
-						if controller.MotionSource:to_string() == sourceNames[controllerID] then 
+						if controller.MotionSource:to_string() == sourceNames[wantedID] then 
 							return controller 
 						end
 					end

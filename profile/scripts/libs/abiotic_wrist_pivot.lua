@@ -54,7 +54,7 @@ function M.new(vr, callbacks, logger, dispatch)
     end
     function self:sample_reach(hand,h)
         if not self.reach_valid then return end
-        local index=hand==0 and vr.get_left_controller_index() or vr.get_right_controller_index()
+        local index=hand==0 and require('libs/abiotic_handedness').left_index(vr) or require('libs/abiotic_handedness').right_index(vr)
         local ok=pcall(vr.get_pose,index,h.grip,h.grip_quat)
         if not ok then return end
         local dx=(h.grip.x or h.grip.X)-(self.reach_head.x or self.reach_head.X)
@@ -81,7 +81,7 @@ function M.new(vr, callbacks, logger, dispatch)
         return true
     end
     function self:sample(hand,h)
-        local index=hand==0 and vr.get_left_controller_index() or vr.get_right_controller_index()
+        local index=hand==0 and require('libs/abiotic_handedness').left_index(vr) or require('libs/abiotic_handedness').right_index(vr)
         h.quat.x=0;h.quat.y=0;h.quat.z=0;h.quat.w=0
         if self.pose_source=="native_aim_bridge" then
             h.pose_ready=false;h.awaiting_pose=true

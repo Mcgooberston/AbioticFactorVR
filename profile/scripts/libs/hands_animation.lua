@@ -168,8 +168,8 @@ function M.handleInputForHands(state, rightAttachment, leftAttachment, overrideT
 				animation.updateAnimation(handStr.."_"..target, handStr.."_trigger", weaponHandTriggerValue > 100, {duration=animDuration})
 				animation.updateAnimation(handStr.."_"..target, handStr.."_grip", uevrUtils.isButtonPressed(state, hand == Handed.Right and XINPUT_GAMEPAD_RIGHT_SHOULDER or XINPUT_GAMEPAD_LEFT_SHOULDER), {duration=animDuration})
 
-				local weaponhandController = uevr.params.vr.get_right_joystick_source()
-				if not (hand == Handed.Right) then weaponhandController = uevr.params.vr.get_left_joystick_source() end
+				local weaponhandController = AFVR_HANDS.right_source()
+				if not (hand == Handed.Right) then weaponhandController = AFVR_HANDS.left_source() end
 				local weaponhandRest = uevr.params.vr.get_action_handle(hand == Handed.Right and "/actions/default/in/ThumbrestTouchRight" or "/actions/default/in/ThumbrestTouchLeft")
 				animation.updateAnimation(handStr.."_"..target, handStr.."_thumb", uevr.params.vr.is_action_active(weaponhandRest, weaponhandController), {duration=animDuration})
 			else
@@ -206,8 +206,8 @@ function M.handleInput(state, attachment, hand, overrideTrigger, allowAutoHandle
 
 		animation.updateAnimation(offHandStr.."_"..target, offHandStr.."_grip", uevrUtils.isButtonPressed(state, isRightHanded and XINPUT_GAMEPAD_LEFT_SHOULDER or XINPUT_GAMEPAD_RIGHT_SHOULDER), {duration=animDuration})
 
-		local offhandController = uevr.params.vr.get_left_joystick_source()
-		if not isRightHanded then offhandController = uevr.params.vr.get_right_joystick_source() end
+		local offhandController = AFVR_HANDS.left_source()
+		if not isRightHanded then offhandController = AFVR_HANDS.right_source() end
 		local offhandRest = uevr.params.vr.get_action_handle(isRightHanded and "/actions/default/in/ThumbrestTouchLeft" or "/actions/default/in/ThumbrestTouchRight")
 		animation.updateAnimation(offHandStr.."_"..target, offHandStr.."_thumb", uevr.params.vr.is_action_active(offhandRest, offhandController), {duration=animDuration})
 
@@ -217,8 +217,8 @@ function M.handleInput(state, attachment, hand, overrideTrigger, allowAutoHandle
 
 			animation.updateAnimation(weaponHandStr.."_"..target, weaponHandStr.."_grip", uevrUtils.isButtonPressed(state, isRightHanded and XINPUT_GAMEPAD_RIGHT_SHOULDER or XINPUT_GAMEPAD_LEFT_SHOULDER), {duration=animDuration})
 
-			local weaponhandController = uevr.params.vr.get_right_joystick_source()
-			if not isRightHanded then weaponhandController = uevr.params.vr.get_left_joystick_source() end
+			local weaponhandController = AFVR_HANDS.right_source()
+			if not isRightHanded then weaponhandController = AFVR_HANDS.left_source() end
 			local weaponhandRest = uevr.params.vr.get_action_handle(isRightHanded and "/actions/default/in/ThumbrestTouchRight" or "/actions/default/in/ThumbrestTouchLeft")
 			animation.updateAnimation(weaponHandStr.."_"..target, weaponHandStr.."_thumb", uevr.params.vr.is_action_active(weaponhandRest, weaponhandController), {duration=animDuration})
 		else

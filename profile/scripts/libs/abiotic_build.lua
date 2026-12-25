@@ -11,18 +11,23 @@
 --  3. The menu: the "Advanced" and "Dev only" tabs are shown only when asked for.
 -- The two switches are kept in data\abiotic_vr_menu.json. An install that has no such file is
 -- from before V344: it keeps everything as it was (all tabs, the full log).
-local M={BUILD='V345',FILE='abiotic_vr_menu.json',dropped=0,written=0}
+local M={BUILD='V346',FILE='abiotic_vr_menu.json',dropped=0,written=0}
 
 -- text of the switch file (or nil when there is none) -> the two switches
 function M.read_switches(text)
- if type(text)~='string' then return {advanced=true,detailed=true,file=false} end
+ if type(text)~='string' then return {advanced=true,detailed=true,file=false,left=false} end
  local function flag(key)
   local v=text:match('"'..key..'"%s*:%s*(%a+)')
   return v=='true'
  end
- return {advanced=flag('advanced'),detailed=flag('detailed_log'),file=true}
+ -- V346: left_handed = the switch; left_applied = how UEVR was last set up for it (absent = never)
+ local applied=text:match('"left_applied"%s*:%s*(%a+)')
+ return {advanced=flag('advanced'),detailed=flag('detailed_log'),file=true,left=flag('left_handed'),left_applied=applied=='true' and true or (applied=='false' and false or nil)}
 end
-function M.switch_text(s) return string.format('{"advanced": %s, "detailed_log": %s}\n',tostring(s.advanced==true),tostring(s.detailed==true)) end
+function M.switch_text(s)
+ return string.format('{"advanced": %s, "detailed_log": %s, "left_handed": %s%s}\n',tostring(s.advanced==true),tostring(s.detailed==true),tostring(s.left==true),
+  s.left_applied~=nil and string.format(', "left_applied": %s',tostring(s.left_applied==true)) or '')
+end
 
 -- the part of the mod an old tag stands for
 M.PARTS={physicalactions='actions',barrelfxauthority='barrel',behaviorprofiles='weapons',reticlesingletonsafe='reticle',
@@ -91,10 +96,23 @@ function M.set_detailed(on)
  return M.save_switches()
 end
 function M.set_advanced(on) M.switches.advanced=on==true;return M.save_switches() end
+-- V346: left-handed play (libs/abiotic_handedness.lua). The switch is used from the next game start.
+function M.set_left(on) M.switches.left=on==true;return M.save_switches() end
+M.hands=require('libs/abiotic_handedness')
+M.hands.left=M.switches.left==true
 if not rawget(_G,'AFVR_BUILD_LOADED') then
  rawset(_G,'AFVR_BUILD_LOADED',true)
  rawset(_G,'AFVR_LOG_INFO',M.info)
  rawset(_G,'AFVR_MENU_ADVANCED',M.switches.advanced==true)
+ -- V346: UEVR's own input swap and aim method follow the switch (once per game start)
+ if M.hands.left or M.switches.left_applied==true then
+  pcall(function()
+   local vr=uevr.params.vr
+   local done=M.hands.apply(function(k) return vr:get_mod_value(k) end,function(k,v) vr.set_mod_value(k,v) end,M.switches.left_applied)
+   M.switches.left_applied=M.hands.left;M.save_switches()
+   uevr.params.functions.log_info('[AbioticFactorVR '..M.BUILD..'] LEFT-HANDED | on='..tostring(M.hands.left)..' | '..(#done>0 and table.concat(done,', ') or 'UEVR was already set up for it'))
+  end)
+ end
  pcall(function()
   uevr.params.functions.log_info('[AbioticFactorVR '..M.BUILD..'] LOG | '..(M.detailed
    and 'detailed log (every line is written)'

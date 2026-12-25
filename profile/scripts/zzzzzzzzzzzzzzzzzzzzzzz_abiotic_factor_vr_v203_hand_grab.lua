@@ -282,7 +282,7 @@ local function over_shoulder()
     pcall(function()
         G.vec=G.vec or UEVR_Vector3f.new();G.quat=G.quat or UEVR_Quaternionf.new()
         G.hvec=G.hvec or UEVR_Vector3f.new();G.hquat=G.hquat or UEVR_Quaternionf.new()
-        vr.get_pose(vr.get_right_controller_index(),G.vec,G.quat)
+        vr.get_pose(AFVR_HANDS.right_index(),G.vec,G.quat)
         vr.get_pose(vr.get_hmd_index(),G.hvec,G.hquat)
         local q=G.hquat
         -- the headset's forward (-z) turned by its rotation

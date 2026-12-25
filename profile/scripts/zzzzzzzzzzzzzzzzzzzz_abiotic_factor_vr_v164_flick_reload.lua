@@ -478,7 +478,7 @@ SHARED.afvrFlickReload=FR
 -- ---- per frame -----------------------------------------------------------------------
 local function at_shoulder()
     vr.get_pose(vr.get_hmd_index(),G.hvec,G.hquat)
-    vr.get_pose(vr.get_left_controller_index(),G.vec,G.quat)
+    vr.get_pose(AFVR_HANDS.left_index(),G.vec,G.quat)
     local f=rotate(G.hquat,{x=0,y=0,z=-1})
     local n=math.sqrt(f.x*f.x+f.z*f.z);if n<0.05 then return false end
     local fx,fz=f.x/n,f.z/n
@@ -543,7 +543,7 @@ tick=function()
     end
     G.vec=G.vec or UEVR_Vector3f.new();G.quat=G.quat or UEVR_Quaternionf.new()
     G.hvec=G.hvec or UEVR_Vector3f.new();G.hquat=G.hquat or UEVR_Quaternionf.new()
-    vr.get_pose(vr.get_right_controller_index(),G.vec,G.quat)
+    vr.get_pose(AFVR_HANDS.right_index(),G.vec,G.quat)
     local q={x=G.quat.x,y=G.quat.y,z=G.quat.z,w=G.quat.w}
     local pose={fwd=rotate(q,{x=0,y=0,z=-1}),up=rotate(q,{x=0,y=1,z=0}),pos={x=G.vec.x,y=G.vec.y,z=G.vec.z}}
     local f={trigger=G.rt}

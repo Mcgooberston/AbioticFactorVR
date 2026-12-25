@@ -24,7 +24,7 @@ end
 local function bind(pv)
  local st=UEVR_UObjectHook.get_or_add_motion_controller_state(pv)
  if st==nil then error('UEVR gave no controller state') end
- st:set_hand((Handed and Handed.Left) or 0)
+ st:set_hand(require('libs/abiotic_handedness').physical((Handed and Handed.Left) or 0)) -- V346
  local v=UEVR_Vector3f.new();v.x,v.y,v.z=0,0,0
  local q=UEVR_Quaternionf.new();q.x,q.y,q.z,q.w=0,0,0,1
  st:set_location_offset(v);st:set_rotation_offset(q)

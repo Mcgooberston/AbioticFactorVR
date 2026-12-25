@@ -2152,8 +2152,8 @@ local function consume_tick(delta)
     c.hp=c.hp or UEVR_Vector3f.new();c.hq=c.hq or UEVR_Quaternionf.new()
     c.rp=c.rp or UEVR_Vector3f.new();c.lp=c.lp or UEVR_Vector3f.new();c.q2=c.q2 or UEVR_Quaternionf.new()
     vr.get_pose(vr.get_hmd_index(),c.hp,c.hq)
-    vr.get_pose(vr.get_right_controller_index(),c.rp,c.q2)
-    vr.get_pose(vr.get_left_controller_index(),c.lp,c.q2)
+    vr.get_pose(AFVR_HANDS.right_index(),c.rp,c.q2)
+    vr.get_pose(AFVR_HANDS.left_index(),c.lp,c.q2)
     local head={x=c.hp.x,y=c.hp.y,z=c.hp.z}
     local hand={x=c.rp.x,y=c.rp.y,z=c.rp.z}
     local other={x=c.lp.x,y=c.lp.y,z=c.lp.z}

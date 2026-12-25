@@ -2111,7 +2111,7 @@ function M.attachToRawController(attachment, gripHand, options, hand)
 
 		M.print("Attaching " .. attachment:get_full_name() .. " to raw controller with ID " .. (gripHand and tostring(gripHand) or "nil"))
 		local state = UEVR_UObjectHook.get_or_add_motion_controller_state(attachment)
-		state:set_hand(hand or gripHand)
+		state:set_hand(AFVR_HANDS.physical(hand or gripHand)) -- V346
 		state:set_permanent(options.restoreTransformToOriginOnReattach == true)
 		meshAttachmentList[meshName].attachments[attachmentName].state = state
 

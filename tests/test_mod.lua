@@ -1,4 +1,4 @@
--- V345 tests, run against stand-ins (no game, no UEVR):  sh tests/run.sh
+-- Tests, run against stand-ins (no game, no UEVR):  sh tests/run.sh
 package.path='profile/scripts/?.lua;'..package.path
 local n=0
 local function check(what,cond) n=n+1;if not cond then error('FAILED: '..what,2) end end
@@ -97,12 +97,69 @@ check('throw yaw is the same on both sides',a~=nil and a==b)
 check('companion version raised',tonumber(comp:match('local COMPANION_VERSION=(%d+)'))==345)
 
 -- ---- versions and shipped defaults ---------------------------------------------------------
-check('build number',read('profile/scripts/libs/abiotic_build.lua'):find("BUILD='V345'",1,true)~=nil)
-check('README line 2',read('profile/README_FIRST.txt'):match('^[^\n]*\n([^\n]*)'):gsub('\r','')=='Public build V345')
-check('WHATS_NEW has the block',read('profile/WHATS_NEW.txt'):find('NEW IN V345',1,true)~=nil)
+check('build number',read('profile/scripts/libs/abiotic_build.lua'):find("BUILD='V346'",1,true)~=nil)
+check('README line 2',read('profile/README_FIRST.txt'):match('^[^\n]*\n([^\n]*)'):gsub('\r','')=='Public build V346')
+check('WHATS_NEW has the block',read('profile/WHATS_NEW.txt'):find('NEW IN V346',1,true)~=nil)
 check('snap angle in config.txt',read('profile/config.txt'):find('VR_SnapturnTurnAngle=45\r\n',1,true)~=nil)
 check('camera offset stays 0',read('profile/config.txt'):find('VR_CameraRightOffset=0.000000',1,true)~=nil)
 check('scopes on by default',read('profile/data/abiotic_vr_v80_support_and_pointing.json'):match('"scope": {.-"enabled": (%a+)')=='true')
 check('the guide says so',read('profile/README_FIRST.txt'):find('on by default; the',1,true)~=nil)
 
-print('V345 tests passed: '..n..' checks')
+-- ---- V346: left-handed play ----------------------------------------------------------------
+package.loaded['libs/abiotic_handedness']=nil
+local H=require('libs/abiotic_handedness')
+local fake={get_left_controller_index=function() return 11 end,get_right_controller_index=function() return 22 end,
+ get_left_joystick_source=function() return 'L' end,get_right_joystick_source=function() return 'R' end}
+check('off by default',H.left==false and rawget(_G,'AFVR_HANDS')==H)
+check('right-handed: indexes as UEVR gives them',H.right_index(fake)==22 and H.left_index(fake)==11)
+check('right-handed: sources as UEVR gives them',H.right_source(fake)=='R' and H.left_source(fake)=='L')
+check('right-handed: hands unchanged',H.physical(0)==0 and H.physical(1)==1 and H.physical(2)==2 and H.side(1)==1 and H.side(-1)==-1)
+do local a,b,c=H.aim_methods();check('right-handed: aim methods',a==2 and b==4 and c==5) end
+check('right-handed: stored aim kept',H.aim_for_session(2)==2 and H.aim_for_session(4)==4 and H.aim_for_session(0)==0 and H.aim_for_session(nil)==nil)
+H.left=true
+check('left-handed: indexes swapped',H.right_index(fake)==11 and H.left_index(fake)==22)
+check('left-handed: sources swapped',H.right_source(fake)=='L' and H.left_source(fake)=='R')
+check('left-handed: hands swapped, head not',H.physical(0)==1 and H.physical(1)==0 and H.physical(2)==2 and H.side(1)==-1 and H.side(-1)==1 and H.side(0)==0)
+do local a,b,c=H.aim_methods();check('left-handed: aim methods',a==3 and b==5 and c==4) end
+check('left-handed: a stored right-hand aim becomes left',H.aim_for_session(2)==3 and H.aim_for_session(4)==5 and H.aim_for_session(3)==3 and H.aim_for_session(0)==0)
+-- UEVR set up once at start
+local function uevr_values(t) return function(k) return t[k] end,function(k,v) t[k]=v end end
+local t={VR_SwapControllerInputs='false',VR_AimMethod='2'}
+local get,set=uevr_values(t)
+local done=H.apply(get,set,nil)
+check('left-handed start: inputs swapped and aim on the left hand',t.VR_SwapControllerInputs=='true' and t.VR_AimMethod=='3' and #done==2)
+check('left-handed start again: nothing to do',#H.apply(get,set,true)==0)
+H.left=false
+done=H.apply(get,set,true)
+check('switched back: inputs and aim put back',t.VR_SwapControllerInputs=='false' and t.VR_AimMethod=='2' and #done==2)
+t={VR_SwapControllerInputs='true',VR_AimMethod='3'}
+get,set=uevr_values(t)
+check('a right-hander who never used the switch is left alone',#H.apply(get,set,nil)==0 and t.VR_SwapControllerInputs=='true' and t.VR_AimMethod=='3')
+check('... also when the switch was off before',#H.apply(get,set,false)==0 and t.VR_SwapControllerInputs=='true')
+-- the switch file
+local Bsrc=read('profile/scripts/libs/abiotic_build.lua')
+local chunk=assert(load(Bsrc:match('^(.-)%-%- %-%-%-%- the running game')..' return M'))
+local B=chunk()
+local sw=B.read_switches(nil)
+check('no switch file: right-handed, everything else as before',sw.left==false and sw.advanced==true and sw.detailed==true and sw.file==false)
+sw=B.read_switches('{"advanced": false, "detailed_log": false}\n')
+check('a V344 switch file: right-handed',sw.left==false and sw.left_applied==nil and sw.advanced==false)
+check('a V344 switch file is written back with the new key',B.switch_text(sw)=='{"advanced": false, "detailed_log": false, "left_handed": false}\n')
+sw.left=true;sw.left_applied=true
+local again=B.read_switches(B.switch_text(sw))
+check('the switch survives a save',again.left==true and again.left_applied==true and again.advanced==false and again.detailed==false)
+-- no script asks UEVR directly which controller is which any more
+local direct=0
+local list=io.popen('find profile/scripts -name "*.lua"')
+for path in list:lines() do
+ if not path:find('abiotic_handedness',1,true) then
+  for line in read(path):gmatch('[^\n]+') do
+   if not line:match('^%s*%-%-') and line:find('get_%a+_controller_index%(%)') and not line:find('get_hmd_index',1,true) then direct=direct+1 end
+   if not line:match('^%s*%-%-') and line:find('get_%a+_joystick_source%(%)') then direct=direct+1 end
+  end
+ end
+end
+list:close()
+check('every controller lookup goes through the handedness library',direct==0)
+
+print('tests passed: '..n..' checks')

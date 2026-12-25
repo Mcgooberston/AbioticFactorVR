@@ -17,7 +17,7 @@ local function handle(name)
     if h==nil then h=vr.get_action_handle("/actions/default/in/"..name);handles[name]=h end
     return h
 end
-local function source(hand) if hand=='L' then return vr.get_left_joystick_source() end return vr.get_right_joystick_source() end
+local function source(hand) if hand=='L' then return AFVR_HANDS.left_source() end return AFVR_HANDS.right_source() end
 local configui=nil
 pcall(function() configui=require("libs/configui") end)
 local buttons=IB.new({

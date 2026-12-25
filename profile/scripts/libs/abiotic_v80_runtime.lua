@@ -94,7 +94,7 @@ M.colour_lib=require('libs/abiotic_colour') -- V265
 M.comfort_lib=require('libs/abiotic_comfort') -- V345
 M.outline_lib=require('libs/abiotic_other_outline') -- V224
 M.tablet_lib=require('libs/abiotic_tablet') -- V227
-local AIM_RIGHT,AIM_TWO_HANDED_RIGHT,AIM_TWO_HANDED_LEFT=2,4,5
+local AIM_RIGHT,AIM_TWO_HANDED_RIGHT,AIM_TWO_HANDED_LEFT=require('libs/abiotic_handedness').aim_methods() -- 2,4,5; V346: left-handed 3,5,4
 M.MIN_FOREGRIP_CM=15      -- shorter than this is a pistol cup: hand only
 M.AXIS_CHECK_DEG=40       -- weapon-hand forward must match the game's aim (it measured 0.2-19 deg live)
 M.TWO_POINT_MAX_OFF_AXIS=12 -- two-point aim only for foregrips this close to the aim axis
@@ -1702,9 +1702,9 @@ function M.install(d)
   poses=function()
    if not v94.pose_vec then v94.pose_vec=UEVR_Vector3f.new();v94.pose_quat=UEVR_Quaternionf.new() end
    local p,q,out=v94.pose_vec,v94.pose_quat,v94.poses
-   vr.get_pose(vr.get_left_controller_index(),p,q)
+   vr.get_pose(AFVR_HANDS.left_index(),p,q)
    out[1],out[2],out[3],out[4],out[5],out[6],out[7]=p.x,p.y,p.z,q.x,q.y,q.z,q.w
-   vr.get_pose(vr.get_right_controller_index(),p,q)
+   vr.get_pose(AFVR_HANDS.right_index(),p,q)
    out[8],out[9],out[10],out[11],out[12],out[13],out[14]=p.x,p.y,p.z,q.x,q.y,q.z,q.w
    return out
   end,
@@ -2474,7 +2474,7 @@ function M.install(d)
   if r and data.hud_body.wheel_drag~=false and v146.drag then
    pcall(function() r.bUseCustomInput=true end)
    v146.vec=v146.vec or UEVR_Vector3f.new();v146.quat=v146.quat or UEVR_Quaternionf.new()
-   vr.get_pose(vr.get_left_controller_index(),v146.vec,v146.quat)
+   vr.get_pose(AFVR_HANDS.left_index(),v146.vec,v146.quat)
    v146.centre={x=v146.vec.x,y=v146.vec.y,z=v146.vec.z}
    v146.smooth=v146.drag.smooth_new();v146.smooth_at=nil -- V343
    local pose=v103.room_pose()
@@ -2485,7 +2485,7 @@ function M.install(d)
   local _,r=v146.radial()
   if not r then return end
   if v146.centre then
-   vr.get_pose(vr.get_left_controller_index(),v146.vec,v146.quat)
+   vr.get_pose(AFVR_HANDS.left_index(),v146.vec,v146.quat)
    -- V343: smoothed (hand tremble no longer shakes the highlight or flips between two slots)
    local now=os.clock()
    local step=now-(v146.smooth_at or now);v146.smooth_at=now
@@ -2562,7 +2562,7 @@ function M.install(d)
    v146.open=true;v146.opens=v146.opens+1
    local pose=v103.room_pose()
    v146.vec=v146.vec or UEVR_Vector3f.new();v146.quat=v146.quat or UEVR_Quaternionf.new()
-   vr.get_pose(vr.get_left_controller_index(),v146.vec,v146.quat) -- V147: the LEFT hand (asked for)
+   vr.get_pose(AFVR_HANDS.left_index(),v146.vec,v146.quat) -- V147: the LEFT hand (asked for)
    local p={x=v146.vec.x,y=v146.vec.y,z=v146.vec.z}
    -- a little beyond the hand, toward where you look, and never nearer than 0.55 m
    local f=ui_place_lib.rotate(pose.head_rotation,{x=0,y=0,z=-1})
@@ -3100,8 +3100,8 @@ function M.install(d)
   pcall(function()
    local vr=uevr.params.vr
    v266.grip_handle=v266.grip_handle or vr.get_action_handle('/actions/default/in/Grip')
-   l=vr.is_action_active(v266.grip_handle,vr.get_left_joystick_source())==true
-   r=vr.is_action_active(v266.grip_handle,vr.get_right_joystick_source())==true
+   l=vr.is_action_active(v266.grip_handle,AFVR_HANDS.left_source())==true
+   r=vr.is_action_active(v266.grip_handle,AFVR_HANDS.right_source())==true
   end)
   return l,r
  end
@@ -3807,7 +3807,7 @@ function M.install(d)
   if data.shield.physical~=false and v120.guard_frame() then return end
   local pose=v103.room_pose()
   v120.vec=v120.vec or UEVR_Vector3f.new();v120.quat=v120.quat or UEVR_Quaternionf.new()
-  vr.get_pose(vr.get_left_controller_index(),v120.vec,v120.quat)
+  vr.get_pose(AFVR_HANDS.left_index(),v120.vec,v120.quat)
   local h=pose.head;local f=ui_place_lib.rotate(pose.head_rotation,{x=0,y=0,z=-1})
   local n=math.sqrt(f.x*f.x+f.z*f.z);if n<0.05 then return end
   local rx,ry,rz=v120.vec.x-h.x,v120.vec.y-h.y,v120.vec.z-h.z
@@ -3893,7 +3893,7 @@ function M.install(d)
   end
   return g.list
  end
- function v120.guard_buzz(dur,freq,amp) pcall(function() vr.trigger_haptic_vibration(0.0,dur,freq,amp,vr.get_left_joystick_source()) end) end
+ function v120.guard_buzz(dur,freq,amp) pcall(function() vr.trigger_haptic_vibration(0.0,dur,freq,amp,AFVR_HANDS.left_source()) end) end
  -- true = decided here (v120.up is set); false/nil = not able to, use the old rule
  function v120.guard_frame()
   local m=v120.copy;local g=v120.g
@@ -3957,7 +3957,7 @@ function M.install(d)
   if not m or not valid(m.proxy) then return end
   local pose=v103.room_pose()
   v120.pvec=v120.pvec or UEVR_Vector3f.new();v120.pquat=v120.pquat or UEVR_Quaternionf.new()
-  vr.get_pose(vr.get_left_controller_index(),v120.pvec,v120.pquat)
+  vr.get_pose(AFVR_HANDS.left_index(),v120.pvec,v120.pquat)
   local h=pose.head;local f=ui_place_lib.rotate(pose.head_rotation,{x=0,y=0,z=-1})
   local tx,ty,tz=h.x-v120.pvec.x,h.y-v120.pvec.y,h.z-v120.pvec.z   -- wrist -> eyes
   local dist=math.sqrt(tx*tx+ty*ty+tz*tz);if dist<0.05 then return end
@@ -4679,7 +4679,7 @@ function M.install(d)
  -- so the gun followed the right stick like the flat game. Now the method in
  -- use during normal play is remembered, and whenever aim is found off with no
  -- menu, PC or main menu open, it is put back.
- data.aim_home=tonumber(data.aim_home)
+ data.aim_home=require('libs/abiotic_handedness').aim_for_session(data.aim_home) -- V346: a stored right-hand aim is not put back in a left-handed session
  local function aim_guard(menu)
   if menu or v94.pc_open or pc_view.base or ui_hold.base or menu_view.base or ui_place.phase~='idle' or S.transition_active==true or S.respawn_window_active==true then v103.aim_checked=nil;return end
   local now=os.clock()
@@ -4840,7 +4840,7 @@ function M.install(d)
    if not v103.vec then v103.vec=UEVR_Vector3f.new();v103.quat=UEVR_Quaternionf.new() end
    local p,q=v103.vec,v103.quat
    vr.get_pose(vr.get_hmd_index(),p,q);head_y=p.y
-   vr.get_pose(vr.get_right_controller_index(),p,q)
+   vr.get_pose(AFVR_HANDS.right_index(),p,q)
    local last=v107.hand
    if last and dt and dt>0 then speed=math.sqrt((p.x-last.x)^2+(p.y-last.y)^2+(p.z-last.z)^2)/dt end
    v107.hand={x=p.x,y=p.y,z=p.z}
@@ -5382,7 +5382,7 @@ function M.install(d)
   if n.up and not v103.tab_menu() then n.up=false end
   local t=v103.tab
   t.vec=t.vec or UEVR_Vector3f.new();t.quat=t.quat or UEVR_Quaternionf.new()
-  vr.get_pose(vr.get_left_controller_index(),t.vec,t.quat)
+  vr.get_pose(AFVR_HANDS.left_index(),t.vec,t.quat)
   local hand={x=t.vec.x,y=t.vec.y,z=t.vec.z}
   if not M.tablet_lib.hand_ok(hand,pose.head) then
    -- while it is up it stays where it was; a menu opened with the hand down or not tracked is the big panel
@@ -5797,7 +5797,7 @@ function M.install(d)
  function v103.left_hand()
   local t=v103.tab
   t.vec=t.vec or UEVR_Vector3f.new();t.quat=t.quat or UEVR_Quaternionf.new()
-  vr.get_pose(vr.get_left_controller_index(),t.vec,t.quat)
+  vr.get_pose(AFVR_HANDS.left_index(),t.vec,t.quat)
   return {x=t.vec.x,y=t.vec.y,z=t.vec.z}
  end
  function v103.tilt_step(now)
@@ -7669,7 +7669,7 @@ function M.install(d)
     end
    end
   end
-  local ls,rs=vr.get_left_joystick_source(),vr.get_right_joystick_source()
+  local ls,rs=AFVR_HANDS.left_source(),AFVR_HANDS.right_source()
   local L,R=P.inp.left,P.inp.right
   L.grip=P.act('Grip',ls)==true;R.grip=P.act('Grip',rs)==true
   L.trig=lt/255;R.trig=rt/255
@@ -8655,7 +8655,20 @@ function M.install(d)
  end)
  start_add(section_end())
  -- V345: comfort
- start_add(section('afvr_v345_sec_comfort','COMFORT (turning, walking direction, vignette)'))
+ start_add(section('afvr_v345_sec_comfort','COMFORT (turning, walking direction, vignette, left-handed)'))
+ -- V346: left-handed play, first step (libs/abiotic_handedness.lua); read at the next game start
+ pcall(function()
+  local build=require('libs/abiotic_build')
+  start_add({widgetType='checkbox',id='afvr_v346_left_handed',label='EXPERIMENTAL - I am LEFT-HANDED: weapon, trigger and pointer in my LEFT hand; tablet, magazines and the hotbar wheel in my RIGHT. Restart the game after changing it.',initialValue=build.switches.left==true},
+   function(v)
+    if (v==true)~=(build.switches.left==true) then
+     pcall(build.set_left,v==true)
+     pcall(config.setLabel,'afvr_v346_left_status','Saved. Close the game and start it again to switch hands.')
+     d.log('LEFT-HANDED: switch set to '..tostring(v==true)..' (used from the next game start)')
+    end
+   end)
+  start_add({widgetType='text',id='afvr_v346_left_status',label=build.hands.left and 'Left-handed play is ON. Everything the guide calls RIGHT is your LEFT hand, and the other way round (also the sticks and buttons).' or 'Right-handed play.'})
+ end)
  start_add({widgetType='slider_int',id='afvr_v345_snap_angle',label='Snap turn: degrees per step (with "Turn in steps" ticked above)',range=M.comfort_lib.ANGLE_RANGE,initialValue=M.comfort_lib.angle(data.comfort.snap_angle or mod_value('VR_SnapturnTurnAngle'))},function(v)
   data.comfort.snap_angle=M.comfort_lib.angle(v);save()
   pcall(vr.set_mod_value,'VR_SnapturnTurnAngle',tostring(data.comfort.snap_angle))
@@ -9238,6 +9251,7 @@ function M.install(d)
   local build=require('libs/abiotic_build')
   config.setValue('afvr_v344_detailed_log',build.switches.detailed==true,true)
   config.setValue('afvr_v344_show_advanced',build.switches.advanced==true,true)
+  config.setValue('afvr_v346_left_handed',build.switches.left==true,true) -- V346
  end)
  -- V251: a change of the setting itself also moves its box on the Performance tab (no callback: no loop)
  for _,pair in ipairs(perf_pairs) do
@@ -9616,7 +9630,7 @@ function M.install(d)
   local down=false
   pcall(function()
    M.grip_handle=M.grip_handle or vr.get_action_handle('/actions/default/in/Grip')
-   down=vr.is_action_active(M.grip_handle,vr.get_left_joystick_source())==true
+   down=vr.is_action_active(M.grip_handle,AFVR_HANDS.left_source())==true
   end)
   shared.v80_hotbar_down=down
   if shared.v80_hotbar_down then support:release('hotbar') end

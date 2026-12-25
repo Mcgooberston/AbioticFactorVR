@@ -1,5 +1,5 @@
 ABIOTIC FACTOR VR - a UEVR profile with hands, a body and VR controls
-Public build V345
+Public build V346
 
 Abiotic Factor in VR with tracked hands, a body you can see, guns and
 melee weapons that work where they are in your hands, menus on a tablet,
@@ -224,6 +224,17 @@ IF SOMETHING IS WRONG
   log", play until it happens again, close the game and send
   %APPDATA%\UnrealVRMod\AbioticFactor-Win64-Shipping\log.txt
   Without that box the log holds problems and a few key lines only.
+
+Left-handed (experimental)
+- Start Here > COMFORT > "I am LEFT-HANDED", then restart the game.
+  Weapon, trigger and pointer are in your LEFT hand; tablet, magazines,
+  hotbar wheel and watch in your RIGHT. Everything this guide calls
+  RIGHT is then your left hand and the other way round, sticks and
+  buttons included (walk with the RIGHT stick, turn with the LEFT).
+- First step only. Not done yet: the hand models are not mirrored
+  (each hand shows the other hand's model), the reload shoulder and the
+  holsters are still on their right-handed side, and other VR players
+  see your arms swapped.
 
 KNOWN LIMITS
 - The flat menu picture and the HUD are drawn by the headset over

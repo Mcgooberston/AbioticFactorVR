@@ -23,7 +23,7 @@ function M.new(vr)
  function self:sample()
   local ok=pcall(function()
    vr.get_pose(vr.get_hmd_index(),self.head,self.hq)
-   vr.get_pose(vr.get_right_controller_index(),self.right,self.rq)
+   vr.get_pose(require('libs/abiotic_handedness').right_index(vr),self.right,self.rq)
   end)
   if not ok then self.errors=self.errors+1;return nil,nil end
   local h,r=cm(self.head),cm(self.right)

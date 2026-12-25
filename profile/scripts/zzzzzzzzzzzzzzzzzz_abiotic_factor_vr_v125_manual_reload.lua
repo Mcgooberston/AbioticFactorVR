@@ -182,7 +182,7 @@ local function at_shoulder()
         G.vec=G.vec or UEVR_Vector3f.new();G.quat=G.quat or UEVR_Quaternionf.new()
         G.hvec=G.hvec or UEVR_Vector3f.new();G.hquat=G.hquat or UEVR_Quaternionf.new()
         vr.get_pose(vr.get_hmd_index(),G.hvec,G.hquat)
-        vr.get_pose(vr.get_left_controller_index(),G.vec,G.quat)
+        vr.get_pose(AFVR_HANDS.left_index(),G.vec,G.quat)
         local f=rotate(G.hquat,{x=0,y=0,z=-1})
         local n=math.sqrt(f.x*f.x+f.z*f.z);if n<0.05 then return false end
         local fx,fz=f.x/n,f.z/n
@@ -202,7 +202,7 @@ local function left_trigger()
     local on=false
     pcall(function()
         G.trig_handle=G.trig_handle or vr.get_action_handle("/actions/default/in/Trigger")
-        on=vr.is_action_active(G.trig_handle,vr.get_left_joystick_source())==true
+        on=vr.is_action_active(G.trig_handle,AFVR_HANDS.left_source())==true
     end)
     return on
 end
@@ -1143,12 +1143,12 @@ local function holster_frame()
     local fx,fz=-(2*(x*z+w*y)),-(1-2*(x*x+y*y))
     local n=math.sqrt(fx*fx+fz*fz)
     if n<0.05 then HOL:frame(nil,false);return end
-    vr.get_pose(vr.get_right_controller_index(),G.hvec,G.hquat)
+    vr.get_pose(AFVR_HANDS.right_index(),G.hvec,G.hquat)
     local rel={x=G.hvec.x-head.x,y=G.hvec.y-head.y,z=G.hvec.z-head.z}
     local grip=false
     pcall(function()
         G.grip_handle=G.grip_handle or vr.get_action_handle("/actions/default/in/Grip")
-        grip=vr.is_action_active(G.grip_handle,vr.get_right_joystick_source())==true
+        grip=vr.is_action_active(G.grip_handle,AFVR_HANDS.right_source())==true
     end)
     HOL:frame(holsters_lib.local_pos(rel,{x=fx/n,z=fz/n}),grip)
     G.hol_report=(G.hol_report or 0)+1
@@ -1227,7 +1227,7 @@ local function wrist_grab_frame()
     local grip=false
     pcall(function()
         G.grip_handle=G.grip_handle or vr.get_action_handle("/actions/default/in/Grip")
-        grip=vr.is_action_active(G.grip_handle,vr.get_right_joystick_source())==true
+        grip=vr.is_action_active(G.grip_handle,AFVR_HANDS.right_source())==true
     end)
     local pressed=grip and not G.wg_grip
     G.wg_grip=grip
